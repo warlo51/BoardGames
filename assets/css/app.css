@@ -1,0 +1,20 @@
+/* Base commune. Chaque jeu pose ses couleurs avec sa classe : .home, .iav, .qv */
+.home, .iav, .qv { min-height: 100dvh; background: var(--bg); color: var(--ink); font: 500 17px/1.45 Figtree, system-ui, sans-serif; padding: calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+.home { --bg: #eceaf3; --ink: #1b1022; --soft: #ffffff; color-scheme: light; }
+@media (prefers-color-scheme: dark) { .home { --bg: #1b1022; --ink: #ffffff; --soft: #35223f; color-scheme: dark; } }
+.iav { --bg: #14262b; --soft: #20393f; --line: #48646a; --ink: #f0f3ea; --accent: #eda6be; --on: #14262b; --title: "EB Garamond", Georgia, serif; color-scheme: dark; }
+.qv { --bg: #0b0b3b; --soft: #191a5e; --line: #6f74d8; --ink: #ffffff; --accent: #ffb52e; --on: #0b0b3b; --title: Figtree, system-ui, sans-serif; color-scheme: dark; background: radial-gradient(120% 70% at 50% 0, #2a2c94, var(--bg) 70%) var(--bg); }
+
+.wrap { max-width: 520px; margin: 0 auto; display: grid; gap: 20px; }
+.wrap > *, .stack > * { min-width: 0; }
+.stack { display: grid; gap: 12px; }
+.title { font: 600 34px/1.1 var(--title); text-wrap: balance; }
+.sub { font: 600 23px/1.2 var(--title); }
+.back { justify-self: start; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
+.btn { min-height: 50px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; font-weight: 700; overflow-wrap: anywhere; touch-action: manipulation; }
+.btn.main { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.btn:disabled { opacity: .45; }
+.field { display: grid; gap: 6px; font-weight: 700; }
+.input { width: 100%; min-height: 50px; padding: 8px 14px; font-size: 17px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--ink); }
+.home a:focus-visible, .iav :focus-visible, .qv :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

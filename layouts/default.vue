@@ -1,6 +1,3 @@
-<template >
-  <slot class="bg-amber-200"/>
+<template>
+  <slot />
 </template>
-<script setup>
-
-</script>

@@ -1,451 +1,146 @@
 <template>
-    <div class="tab">
-        <div v-for="colorGame in colorGames" :key="colorGame">
-            <button :class="getColor(colorGame)" @click="selectedColor = colorGame" v-if="colorGame !== color" class="text-white font-bold py-2 px-4 rounded mb-4">
-                {{ getName(colorGame) }}
-            </button>
-        </div>
-    </div>
-    <div class="divCartMe">
-        <img :src="getPerso" class="cartMe"/>
-        <img :src="getBody" class="cartMe"/>
-        <img :src="getCode" class="cartMe"/>
-    </div>
-    <div v-if="selectedColor" class="divCartMe">
-        <img v-if="selectedPersoColor" :class="getColorCartOther()" :src="selectedPersoColor" class="cartMe" @click="selectedColorPerso()"/>
-        <div v-else-if="!selectedPersoColor" :class="getColorCartOther()" class="cartMeEmpty" @click="selectedColorPerso()">Perso</div>
-        <img v-if="selectedBodyColor" :class="getColorCartOther()" :src="selectedBodyColor" class="cartMe" @click="selectedColorBody()"/>
-        <div v-else-if="!selectedBodyColor" :class="getColorCartOther()" class="cartMeEmpty" @click="selectedColorBody()">Silouhette</div>
-        <img v-if="selectedCodeColor" :class="getColorCartOther()" :src="selectedCodeColor" class="cartMe" @click="selectedColorCode()"/>
-        <div v-else-if="!selectedCodeColor" :class="getColorCartOther()" class="cartMeEmpty" @click="selectedColorCode()">Code</div>
-    </div>
-    <div v-if="selectedColor">
-        <div :class="getColorPage()" >
-        <h2 class="ml-8 font-bold">Cartes Reçus</h2>
-        <table class="table-auto">
-            <thead>
-                <tr>
-                    <th class="px-4 py-2" @click="selectedColorPerso('F')">F</th>
-                    <th class="px-4 py-2" @click="selectedColorPerso('B')">B</th>
-                    <th class="px-4 py-2" @click="selectedColorPerso('Z')">Z</th>
-                    <th class="px-4 py-2" @click="selectedColorPerso('X')">X</th>
-                    <th class="px-4 py-2" @click="selectedColorBody('grand')">
-                        <img src="../../../public/IAV/icons/icon_grand.jpg"/>
-                    </th>
-                    <th class="px-4 py-2" @click="selectedColorBody('maigre')">
-                        <img src="../../../public/IAV/icons/icon_maigre.jpg"/>
-                    </th>
-                    <th class="px-4 py-2" @click="selectedColorBody('petit')">
-                        <img src="../../../public/IAV/icons/icon_petit.jpg"/>
-                    </th>
-                    <th class="px-4 py-2" @click="selectedColorBody('gros')">
-                        <img src="../../../public/IAV/icons/icon_gros.jpg"/>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="(row, rowIndex) in data" :key="rowIndex" class="ligne">
-                    <td v-for="(cell, colIndex) in row" :key="colIndex" :class="getBackColor(colIndex)" class="border px-4 py-2" @click="updateData(rowIndex, colIndex, cell)">
-                        {{ cell }}
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-    <div class="mt-16" :class="getColorPage()">
-        <h2 class="ml-8 font-bold">Cartes Données</h2>
-        <table class="table-auto">
-            <thead>
-                <tr>
-                    <th class="px-4 py-2">F</th>
-                    <th class="px-4 py-2">B</th>
-                    <th class="px-4 py-2">Z</th>
-                    <th class="px-4 py-2">X</th>
-                    <th class="px-4 py-2">
-                        <img src="../../../public/IAV/icons/icon_grand.jpg"/>
-                    </th>
-                    <th class="px-4 py-2">
-                        <img src="../../../public/IAV/icons/icon_maigre.jpg"/>
-                    </th>
-                    <th class="px-4 py-2">
-                        <img src="../../../public/IAV/icons/icon_petit.jpg"/>
-                    </th>
-                    <th class="px-4 py-2">
-                        <img src="../../../public/IAV/icons/icon_gros.jpg"/>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="(row, rowIndex) in dataDonnees" :key="rowIndex" class="ligne">
-                    <td v-for="(cell, colIndex) in row" :key="colIndex" class="border px-4 py-2" @click="updateDataDonnee(rowIndex, colIndex)">
-                        {{ cell }}
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-    </div>
+  <main class="iav">
+    <div class="carnet">
+      <div class="haut"><NuxtLink class="back" to="/">Tous les jeux</NuxtLink><h1 class="sub">Carnet d’enquête</h1></div>
 
-  <button @click="reset" class="ml-8 mt-8 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded mb-4">
-    Reset
-  </button>
+      <section v-if="moi.length" class="moi">
+        <h2 class="sub">Toi</h2>
+        <button class="mains" :aria-expanded="grand" :aria-label="grand ? 'Réduire mes cartes' : 'Agrandir mes cartes'" @click="grand = !grand">
+          <img v-for="c in moi" :key="c.img" :src="c.img" :alt="c.nom" :class="{ grand }">
+        </button>
+      </section>
+
+      <div class="onglets" role="group" aria-label="Adversaires">
+        <button v-for="c in adversaires" :key="c.id" class="btn" :aria-pressed="c.id === choisi" :style="c.id === choisi ? { background: c.fond, color: c.texte, borderColor: c.fond } : { borderColor: c.fond }" @click="choisi = c.id">{{ nom(c.id) }}</button>
+      </div>
+
+      <template v-if="choisi">
+        <section class="stack">
+          <h2 class="sub">Tes soupçons sur {{ nom(choisi) }}</h2>
+          <div class="soupcons">
+            <button v-for="s in SOUPCONS" :key="s.cle" :aria-label="`${s.nom} : ${carte(s)?.nom ?? 'inconnu'}. Toucher pour changer`" @click="suivante(s)">
+              <img v-if="carte(s)" :src="carte(s)?.img" alt=""><span v-else>{{ s.nom }}</span>
+            </button>
+          </div>
+          <p>Touche une carte pour passer à la suivante.</p>
+        </section>
+
+        <div class="vues" role="group" aria-label="Tableau affiché">
+          <button v-for="t in TABLEAUX" :key="t.cle" class="btn" :aria-pressed="t.cle === vue" @click="vue = t.cle">{{ t.nom }}</button>
+        </div>
+        <div class="tableaux">
+          <section v-for="t in TABLEAUX" :key="t.cle" :class="{ cache: t.cle !== vue }">
+            <h2 class="sub">{{ t.nom }}</h2>
+            <table>
+              <thead><tr><th v-for="c in COLONNES" :key="c.nom" scope="col"><img v-if="c.icone" :src="c.icone" :alt="c.nom"><abbr v-else :title="c.nom">{{ c.lettre }}</abbr></th></tr></thead>
+              <tbody>
+                <tr v-for="(ligne, l) in grilles[t.cle]" :key="l">
+                  <td v-for="(cell, c) in ligne" :key="c" :class="{ mien: t.cle === 'game' && miennes.includes(c) }">
+                    <button :aria-label="`Carte ${l + 1}, ${COLONNES[c].nom}`" :aria-pressed="cell === 'X'" @click="cocher(t.cle, l, c)">{{ cell === 'X' ? '✕' : cell }}</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </template>
+
+      <div v-if="confirmer" class="stack fin"><p>Effacer tout le carnet et recommencer une enquête ?</p><div class="deux"><button class="btn main" @click="reset">Tout effacer</button><button class="btn" @click="confirmer = false">Retour</button></div></div>
+      <button v-else class="btn" @click="confirmer = true">Nouvelle enquête</button>
+    </div>
+  </main>
 </template>
 
-<script lang="ts" setup>
-import { ref, onMounted, watch, computed } from 'vue';
+<script setup lang="ts">
+type Soupcon = { cle: string; nom: string; cartes: { nom: string; img: string }[] };
+const SOUPCONS: Soupcon[] = [
+  { cle: 'selectedPersoColor', nom: 'Personnage', cartes: PERSOS },
+  { cle: 'selectedBodyColor', nom: 'Silhouette', cartes: SILHOUETTES },
+  { cle: 'selectedCodeColor', nom: 'Code', cartes: CODES },
+];
+const TABLEAUX = [{ cle: 'game', nom: 'Cartes reçues' }, { cle: 'gameSend', nom: 'Cartes données' }];
+const vide = () => Array.from({ length: 15 }, () => Array(8).fill('') as string[]);
 
-// Définir l'état réactif
-const color = ref<string|null>(null);
-const gamerBody = ref<string|null>(null);
-const gamerPerso = ref<string|null>(null);
-const gamerCode= ref<string|null>(null);
-const selectedColor = ref<string|null>(null);
-const selectedPersoColor = ref<string|null>('');
-const selectedBodyColor = ref<string|null>('');
-const selectedCodeColor = ref<string|null>('');
-const gamersNames = ref();
-const data = ref<string[][]>(Array.from({ length: 15 }, () => Array(8).fill('')));
-const dataDonnees = ref<string[][]>(Array.from({ length: 15 }, () => Array(8).fill('')));
-const colorGames = ["Rouge", "Vert", "Jaune", "Bleu"];
-const getPerso = computed(()=>{
-    if(gamerPerso.value === "Lord_Fiddlebottom"){
-        return "/IAV/perso/lord_fiddlebottom.jpg"
-    } else  if(gamerPerso.value === "Col_Bubble"){
-        return  "/IAV/perso/col_bubble.jpg"
-    } else  if(gamerPerso.value === "Madame_Zsa_Zsa"){
-        return  "/IAV/perso/ZsaZsa.jpg"
-    } else  if(gamerPerso.value === "Agent_X"){
-        return  "/IAV/perso/agent_x.jpg"
-    }
-})
+const couleur = ref('');
+const choisi = ref('');
+const vue = ref('game');
+const grand = ref(false);
+const confirmer = ref(false);
+const noms = ref<Record<string, string>>({});
+const moi = ref<{ nom: string; img: string }[]>([]);
+const miennes = ref<number[]>([]);
+const soupcons = ref<Record<string, string | null>>({});
+const grilles = ref<Record<string, string[][]>>({ game: vide(), gameSend: vide() });
 
-const selectedColorPerso = () => {
-    if(selectedPersoColor.value === null || selectedPersoColor.value === ''){
-        console.log("coucou")
-         selectedPersoColor.value =  "/IAV/perso/lord_fiddlebottom.jpg"
-    }else if(selectedPersoColor.value === "/IAV/perso/lord_fiddlebottom.jpg"){
-        console.log("coucou2")
-         selectedPersoColor.value =  "/IAV/perso/col_bubble.jpg"
-    }else if(selectedPersoColor.value === "/IAV/perso/col_bubble.jpg"){
-        console.log("coucou3")
-         selectedPersoColor.value =   "/IAV/perso/ZsaZsa.jpg"
-    }else if(selectedPersoColor.value === "/IAV/perso/ZsaZsa.jpg"){
-        console.log("coucou4")
-         selectedPersoColor.value =   "/IAV/perso/agent_x.jpg"
-    }else if(selectedPersoColor.value ===  "/IAV/perso/agent_x.jpg"){
-        console.log("coucou5")
-        selectedPersoColor.value =  null
-        localStorage.removeItem(`selectedPersoColor${selectedColor.value}`)
-    }
-   
-    if(selectedPersoColor.value)
-    localStorage.setItem(`selectedPersoColor${selectedColor.value}`,selectedPersoColor.value)
-}
-const selectedColorCode = () => {
-    if(selectedCodeColor.value === null  || selectedCodeColor.value === ''){
-        selectedCodeColor.value =  "/IAV/codes/A.jpg"
-    } else if(selectedCodeColor.value === "/IAV/codes/A.jpg"){
-        selectedCodeColor.value =  "/IAV/codes/B.jpg"
-    }else if(selectedCodeColor.value === "/IAV/codes/B.jpg"){
-        selectedCodeColor.value =   "/IAV/codes/C.jpg"
-    }else if(selectedCodeColor.value === "/IAV/codes/C.jpg"){
-        selectedCodeColor.value =  "/IAV/codes/D.jpg"
-    }else if(selectedCodeColor.value ===   "/IAV/codes/D.jpg"){
-        selectedCodeColor.value =  null
-        localStorage.removeItem(`selectedCodeColor${selectedColor.value}`)
-    }
-   
-    if(selectedPersoColor.value)
-    localStorage.setItem(`selectedPersoColor${selectedColor.value}`,selectedPersoColor.value)
-}
+const adversaires = computed(() => COULEURS.filter((c) => c.id !== couleur.value));
+const nom = (id: string) => noms.value[id]?.trim() || id;
+const lire = (cle: string) => { try { return JSON.parse(localStorage.getItem(cle) ?? 'null'); } catch { return null; } };
 
-const selectedColorBody = () => {
-    if(selectedBodyColor.value === null || selectedBodyColor.value === ''){
-        selectedBodyColor.value =   "/IAV/body/body_grand_gros.jpg"
-    } else if(selectedBodyColor.value ===  "/IAV/body/body_grand_gros.jpg"){
-        selectedBodyColor.value = "/IAV/body/body_grand.jpg"
-    }else if(selectedBodyColor.value === "/IAV/body/body_grand.jpg"){
-        selectedBodyColor.value =   "/IAV/body/body_petit.jpg"
-    }else if(selectedBodyColor.value === "/IAV/body/body_petit.jpg"){
-        selectedBodyColor.value =  "/IAV/body/body_petit_gros.jpg"
-    }else if(selectedBodyColor.value ===  "/IAV/body/body_petit_gros.jpg"){
-        selectedBodyColor.value =  null
-        localStorage.removeItem(`selectedBodyColor${selectedColor.value}`)
-    }
-   
-    if(selectedBodyColor.value)
-    localStorage.setItem(`selectedBodyColor${selectedColor.value}`,selectedBodyColor.value)
-}
-const getCode = computed(()=>{
-    if(gamerCode.value === "A"){
-        return "/IAV/codes/A.jpg"
-    } else  if(gamerCode.value === "B"){
-        return  "/IAV/codes/B.jpg"
-    } else  if(gamerCode.value === "C"){
-        return  "/IAV/codes/C.jpg"
-    } else  if(gamerCode.value === "D"){
-        return  "/IAV/codes/D.jpg"
-    }
-})
-const getBody = computed(()=>{
-    if(gamerBody.value === "Grand&Mince"){
-        return "/IAV/body/body_grand.jpg"
-    } else  if(gamerBody.value === "Grand&Costaud"){
-        return  "/IAV/body/body_grand_gros.jpg"
-    } else  if(gamerBody.value === "Petit&Mince"){
-        return  "/IAV/body/body_petit.jpg"
-    } else  if(gamerBody.value === "Petit&Costaud"){
-        return  "/IAV/body/body_petit_gros.jpg"
-    }
-})
-
-const getName = (value: string) => {
-    if(gamersNames.value === undefined){
-        return
-    }
-    if(value === "Jaune" && gamersNames.value.Jaune){
-        return gamersNames.value.Jaune
-    } else  if(value === "Rouge" && gamersNames.value.Rouge){
-        return gamersNames.value.Rouge
-    } else  if(value === "Vert" && gamersNames.value.Vert){
-        return gamersNames.value.Vert
-    } else  if(value === "Bleu" && gamersNames.value.Bleu){
-        return gamersNames.value.Bleu;
-    }
-
-}
-// Récupérer la couleur initiale depuis le localStorage
-onMounted(() => {
-    if (typeof window !== 'undefined') {
-        color.value = localStorage.getItem('gamerColor');
-        gamerBody.value = localStorage.getItem("gamerBody");
-        gamerPerso.value = localStorage.getItem("gamerPerso");
-        gamerCode.value = localStorage.getItem("gamerCode");
-
-        if(localStorage.getItem(`gamerNames`)){
-            gamersNames.value = JSON.parse(localStorage.getItem(`gamerNames`) ?? "");
-        }
-    }
-});
-
-const getColor = (value: string) => {
-    if(value === "Jaune"){
-        return "buttonJaune";
-    } else  if(value === "Rouge"){
-        return "buttonRouge";
-    } else  if(value === "Vert"){
-        return "buttonVert";
-    } else  if(value === "Bleu"){
-        return "buttonBleu";
-    }
-    
-}
-
-const getColorPage = () => {
-    if(selectedColor.value === "Rouge"){
-        return "pageRouge"
-    } else if(selectedColor.value === "Vert"){
-         return "pageVert"
-    }else if(selectedColor.value === "Jaune"){
-         return "pageJaune"
-    }else if(selectedColor.value === "Bleu"){
-         return "pageBleu"
-    }
-}
-
-const getColorCartOther = () => {
-    if(selectedColor.value === "Rouge"){
-        return "otherCartRouge"
-    } else if(selectedColor.value === "Vert"){
-         return "otherCartVert"
-    }else if(selectedColor.value === "Jaune"){
-         return "otherCartJaune"
-    }else if(selectedColor.value === "Bleu"){
-         return "otherCartBleu"
-    }
-}
-const getBackColor = (index: number) => {
-    if(gamerPerso.value === "Lord_Fiddlebottom" && index === 0){
-        return "disabled"
-    } else  if(gamerPerso.value === "Col_Bubble" && index === 1){
-        return "disabled"
-    } else  if(gamerPerso.value === "Madame_Zsa_Zsa" && index === 2){
-        return "disabled"
-    } else  if(gamerPerso.value === "Agent_X" && index === 3){
-        return "disabled"
-    }
-    if(gamerBody.value === "Grand&Mince" && index === 5){
-        return "disabled"
-    } else  if(gamerBody.value === "Grand&Costaud" && index === 4){
-        return "disabled"
-    } else  if(gamerBody.value === "Petit&Mince" && index === 6){
-        return "disabled"
-    } else  if(gamerBody.value === "Petit&Costaud" && index === 7){
-        return "disabled"
-    }
-}
+const carte = (s: Soupcon) => s.cartes.find((c) => c.img === soupcons.value[s.cle]);
+const suivante = (s: Soupcon) => {
+  const c = s.cartes[s.cartes.findIndex((x) => x.img === soupcons.value[s.cle]) + 1];
+  soupcons.value[s.cle] = c?.img ?? null;
+  if (c) localStorage.setItem(s.cle + choisi.value, c.img);
+  else localStorage.removeItem(s.cle + choisi.value);
+};
+const cocher = (cle: string, l: number, c: number) => {
+  const ligne = grilles.value[cle][l];
+  ligne[c] = ligne[c] === 'X' ? '' : 'X';
+  localStorage.setItem(cle + choisi.value, JSON.stringify(grilles.value[cle]));
+};
 const reset = () => {
-    localStorage.removeItem(`gameRouge`);
-    localStorage.removeItem(`gameBleu`);
-    localStorage.removeItem(`gameJaune`);
-    localStorage.removeItem(`gameVert`);
-    localStorage.removeItem(`gamerPerso`);
-    localStorage.removeItem(`gamerColor`);
-    localStorage.removeItem(`gamerBody`);
-    localStorage.removeItem(`gamerCode`);
-    localStorage.removeItem(`gamerNames`);
-    localStorage.removeItem(`gameSendJaune`);
-    localStorage.removeItem(`gameSendRouge`);
-    localStorage.removeItem(`gameSendVert`);
-    localStorage.removeItem(`gameSendBleu`);
-    localStorage.removeItem(`selectedBodyColorRouge`);
-    localStorage.removeItem(`selectedBodyColorJaune`);
-    localStorage.removeItem(`selectedBodyColorVert`);
-    localStorage.removeItem(`selectedBodyColorBleu`);
-    localStorage.removeItem(`selectedPersoColorRouge`);
-    localStorage.removeItem(`selectedPersoColorJaune`);
-    localStorage.removeItem(`selectedPersoColorVert`);
-    localStorage.removeItem(`selectedPersoColorBleu`);
-    window.location.href = '/IAV';
-}
+  for (const k of ['gamerPerso', 'gamerColor', 'gamerBody', 'gamerCode', 'gamerNames']) localStorage.removeItem(k);
+  for (const c of COULEURS) for (const k of ['game', 'gameSend', ...SOUPCONS.map((s) => s.cle)]) localStorage.removeItem(k + c.id);
+  navigateTo('/IAV');
+};
 
-// Mettre à jour les données et sauvegarder dans le localStorage
-const updateData = (ligne: number, colonne: number, cell: string) => {
-    // Assurez-vous que les indices sont valides
-    if(cell === "O"){
-        return;
-    }
-    if (data.value[ligne] && data.value[ligne][colonne] !== undefined) {
-        if(data.value[ligne][colonne] === "X") {
-            data.value[ligne][colonne] = "";
-        } else {
-            data.value[ligne][colonne] = "X";
-        }
-
-        if (selectedColor.value) {
-            localStorage.setItem(`game${selectedColor.value}`, JSON.stringify(data.value));
-        }
-    } else {
-        console.error(`Invalid indices or data structure: ligne=${ligne}, colonne=${colonne}`);
-    }
-}
-
-// Mettre à jour les données et sauvegarder dans le localStorage
-const updateDataDonnee = (ligne: number, colonne: number) => {
-    // Assurez-vous que les indices sont valides
-    if (dataDonnees.value[ligne] && dataDonnees.value[ligne][colonne] !== undefined) {
-        if(dataDonnees.value[ligne][colonne] === "X") {
-            dataDonnees.value[ligne][colonne] = "";
-        } else {
-            dataDonnees.value[ligne][colonne] = "X";
-        }
-
-        if (selectedColor.value) {
-            localStorage.setItem(`gameSend${selectedColor.value}`, JSON.stringify(dataDonnees.value));
-        }
-    } else {
-        console.error(`Invalid indices or data structure: ligne=${ligne}, colonne=${colonne}`);
-    }
-}
-
-// Observer les changements dans selectedColor pour charger les données correspondantes depuis le localStorage
-watch(selectedColor, () => {
-    if (selectedColor.value) {
-        const storedData = localStorage.getItem(`game${selectedColor.value}`);
-        const storedDataDonee = localStorage.getItem(`gameSend${selectedColor.value}`);
-        selectedBodyColor.value = localStorage.getItem(`selectedBodyColor${selectedColor.value}`)
-        selectedPersoColor.value = localStorage.getItem(`selectedPersoColor${selectedColor.value}`)
-        selectedCodeColor.value = localStorage.getItem(`selectedCodeColor${selectedColor.value}`)
-     
-        if (storedData) {
-            data.value = JSON.parse(storedData);
-        } else if (!storedData) {
-            data.value = Array.from({ length: 15 }, () => Array(8).fill(''));
-        }
-        if (storedDataDonee) {
-            dataDonnees.value = JSON.parse(storedDataDonee);
-        } else if (!storedDataDonee) {
-            dataDonnees.value = Array.from({ length: 15 }, () => Array(8).fill(''));
-        }
-    }
+watch(choisi, (id) => {
+  for (const t of TABLEAUX) grilles.value[t.cle] = lire(t.cle + id) ?? vide();
+  for (const s of SOUPCONS) soupcons.value[s.cle] = localStorage.getItem(s.cle + id);
+});
+useHead({ title: 'Carnet d’enquête' });
+onMounted(() => {
+  const perso = PERSOS.findIndex((p) => p.id === localStorage.getItem('gamerPerso'));
+  const corps = localStorage.getItem('gamerBody');
+  if (perso < 0) return navigateTo('/IAV', { replace: true });
+  couleur.value = localStorage.getItem('gamerColor') ?? '';
+  noms.value = lire('gamerNames') ?? {};
+  moi.value = [PERSOS[perso], SILHOUETTES.find((s) => s.id === corps), CODES.find((c) => c.id === localStorage.getItem('gamerCode'))].filter((c) => !!c);
+  // Colonnes grisées : ta propre lettre et ta silhouette (même ordre que COLONNES).
+  miennes.value = [perso, 4 + ['Grand&Costaud', 'Grand&Mince', 'Petit&Mince', 'Petit&Costaud'].indexOf(corps ?? '')];
+  choisi.value = adversaires.value[0].id;
 });
 </script>
 
-<style lang="scss">
-.tab {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    margin-top: 1rem;
-
-    button {
-        margin-right: 2rem;
-    }
-}
-.ligne {
-    height: 2rem; // Ajustez comme nécessaire pour l'apparence
-}
-.buttonRouge{
-    background-color: red;
-}
-.buttonJaune{
-    background-color: orange;
-    color: black
-}
-.buttonVert{
-    background-color: green;
-}
-.buttonBleu{
-    background-color: blue;
-}
-.disabled{
-    background-color: #CDC6C4;
-}
-.content{
-    padding-left:10px;
-    padding-right:10px;
-}
-.pageRouge{
-    color: red
-}
-.pageVert{
-    color: green
-}
-.pageJaune{
-    color: orange
-}
-.pageBleu{
-    color: blue
-}
-.otherCartRouge{
-    border: solid 1px red;
-}
-.otherCartVert{
-    border: solid 1px green;
-}
-.otherCartJaune{
-    border: solid 1px orange;
-}
-.otherCartBleu{
-    border: solid 1px blue;
-}
-.cartMe{
-    width: 100px;
-    height: 150px;
-    margin-right: 20px;
-}
-.cartMeEmpty{
-    width: 100px;
-    height: 150px;
-    margin-right: 20px;
-    text-align: center;
-    align-content: center;
-    font-weight: bold;
-}
-.divCartMe{
-    display: flex;
-    flex-direction: row;
-    margin-left: 20px;
-    margin-bottom: 1rem;
+<style scoped>
+.carnet { max-width: 980px; margin: 0 auto; display: grid; gap: 22px; }
+.carnet > * { min-width: 0; }
+.haut { display: flex; justify-content: space-between; align-items: center; }
+.moi { display: flex; align-items: center; gap: 16px; }
+.mains { display: flex; gap: 8px; min-width: 0; }
+.mains img { height: 74px; border-radius: 4px; min-width: 0; object-fit: contain; }
+.mains img.grand { height: auto; width: calc((100% - 16px) / 3); max-width: 170px; }
+.onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0; }
+.onglets .btn { border-width: 2px; padding-inline: 8px; }
+.soupcons { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); gap: 10px; }
+.soupcons button { aspect-ratio: 3 / 5; border-radius: 8px; overflow: hidden; background: var(--soft); border: 1px dashed var(--line); font: 600 18px/1.2 var(--title); }
+.soupcons img { width: 100%; height: 100%; object-fit: cover; }
+.vues, .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vues [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tableaux h2 { display: none; }
+.cache { display: none; }
+table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; }
+th { height: 46px; font: 600 24px/1 var(--title); }
+th abbr { text-decoration: none; }
+th img { height: 44px; width: 100%; max-width: 30px; object-fit: cover; margin: 0 auto; border-radius: 4px; }
+td { padding: 0; background: var(--soft); border-radius: 5px; }
+td.mien { background: repeating-linear-gradient(135deg, var(--line) 0 3px, transparent 3px 8px); }
+td button { display: block; width: 100%; height: 40px; font-size: 20px; font-weight: 700; border-radius: 5px; }
+td button[aria-pressed="true"] { background: var(--accent); color: var(--on); }
+@media (min-width: 820px) {
+  .vues { display: none; }
+  .tableaux { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .tableaux h2 { display: block; margin-bottom: 8px; }
+  .cache { display: block; }
 }
 </style>

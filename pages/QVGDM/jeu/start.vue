@@ -1,28 +1,19 @@
 <template>
-     <div class="container">
-      <p>ID de la partie: {{ gameId }}</p>
-      <button class="text-black font-bold py-2 px-4 rounded mb-4"  @click="startWebSocket">Démarrer</button>
-    </div>
-  </template>
-  
-  <script setup>
-  import { ref } from 'vue';
-  import { useRouter } from 'vue-router';
-  
-  const gameId = ref(Math.random().toString(36).substr(2, 9));
-  const router = useRouter();
-  
-  const startWebSocket = () => {
-    const playerName = prompt('Entrez votre prénom:');
-    router.push({ path: `/QVGDM/jeu/${gameId.value}`, query: { playerName, isGameMaster: true } });
-  };
-  </script>
-   <style lang="scss">
-   .container {
-       display: flex;
-       flex-direction: column;
-       justify-content: center;
-       align-items: center;
-       height: 100vh;
-   }
-   </style>
+  <main class="qv">
+    <form class="wrap" @submit.prevent="creer">
+      <NuxtLink class="back" to="/QVGDM">Retour</NuxtLink>
+      <h1 class="title">Créer une partie</h1>
+      <p>Tu seras le maître du jeu.</p>
+      <label class="field">Ton prénom<input v-model="prenom" class="input" maxlength="20" autocomplete="given-name" required></label>
+      <button class="btn main" :disabled="!prenom.trim()">Ouvrir la salle d’attente</button>
+    </form>
+  </main>
+</template>
+
+<script setup lang="ts">
+const prenom = ref('');
+// Code court et sans caractères ambigus, pour le lire à voix haute.
+const code = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[n % 24]).join('');
+const creer = () => navigateTo({ path: `/QVGDM/jeu/${code()}`, query: { playerName: prenom.value.trim(), isGameMaster: 'true' } });
+useHead({ title: 'Créer une partie' });
+</script>

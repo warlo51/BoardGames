@@ -1,6 +1,5 @@
 <template>
-   <NuxtLayout>
-    <WebSocket />
+  <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
 </template>

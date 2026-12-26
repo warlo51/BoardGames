@@ -1,52 +1,39 @@
 <template>
-    <div>
-      <h1>Rejoindre une partie</h1>
-      <input v-model="playerName" placeholder="Votre prénom" />
-      <ul class="mt-8" v-if="playerName">
-        <li v-for="session in sessions" :key="session">
-          <button v-if="!session.includes('[')"  @click="joinWebSocket(session)">{{ session }}</button>
-        </li>
-      </ul>
-      <button class="mt-8" @click="joinWebSocket">Rejoindre</button>
+  <main class="qv">
+    <div class="wrap">
+      <NuxtLink class="back" to="/QVGDM">Retour</NuxtLink>
+      <h1 class="title">Rejoindre une partie</h1>
+      <label class="field">Ton prénom<input v-model="prenom" class="input" maxlength="20" autocomplete="given-name"></label>
+      <section class="stack">
+        <h2 class="sub">Parties ouvertes</h2>
+        <p v-if="!connecte">Connexion en cours…</p>
+        <p v-else-if="!parties.length">Aucune partie pour l’instant. Le maître du jeu doit d’abord en créer une.</p>
+        <template v-else>
+          <p v-if="!prenom.trim()">Écris ton prénom, puis choisis la partie.</p>
+          <button v-for="p in parties" :key="p" class="reponse seul" :disabled="!prenom.trim()" @click="rejoindre(p)"><span>{{ p }}</span></button>
+        </template>
+        <button class="btn" :disabled="!connecte" @click="lister">Actualiser</button>
+      </section>
     </div>
-  </template>
+  </main>
+</template>
 
-  <script setup>
-  import { ref } from 'vue';
-  import { useRouter } from 'vue-router';
-  import {io} from "socket.io-client";
+<script setup lang="ts">
+import type { Socket } from 'socket.io-client';
 
-  const gameId = ref('');
-  const playerName = ref('');
-  const router = useRouter();
+const prenom = ref('');
+const connecte = ref(false);
+const parties = ref<string[]>([]);
+let socket: Socket | undefined;
 
-  const sessions = ref([]);
-  //const socket = io("https://board-games.fly.dev");
-  const socket = io();
-
-  const joinWebSocket = (session) => {
-    if (session && playerName.value) {
-      router.push({ path: `/QVGDM/jeu/${session}`, query: { playerName: playerName.value } });
-    }
-  };
-
-  onMounted(()=>{
-    socket.emit("message", JSON.stringify({ type: 'listParties' }));
-
-  })
-
-  socket.on('sessions', (message) => {
-    const data = JSON.parse(message);
-    console.log("data", data)
-    sessions.value = data;
-  });
-  </script>
-     <style lang="scss">
-     .container {
-         display: flex;
-         flex-direction: column;
-         justify-content: center;
-         align-items: center;
-         height: 100vh;
-     }
-     </style>
+const lister = () => socket?.emit('message', JSON.stringify({ type: 'listParties' }));
+const rejoindre = (id: string) => navigateTo({ path: `/QVGDM/jeu/${id}`, query: { playerName: prenom.value.trim() } });
+useHead({ title: 'Rejoindre une partie' });
+onMounted(() => {
+  socket = connecter();
+  socket.on('connect', () => { connecte.value = true; lister(); });
+  socket.on('disconnect', () => { connecte.value = false; });
+  socket.on('sessions', (m: string) => { parties.value = JSON.parse(m).filter((s: string) => !s.includes('[')); });
+});
+onBeforeUnmount(() => socket?.disconnect());
+</script>
