@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Duel pour la Terre du Milieu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17241e">
+<meta name="apple-mobile-web-app-title" content="Duel">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=IM+Fell+English&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#e4e9de;--ink:#17241e;--soft:#d2dacb;--line:#a9b5a3;--f:#1c6353;--s:#a02c18;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#17241e;--ink:#e8ede2;--soft:#24362d;--line:#4a6154;--f:#7fcdb6;--s:#ff9478;--on:#17241e}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.4 "Alegreya Sans",system-ui,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,.num{font-family:"IM Fell English",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:34px}h2{font-size:25px}p,ul,dl,dd{margin:0}ul{padding-left:20px}li+li{margin-top:6px}
+main{max-width:560px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 24px;display:grid;gap:20px}
+section{display:grid;gap:12px}
+button,.btn{font:700 18px/1.15 "Alegreya Sans",system-ui,sans-serif;min-height:48px;border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:none;color:var(--ink);cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.link{border:0;text-decoration:underline;padding:10px 0;text-align:left}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input,select{font:500 18px "Alegreya Sans",system-ui,sans-serif;width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+label.fld{display:grid;gap:4px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f{color:var(--f)}.s{color:var(--s)}
+.back{color:inherit;justify-self:start;padding:8px 0}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.steps button{border:0;border-top:4px solid var(--line);border-radius:0;padding:8px 0;font-size:16px;text-align:left}.steps [aria-current]{border-color:var(--ink)}
+.chk{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chk input{width:26px;height:26px;min-height:0;margin:0;accent-color:var(--f)}.chk:has(:checked) span{opacity:.6}
+.note{background:var(--soft);border-radius:8px;padding:14px;display:grid;gap:8px}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;text-align:center;overflow-wrap:anywhere}.score .num{font:700 76px/.9 "Alegreya Sans",system-ui,sans-serif;font-variant-numeric:lining-nums}.score i{font:400 40px "IM Fell English",serif}
+table{border-collapse:collapse;width:100%;table-layout:fixed}th:first-child{width:50%}th,td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}th:first-child,td:first-child{text-align:left}
+.game{display:grid;gap:2px;width:100%;text-align:left;font-weight:500;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}.game small{font-size:16px}
+.jump{display:flex;flex-wrap:wrap;gap:8px}.jump a{color:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-decoration:none;font-weight:700}
+.help section{scroll-margin-top:16px;border-top:1px solid var(--line);padding-top:18px}
+dt{font-weight:700}dd{margin-bottom:10px}.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-1px;border:1px solid var(--line)}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;min-height:60px;border-top:4px solid transparent}nav [aria-current]{border-color:var(--ink)}
+dialog{border:0;border-radius:12px;padding:20px;width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0b1410b8}
+dialog form{display:grid;gap:14px}fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700;padding:0 0 6px}
+.opt{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:center;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}.opt input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--f)}.opt:has(:checked){border-color:var(--ink);background:var(--soft)}
+.err{color:var(--s);font-weight:700}
+</style></head><body>
+<main id="app"></main>
+<nav aria-label="Rubriques"><button data-tab="partie">Partie</button><button data-tab="carnet">Carnet</button><button data-tab="aide">Aide</button></nav>
+
+<dialog id="dEnd" aria-labelledby="eTitle"><form id="fEnd">
+  <h2 id="eTitle"></h2>
+  <div class="two" id="eNames"><label class="fld"><span class="f">Communauté</span><input name="f" maxlength="24" autocomplete="off"></label><label class="fld"><span class="s">Sauron</span><input name="s" maxlength="24" autocomplete="off"></label></div>
+  <fieldset><legend>Qui a gagné ?</legend><label class="opt"><input type="radio" name="win" value="f"><span id="eF"></span></label><label class="opt"><input type="radio" name="win" value="s"><span id="eS"></span></label><label class="opt"><input type="radio" name="win" value="="><span>Victoire partagée (même nombre de régions)</span></label></fieldset>
+  <fieldset id="eHow"><legend>Comment ?</legend></fieldset>
+  <label class="fld">Date<input type="date" name="date" required></label>
+  <label class="fld">Un souvenir de la partie (facultatif)<input name="note" maxlength="140" autocomplete="off"></label>
+  <p class="err" id="eErr" role="alert" hidden></p>
+  <button class="main">Enregistrer</button><button type="button" id="eDel" hidden>Supprimer cette partie</button><button type="button" id="eNo">Annuler</button>
+</form></dialog>
+<dialog id="dAsk" aria-labelledby="aText"><form method="dialog"><h2 id="aText"></h2><button class="main" value="yes" id="aYes"></button><button value="no">Retour</button></form></dialog>
+
+<script>
+{
+// Tout reste sur ce téléphone (localStorage). Le bouton « Sauvegarder » du carnet exporte un fichier.
+const KEY='duel-terre-du-milieu',$=i=>document.getElementById(i),app=$('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const HOW={quete:'Quête de l’Anneau',peuples:'Soutien des Peuples',conquete:'Conquête de la Terre du Milieu',regions:'Plus de régions à la fin du chapitre 3'};
+const clean=(s,n=24)=>String(s??'').trim().replace(/\s+/g,' ').slice(0,n),low=s=>s.toLocaleLowerCase('fr');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const plural=(n,a,b=a+'s')=>`${n} ${n>1?b:a}`;
+// Une partie lue dans le stockage ou dans une sauvegarde n'est gardée que si elle est complète.
+const valid=g=>{if(!g||typeof g!=='object')return null;
+  const r={id:clean(g.id,40),date:String(g.date),f:clean(g.f),s:clean(g.s),win:g.win,how:g.win==='='?'regions':g.how,note:clean(g.note,140)};
+  return r.id&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&!isNaN(new Date(r.date))&&r.f&&r.s&&low(r.f)!==low(r.s)&&['f','s','='].includes(r.win)&&Object.hasOwn(HOW,r.how)?r:null};
+let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{}
+const D={games:(Array.isArray(raw?.games)?raw.games:[]).map(valid).filter(Boolean),cur:raw?.cur??null};
+let tab=D.cur||!D.games.length?'partie':'carnet',pair='',msg='',editing=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch{msg='Ce téléphone refuse d’enregistrer. Quitte la navigation privée ou libère de la place.';return false}};
+const sorted=()=>D.games.map((g,i)=>[g,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)||b[1]-a[1]).map(x=>x[0]);
+const ask=(text,yes)=>new Promise(r=>{const d=$('dAsk');$('aText').textContent=text;$('aYes').textContent=yes;d.returnValue='no';d.onclose=()=>r(d.returnValue==='yes');d.showModal()});
+
+// ---- Partie
+const setup=c=>[
+  'Placer le plateau central entre vous. Assembler la piste de la Quête de l’Anneau dessous, les pions sur leurs cases de départ.',
+  `<b class="f">${esc(c.f)}, Communauté :</b> 15 Unités, 7 Forteresses et 3 Pièces. Poser 2 Unités en Arnor.`,
+  `<b class="s">${esc(c.s)}, Sauron :</b> 15 Unités, 7 Forteresses et 2 Pièces. Poser 2 Unités en Mordor.`,
+  'Trier les jetons Alliance par Peuple, mélanger chaque pile et la poser face cachée.',
+  'Mélanger les tuiles Haut-Lieu. En révéler 3, garder les autres en pile face cachée.',
+  'Trier les cartes Chapitre en 3 paquets selon leur rune, puis mélanger chaque paquet.'];
+const chapter=n=>[
+  `Disposer les cartes du chapitre ${n} selon le schéma du livret, en respectant les cartes face visible et face cachée.`,
+  'Mettre les 3 cartes restantes face cachée dans la défausse.',
+  ...(n>1?['Révéler des tuiles Haut-Lieu pour en avoir 3 visibles, s’il en reste assez.']:[])];
+const tips=n=>[
+  `Défausser une carte rapporte ${plural(n,'Pièce')}.`,
+  ...(n===1?['Une Compétence manquante se paie 1 Pièce.','La première tuile Haut-Lieu n’a pas de surcoût.']:[]),
+  ...(n===2?['Le chaînage commence : une carte est gratuite si tu as déjà son symbole en haut à droite d’une de tes cartes.']:[]),
+  ...(n===3?['Les cartes violettes, les manœuvres, arrivent dans ce chapitre.','Si personne n’a gagné après la dernière carte, le joueur présent dans le plus de régions l’emporte.']:[])];
+function vPartie(){
+  const c=D.cur;
+  if(!c){const g=sorted()[0];// revanche : on propose d'échanger les camps
+    return `<section><h1>Duel pour la Terre du Milieu</h1><p>Le compagnon à garder à côté du plateau, de la mise en place jusqu’au résultat.</p></section>
+    <form id="fStart"><section><label class="fld"><span class="f">Qui joue la Communauté ?</span><input name="f" maxlength="24" autocomplete="off" value="${esc(g?.s??'')}"></label>
+    <label class="fld"><span class="s">Qui joue Sauron ?</span><input name="s" maxlength="24" autocomplete="off" value="${esc(g?.f??'')}"></label>
+    ${g?'<p>Les camps sont échangés par rapport à la dernière partie.</p>':''}
+    <p class="err" id="sErr" role="alert" hidden></p><button class="main">Commencer la partie</button><button type="button" data-a="swap">Échanger les camps</button></section></form>`}
+  const n=c.step,items=n?chapter(n):setup(c),names=['Départ','Chap. 1','Chap. 2','Chap. 3'];
+  const last=c.last[n],starter=last&&(last==='f'?'s':'f');
+  return `<div class="steps">${names.map((x,i)=>`<button data-step="${i}" ${i===n?'aria-current="step"':''}>${x}</button>`).join('')}</div>
+  <section><h1>${n?'Chapitre '+n:'Mise en place'}</h1>
+  ${n===1?`<p><b class="s">${esc(c.s)}</b> commence, avec Sauron.</p>`:''}
+  ${n>1?`<div class="note"><b>Qui a pris la dernière carte du chapitre ${n-1} ?</b><div class="two">${['f','s'].map(k=>`<button data-last="${k}" class="${last===k?'main':''}" aria-pressed="${last===k}">${esc(c[k])}</button>`).join('')}</div>${last?`<p><b class="${starter}">${esc(c[starter])}</b> commence, sauf si la dernière carte donnait un tour supplémentaire.</p>`:''}</div>`:''}
+  <div>${items.map((t,i)=>`<label class="chk"><input type="checkbox" data-chk="${n}-${i}" ${c.done.includes(n+'-'+i)?'checked':''}><span>${t}</span></label>`).join('')}</div></section>
+  ${n?`<section class="note"><h2>Pendant ce chapitre</h2><ul>${tips(n).map(t=>`<li>${t}</li>`).join('')}</ul></section>`:''}
+  <section>${n<3?`<button class="main" data-step="${n+1}">Passer au chapitre ${n+1}</button>`:''}${n?`<button class="${n===3?'main':''}" data-a="end">Partie terminée</button>`:''}<button class="link" data-a="quit">Abandonner sans enregistrer</button></section>`}
+
+// ---- Carnet
+const pk=g=>[low(g.f),low(g.s)].sort().join('\n');
+function vCarnet(){
+  const all=sorted(),pairs=new Map();for(const g of all)if(!pairs.has(pk(g)))pairs.set(pk(g),[g.f,g.s].sort((a,b)=>a.localeCompare(b,'fr')));
+  if(!pairs.has(pair))pair=pairs.keys().next().value??'';
+  const ios=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone;
+  const foot=`<section><h2>Garder le carnet</h2>${ios?'<p class="note">Sur iPhone, ouvre le menu de partage puis « Sur l’écran d’accueil », et utilise toujours cette icône. Dans Safari, le carnet peut être effacé si tu ne reviens pas pendant un moment.</p>':''}<p>Les parties sont enregistrées sur ce téléphone seulement. Une sauvegarde permet de les retrouver ailleurs.</p><div class="two"><button data-a="export" ${all.length?'':'disabled'}>Sauvegarder</button><button data-a="import">Restaurer</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>`;
+  if(!all.length)return `<section><h1>Carnet de duels</h1><p>Aucune partie pour l’instant. Le score entre vous apparaîtra ici après le premier duel.</p><button class="main" data-tab="partie">Commencer une partie</button><button data-a="add">Noter une partie déjà jouée</button></section>${foot}`;
+  const gs=all.filter(g=>pk(g)===pair),[a,b]=pairs.get(pair),wins=x=>gs.filter(g=>g.win!=='='&&low(g[g.win])===low(x)),wa=wins(a),wb=wins(b),eq=gs.filter(g=>g.win==='=').length;
+  const camp=k=>gs.filter(g=>g.win===k).length,row=(t,fn)=>`<tr><td>${t}</td><td>${fn(wa)}</td><td>${fn(wb)}</td></tr>`;
+  return `<section><h1>Carnet de duels</h1>${pairs.size>1?`<label class="fld">Duel<select id="pair">${[...pairs].map(([k,v])=>`<option value="${esc(k)}" ${k===pair?'selected':''}>${v.map(esc).join(' contre ')}</option>`).join('')}</select></label>`:''}
+  <div class="score"><div><div class="num">${wa.length}</div><b>${esc(a)}</b></div><i>à</i><div><div class="num">${wb.length}</div><b>${esc(b)}</b></div></div>
+  <p>${plural(gs.length,'partie')}${eq?`, dont ${plural(eq,'victoire partagée','victoires partagées')}`:''}. <b class="f">Communauté&nbsp;: ${plural(camp('f'),'victoire')}</b>, <b class="s">Sauron&nbsp;: ${plural(camp('s'),'victoire')}</b>.</p></section>
+  <section><h2>Vos façons de gagner</h2><table><thead><tr><th scope="col">Victoires</th><th scope="col">${esc(a)}</th><th scope="col">${esc(b)}</th></tr></thead><tbody>
+  ${row('Avec la Communauté',l=>l.filter(g=>g.win==='f').length)}${row('Avec Sauron',l=>l.filter(g=>g.win==='s').length)}${Object.entries(HOW).map(([k,t])=>row(t,l=>l.filter(g=>g.how===k).length)).join('')}</tbody></table></section>
+  <section><h2>Parties</h2><div>${gs.map(g=>`<button class="game" data-edit="${esc(g.id)}"><span><b class="${g.win==='='?'':g.win}">${g.win==='='?'Victoire partagée':esc(g[g.win])+(g.win==='f'?', Communauté':', Sauron')}</b></span><small>${g.win==='='?'':HOW[g.how]+', '}${new Date(g.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</small>${g.note?`<small>${esc(g.note)}</small>`:''}</button>`).join('')}</div><p>Touche une partie pour la corriger.</p><button data-a="add">Noter une partie déjà jouée</button></section>${foot}`}
+
+// ---- Aide
+const AIDE=[
+['gagner','Gagner',`<p>Les trois premières victoires sont immédiates.</p><dl><dt>Quête de l’Anneau</dt><dd>La Communauté gagne si Frodon et Sam atteignent la Montagne du Destin. Sauron gagne si le Nazgûl les rattrape.</dd><dt>Soutien des Peuples</dt><dd>Réunir 6 symboles Peuple différents sur ses cartes vertes. Le symbole Aigles d’un jeton Alliance compte comme un Peuple.</dd><dt>Conquête</dt><dd>Être présent dans les 7 régions, avec une Unité ou une Forteresse.</dd><dt>Fin du chapitre 3</dt><dd>Sinon, le joueur présent dans le plus de régions gagne. À égalité, la victoire est partagée.</dd></dl>`],
+['tour','Ton tour',`<p>Fais une seule de ces actions :</p><ul><li><b>Prendre une carte accessible</b>, qu’aucune autre ne recouvre. Joue-la en payant son coût, ou défausse-la pour gagner 1, 2 ou 3 Pièces selon le chapitre. Révèle ensuite les cartes libérées.</li><li><b>Prendre une tuile Haut-Lieu</b> visible en payant son coût.</li></ul>`],
+['couts','Coûts',`<ul><li>Chaque symbole Compétence sert une fois par tour : Ruse, Force, Courage, Savoir, Commandement.</li><li>Une Compétence manquante se paie 1 Pièce, sans limite.</li><li>Si deux Compétences sont séparées par une barre, choisis l’une des deux.</li><li><b>Chaînage</b>, dès le chapitre 2 : la carte est gratuite si tu as déjà son symbole en haut à droite d’une de tes cartes.</li></ul>`],
+['cartes','Cartes',`<dl>${[['#8b9092','Grise','Donne des Compétences.'],['#e2b62f','Jaune','Donne des Pièces.'],['#3b74b5','Bleue','Avance ton personnage d’une case par Anneau sur la piste de la Quête.'],['#4a8f45','Verte','Donne un symbole Peuple, pour les alliances et la victoire.'],['#b93a2b','Rouge','Place des Unités dans l’une des deux régions indiquées.'],['#7b4b9b','Violette','Chapitre 3 seulement. Selon la carte : déplacer tes Unités vers une région voisine, faire perdre des Pièces à l’adversaire, retirer une Unité adverse.']].map(([c,t,d])=>`<dt><span class="sw" style="background:${c}"></span>${t}</dt><dd>${d}</dd>`).join('')}</dl>`],
+['combats','Combats',`<ul><li>Un combat a lieu quand des Unités entrent dans une région où se trouvent des Unités adverses.</li><li>Chacun retire une Unité, et on recommence jusqu’à ce qu’un camp n’en ait plus dans la région.</li><li>Une Forteresse adverse ne déclenche pas de combat et n’empêche pas d’entrer.</li><li>Plusieurs déplacements se jouent un par un, combat compris.</li></ul>`],
+['alliances','Alliances',`<dl><dt>2 symboles identiques</dt><dd>Révèle les 2 premiers jetons de ce Peuple. Gardes-en un, remets l’autre face cachée sur la pile.</dd><dt>3 symboles différents, une fois par partie</dt><dd>Révèle le premier jeton de chacun de ces 3 Peuples. Gardes-en un, remets les deux autres sur leur pile.</dd></dl><p>Les Peuples : Elfes, Ents, Hobbits, Humains, Nains, Sorciers.</p>`],
+['quete','Quête',`<ul><li>La Communauté avance Frodon et Sam, Sauron avance le Nazgûl.</li><li>Quand Frodon et Sam avancent, le Nazgûl avance avec eux : l’écart ne peut que se réduire.</li><li>Une case Bonus atteinte ou dépassée donne son effet. Le détail est sur l’aide de jeu de la boîte.</li></ul>`],
+['lieux','Hauts-Lieux',`<ul><li>Paie le coût de la tuile, plus 1 Pièce par Forteresse que tu as déjà sur le plateau.</li><li>Pose une Forteresse dans la région indiquée, puis applique les effets de la tuile.</li><li>La tuile n’est remplacée qu’au début du chapitre suivant.</li></ul>`]];
+const vAide=()=>`<section><h1>Aide-mémoire</h1><div class="jump">${AIDE.map(([i,t])=>`<a href="#${i}">${t}</a>`).join('')}</div></section><div class="help" style="display:grid;gap:24px">${AIDE.map(([i,t,h])=>`<section id="${i}"><h2>${t}</h2>${h}</section>`).join('')}</div>`;
+
+function render(top){
+  app.innerHTML=(msg?`<p class="note" role="status">${esc(msg)}</p>`:'')+({partie:vPartie,carnet:vCarnet,aide:vAide})[tab]()+'<a class="back" href="/">Tous les jeux</a>';msg='';
+  for(const b of document.querySelectorAll('nav button'))b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  if(top)scrollTo(0,0)}
+
+// ---- Résultat (fin de partie, ajout, correction)
+const F=$('fEnd'),E=F.elements;
+$('eHow').insertAdjacentHTML('beforeend',Object.entries(HOW).map(([k,t])=>`<label class="opt"><input type="radio" name="how" value="${k}"><span>${t}</span></label>`).join(''));
+function sync(){$('eF').textContent=`${clean(E.f.value)||'Le joueur'}, Communauté`;$('eS').textContent=`${clean(E.s.value)||'Le joueur'}, Sauron`;$('eHow').hidden=E.win.value==='='}
+function openEnd(mode,g={}){
+  editing={mode,id:g.id};F.reset();E.f.value=g.f??'';E.s.value=g.s??'';E.date.value=g.date??today();E.note.value=g.note??'';
+  if(g.win)E.win.value=g.win;if(g.how)E.how.value=g.how;
+  $('eTitle').textContent={end:'Fin de la partie',add:'Partie déjà jouée',edit:'Corriger la partie'}[mode];
+  $('eNames').hidden=mode==='end';$('eDel').hidden=mode!=='edit';$('eErr').hidden=true;sync();$('dEnd').showModal();$('dEnd').scrollTop=0}
+F.oninput=()=>{$('eErr').hidden=true;sync()};$('eNo').onclick=()=>$('dEnd').close();
+const namesErr=(f,s)=>!f||!s?'Indique les deux joueurs.':low(f)===low(s)?'Les deux joueurs doivent avoir des noms différents.':'';
+const fail=(id,t)=>{$(id).textContent=t;$(id).hidden=false;$(id).scrollIntoView({block:'nearest'})};
+F.onsubmit=e=>{e.preventDefault();
+  const f=clean(E.f.value),s=clean(E.s.value),win=E.win.value,err=namesErr(f,s)||(!win?'Choisis qui a gagné.':win!=='='&&!E.how.value?'Choisis comment la partie a été gagnée.':'');
+  if(err)return fail('eErr',err);
+  const g=valid({id:editing.id??Date.now().toString(36)+Math.random().toString(36).slice(2,8),date:E.date.value,f,s,win,how:E.how.value,note:E.note.value});
+  if(!g)return fail('eErr','Vérifie la date.');
+  if(editing.mode==='edit')D.games=D.games.map(x=>x.id===g.id?g:x);else D.games.push(g);
+  if(editing.mode==='end')D.cur=null;
+  pair=pk(g);if(save())msg='Partie enregistrée.';navigator.storage?.persist?.().catch(()=>{});$('dEnd').close();tab='carnet';render(true)};
+$('eDel').onclick=async()=>{const id=editing.id;if(!await ask('Supprimer cette partie du carnet ?','Supprimer'))return;D.games=D.games.filter(g=>g.id!==id);if(save())msg='Partie supprimée.';$('dEnd').close();render(true)};
+
+// ---- Sauvegarde
+async function doExport(){
+  const name=`carnet-duels-${today()}.json`,file=new File([JSON.stringify({app:KEY,games:D.games},null,1)],name,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}
+async function doImport(file){
+  let list=null;try{const j=JSON.parse(await file.text());if(j.app===KEY&&Array.isArray(j.games))list=j.games.map(valid).filter(Boolean)}catch{}
+  if(!list)msg='Ce fichier n’est pas une sauvegarde du carnet.';
+  else{const ids=new Set(D.games.map(g=>g.id)),add=list.filter(g=>!ids.has(g.id)&&ids.add(g.id));D.games.push(...add);if(save())msg=add.length?`${plural(add.length,'partie ajoutée','parties ajoutées')}.`:'Toutes ces parties étaient déjà dans le carnet.'}
+  render(true)}
+
+// ---- Actions
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||b.closest('dialog'))return;const d=b.dataset,c=D.cur;
+  if(d.tab){tab=d.tab;render(true)}
+  else if(d.step){c.step=+d.step;save();render(true)}
+  else if(d.last){c.last[c.step]=d.last;save();render()}
+  else if(d.edit)openEnd('edit',D.games.find(g=>g.id===d.edit));
+  else if(d.a==='swap'){const i=$('fStart').elements;[i.f.value,i.s.value]=[i.s.value,i.f.value]}
+  else if(d.a==='end')openEnd('end',{f:c.f,s:c.s});
+  else if(d.a==='add'){const g=sorted()[0];openEnd('add',{f:g?.f,s:g?.s})}
+  else if(d.a==='quit'){if(await ask('Abandonner cette partie ? Elle ne sera pas notée dans le carnet.','Abandonner')){D.cur=null;save();render(true)}}
+  else if(d.a==='export')doExport();
+  else if(d.a==='import')$('file').click()});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.chk){const l=D.cur.done.filter(x=>x!==t.dataset.chk);if(t.checked)l.push(t.dataset.chk);D.cur.done=l;save()}
+  else if(t.id==='pair'){pair=t.value;render()}
+  else if(t.id==='file'&&t.files[0])doImport(t.files[0])});
+document.addEventListener('submit',e=>{if(e.target.id!=='fStart')return;e.preventDefault();
+  const i=e.target.elements,f=clean(i.f.value),s=clean(i.s.value),err=namesErr(f,s);if(err)return fail('sErr',err);
+  D.cur={f,s,step:0,done:[],last:{}};save();render(true)});
+render();
+}
+</script></body></html>
