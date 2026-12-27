@@ -2,7 +2,7 @@
 // Deux relais MQTT publics en parallèle (si l'un tombe, l'autre suffit), messages chiffrés avec une clé tirée du code.
 const RELAIS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 
-export type Salon = { ouvert: () => boolean; envoyer: (o: Record<string, unknown>, garder?: boolean) => Promise<void>; fermer: () => void };
+export type Salon = { ouvert: () => boolean; envoyer: (o: Record<string, unknown>, garder?: boolean) => Promise<void>; relancer: () => void; fermer: () => void };
 
 const charger = (src: string) => new Promise<void>((ok, ko) => {
   if (document.querySelector(`script[src="${src}"]`)) return ok();
@@ -39,7 +39,7 @@ export async function ouvrirSalon(jeu: string, code: string, maitre: boolean, su
   let fini = false;
 
   const clients: any[] = RELAIS.map((url) => {
-    const m = mqtt.connect(url, { protocolVersion: 5, clientId: 'bg' + nouvelId(), keepalive: 15, reconnectPeriod: 1000, connectTimeout: 6000, queueQoSZero: false });
+    const m = mqtt.connect(url, { protocolVersion: 5, clientId: 'bg' + nouvelId(), keepalive: 6, reconnectPeriod: 1000, connectTimeout: 6000, queueQoSZero: false });
     m.on('connect', () => { m.subscribe(ecoute, { qos: 1 }); if (!fini) surLien(true); });
     m.on('close', () => { if (!fini) surLien(ouvert()); });
     m.on('error', () => {});
@@ -56,11 +56,19 @@ export async function ouvrirSalon(jeu: string, code: string, maitre: boolean, su
     return m;
   });
   const ouvert = () => clients.some((m) => m.connected);
-  const reveil = () => { if (!document.hidden && !fini) for (const m of clients) if (!m.connected) m.reconnect(); };
+  const relancer = () => { if (!fini) for (const m of clients) m.end(true, {}, () => { if (!fini) m.reconnect(); }); };
+  // Un téléphone verrouillé ou parti sur une autre app garde une connexion morte qui se croit ouverte : on la refait au retour.
+  let cache = 0;
+  const reveil = () => {
+    if (document.hidden) cache = Date.now();
+    else if (Date.now() - cache > 2000 || !ouvert()) relancer();
+  };
   document.addEventListener('visibilitychange', reveil);
+  addEventListener('online', relancer);
 
   return {
     ouvert,
+    relancer,
     async envoyer(o, garder = false) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const x = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cle, texte.encode(JSON.stringify({ ...o, k: nouvelId() }))));
@@ -72,6 +80,7 @@ export async function ouvrirSalon(jeu: string, code: string, maitre: boolean, su
     fermer() {
       fini = true;
       document.removeEventListener('visibilitychange', reveil);
+      removeEventListener('online', relancer);
       for (const m of clients) setTimeout(() => m.end(), 800);
     },
   };

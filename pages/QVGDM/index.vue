@@ -14,6 +14,10 @@
         <label class="option"><input v-model="lecture" type="radio" name="lecture" :value="false"><span><b>Tout le monde</b><br>Elles s’affichent aussi sur les téléphones</span></label>
         <label class="option"><input v-model="lecture" type="radio" name="lecture" :value="true"><span><b>Seulement moi</b><br>Tu les lis à voix haute, les téléphones ont A, B, C et D</span></label>
       </fieldset>
+      <fieldset class="stack"><legend class="sub">En cas d’erreur</legend>
+        <label class="option"><input v-model="regle" type="radio" name="regle" value="douce"><span><b>On continue</b><br>Personne n’est éliminé, personne ne perd ses gains</span></label>
+        <label class="option"><input v-model="regle" type="radio" name="regle" value="tele"><span><b>On sort, comme à la télé</b><br>Le candidat repart avec le dernier palier</span></label>
+      </fieldset>
       <fieldset class="stack"><legend class="sub">Temps pour répondre</legend>
         <div class="durees"><label v-for="d in DUREES" :key="d" class="option"><input v-model="duree" type="radio" name="duree" :value="d"><b>{{ d ? d + ' s' : 'Sans' }}</b></label></div>
       </fieldset>
@@ -57,11 +61,12 @@ const creation = ref(false);
 const theme = ref<Partie['theme']>('tous');
 const duree = ref(60);
 const lecture = ref(false);
+const regle = ref<Partie['regle']>('douce');
 const maitre = ref<{ code: string; partie: Partie }>();
 const reprise = ref<{ code: string; partie: Partie }>();
 let verrou: WakeLockSentinel | undefined;
 
-const creer = () => { maitre.value = { code: nouveauCode(), partie: nouvellePartie(theme.value, duree.value, lecture.value || theme.value === 'cartes') }; };
+const creer = () => { maitre.value = { code: nouveauCode(), partie: nouvellePartie(theme.value, duree.value, lecture.value || theme.value === 'cartes', regle.value) }; };
 const rejoindre = () => {
   const c = saisie.value.trim().toUpperCase();
   erreur.value = !codeValide(c);
@@ -75,7 +80,7 @@ useHead({ title: 'Qui veut gagner des millions' });
 watch([maitre, code], veiller);
 onMounted(() => {
   lireAdresse();
-  try { reprise.value = JSON.parse(localStorage.getItem('millions-maitre') ?? 'null') ?? undefined; } catch { /* rien à reprendre */ }
+  try { const d = JSON.parse(localStorage.getItem('millions-maitre') ?? 'null'); if (d?.partie?.regle) reprise.value = d; } catch { /* rien à reprendre */ }
   addEventListener('hashchange', lireAdresse);
   document.addEventListener('visibilitychange', veiller);
 });
