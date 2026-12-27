@@ -4,7 +4,7 @@
       <h1>On joue à quoi ?</h1>
       <ul>
         <li><NuxtLink to="/IAV"><img class="cover" src="/covers/intrigues.jpg" alt=""><b>Intrigues à Venise</b><span>Ton carnet d’enquête</span></NuxtLink></li>
-        <li><NuxtLink to="/QVGDM"><img class="cover" src="/covers/millions.jpg" alt=""><b>Qui veut gagner des millions</b><span>Réponds depuis ton téléphone</span></NuxtLink></li>
+        <li><NuxtLink to="/QVGDM"><img class="cover" src="/covers/millions.jpg" alt=""><b>Qui veut gagner des millions</b><span>650 questions, chacun son téléphone</span></NuxtLink></li>
         <li><a href="/blindtest/index.html"><span class="cover blind" aria-hidden="true">Blind<br>test</span><b>Blind test</b><span>Un buzzer par équipe</span></a></li>
         <li><a href="/duel/index.html"><span class="cover duel" aria-hidden="true">Duel pour la Terre du Milieu</span><b>Duel pour la Terre du Milieu</b><span>Carnet et assistant de partie</span></a></li>
         <li><NuxtLink to="/rails"><span class="cover rails" aria-hidden="true">Les Aventuriers du Rail</span><b>Les Aventuriers du Rail</b><span>Scores, podium et carnet</span></NuxtLink></li>
