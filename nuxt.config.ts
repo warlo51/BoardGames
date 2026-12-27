@@ -14,6 +14,8 @@ export default defineNuxtConfig({
       ],
     },
   },
+  // adresse courte à taper avec la télécommande
+  routeRules: { '/tv': { redirect: '/blindtest/tv.html' } },
   nitro: {
      experimental: {
          websocket: true

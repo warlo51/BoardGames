@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Blind test sur la télé</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Lilita+One&display=swap">
+<style>
+/* Écrit pour les navigateurs de télé, souvent anciens : ni gap en flex, ni aspect-ratio, ni ?. ou ?? dans le script. */
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#1b1022;color:#fff;font:500 2.6vh/1.35 Figtree,system-ui,sans-serif}
+h1,.big{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}
+#start,.cover{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4vh 5vw;background:#1b1022}
+#start h1{font-size:10vh}#start p{font-size:3.4vh;margin:2vh 0 4vh}
+input,button{font:700 5vh Figtree,system-ui,sans-serif;height:11vh;border-radius:2vh;border:.5vh solid #fff;margin:0 1vh;padding:0 4vh}
+input{width:46vh;text-align:center;letter-spacing:1vh;text-transform:uppercase;background:#35223f;color:#fff}
+button{background:#fff;color:#1b1022;cursor:pointer}
+:focus{outline:.8vh solid #ffc933;outline-offset:.5vh}
+#screen{position:absolute;top:0;left:0;right:0;bottom:13vh;background:#000}
+#screen iframe,#yt{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
+#shield{position:absolute;top:0;left:0;right:0;bottom:0}
+.cover .big{font-size:13vh;max-width:100%;overflow-wrap:anywhere}.cover p{font-size:4.4vh;margin-top:2.5vh}
+#cBuzz{color:#1b1022}
+#cBuzz .big{font-size:18vh}
+#cWait{flex-direction:row}#cWait>div{width:44vw;text-align:left;padding:0 2vw}#cWait .big{font-size:9vh}
+#qr{width:52vh!important;height:52vh;padding:0!important;background:#fff;border-radius:2vh;overflow:hidden;flex:none}#qr svg{width:100%;height:100%;display:block}
+#cEnd{bottom:-13vh;z-index:3}#cEnd ol{list-style:none;margin:4vh 0 0;padding:0;width:80vw}#cEnd li{color:#1b1022;border-radius:1.6vh;padding:1.2vh 3vh;margin-bottom:1.2vh;font-size:4.4vh;font-weight:700;display:flex;justify-content:space-between}
+#bar{position:absolute;left:0;right:0;bottom:0;height:13vh;padding:1.5vh 1vw;display:flex;align-items:stretch}
+.chip{flex:1 1 0;min-width:0;margin:0 .4vw;border-radius:1.6vh;color:#1b1022;padding:0 1vw;display:flex;align-items:center;justify-content:space-between}
+.chip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:3vh}.chip .big{font-size:6vh;margin-left:.8vw}
+.chip.out{opacity:.4}
+#info{flex:none;padding:0 1.4vw;display:flex;flex-direction:column;justify-content:center;font-size:2.4vh}#info b{font-size:3vh}
+#net{position:absolute;top:0;left:0;right:0;z-index:4;background:#ffc933;color:#1b1022;text-align:center;font-weight:700;padding:1vh}
+</style></head><body>
+<div id="game" hidden>
+  <div id="screen"><div id="yt"></div><div id="shield"></div>
+    <div class="cover" id="cSong" hidden><div class="big" id="sBig"></div><p id="sSub"></p></div>
+    <div class="cover" id="cBuzz" hidden><div class="big" id="bName"></div><p id="bSub">À toi de répondre !</p></div>
+    <div class="cover" id="cWait" hidden><div id="qr"></div><div><div class="big">Blind test</div><p>Scannez avec vos téléphones pour buzzer, ou entrez le code</p><div class="big" id="wCode"></div><p id="wInfo"></p></div></div>
+    <div class="cover" id="cOk" hidden><div class="big">Appuie sur OK</div><p>pour lancer la vidéo</p><p><button id="ok">OK</button></p></div>
+    <div class="cover" id="cEnd" hidden><div class="big">Partie terminée</div><ol id="eList"></ol></div>
+  </div>
+  <div id="bar"></div>
+</div>
+<form id="start"><h1>Blind test</h1><p id="sHelp">Entre le code affiché sur le téléphone de l'animateur.</p><div><input id="code" maxlength="6" autocomplete="off" spellcheck="false" aria-label="Code de la partie"><button id="go">Commencer</button></div></form>
+<div id="net" role="status" hidden>Connexion en cours…</div>
+
+<script src="mqtt.tv.min.js"></script><script src="qrcode.js"></script>
+<script>
+(function(){
+// La télé ne décide de rien : elle suit l'état du maître du jeu et lui renvoie où en est la vidéo.
+// Seule avance prise : elle écoute aussi les buzz, pour couper le son sans attendre l'aller-retour.
+var BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+var COL=['#ff6b5e','#ffc933','#3cc4b2','#86a0ff','#ff9bd0','#ff9a3d','#b79cff','#6cc7f5'];
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})};
+var load=function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},store=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+var hex=function(a){return Array.prototype.map.call(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('')};
+var rid=function(){return hex(crypto.getRandomValues(new Uint8Array(6)))};
+var col=function(t){return COL[(t.c|0)%COL.length]};
+var me=rid(),code='',S=null,net=null,early=null,P=null,ready=false,loaded='',vi=0,err='',blocked=false,audio=null,lastBuzz=null;
+
+// ---- réseau
+async function connect(c){
+  var e=new TextEncoder(),raw=await crypto.subtle.importKey('raw',e.encode(c),'PBKDF2',false,['deriveBits']);
+  var bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('boardgames-blindtest'),iterations:100000},raw,384));
+  var key=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
+  var base='bgbt/'+hex(bits.slice(32)),seen=new Set();
+  var cl=BROKERS.map(function(u){
+    var m=mqtt.connect(u,{protocolVersion:5,clientId:'bt'+rid(),keepalive:15,reconnectPeriod:1000,connectTimeout:6000,queueQoSZero:false});
+    m.on('connect',function(){m.subscribe([base+'/s',base+'/p'],{qos:1});status();report()});m.on('close',status);m.on('error',function(){});
+    m.on('message',async function(t,b){if(!b.length)return;try{var d=new Uint8Array(b),o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12))));
+      if(seen.has(o.k))return;seen.add(o.k);onMsg(o,t===base+'/s')}catch(x){}});
+    return m});
+  var up=function(){return cl.some(function(m){return m.connected})},timer;
+  function status(){clearTimeout(timer);if(up())$('net').hidden=true;else timer=setTimeout(function(){if(!up())$('net').hidden=false},1200)}
+  status();
+  return{send:async function(o){o.k=rid();var iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,e.encode(JSON.stringify(o)))),d=new Uint8Array(12+x.length);d.set(iv);d.set(x,12);
+    cl.forEach(function(m){if(m.connected)m.publish(base+'/p',mqtt.Buffer?mqtt.Buffer.from(d):d,{qos:0})})}};
+}
+function onMsg(o,fromHost){
+  if(fromHost&&o.type==='seek'){if(ready&&loaded){P.seekTo(Math.max(0,P.getCurrentTime()+(+o.d||0)),true);setTimeout(report,400)}return}
+  if(fromHost){if(!Array.isArray(o.teams)||(S&&o.v<=S.v))return;S=o;early=null;return apply()}
+  if(o.type==='buzz'&&S&&S.song&&!S.buzz&&!S.rev&&!S.over&&o.n===S.n&&S.out.indexOf(o.id)<0&&S.teams.some(function(t){return t.id===o.id})&&!early){
+    early={id:o.id};var mine=early;apply();setTimeout(function(){if(early===mine){early=null;apply()}},2500)} // le maître du jeu n'a pas confirmé
+}
+
+// ---- vidéo
+function buzzer(){return S&&(S.buzz||(early&&early.id))}
+function finished(){return S&&S.vid&&S.vid.l&&len()>0&&(S.vi|0)>=len()}
+function len(){try{return(P.getPlaylist()||[]).length}catch(e){return 0}}
+function want(){return!!(S&&S.vid&&S.tv&&S.play&&!S.over&&(S.rev||!buzzer())&&!finished())}
+function drive(){
+  if(!ready||!S||!S.vid)return;
+  if(!S.tv){if(loaded){P.stopVideo();loaded=''}return}
+  if(loaded!==S.vid.r){
+    loaded=S.vid.r;err='';blocked=false;vi=S.vi|0;var p=load('bt-tv-pos'),t=p&&p.r===loaded&&(!S.vid.l||p.i===vi)?p.t:S.vt|0;
+    if(S.vid.l)P.cuePlaylist({listType:'playlist',list:S.vid.l,index:vi,startSeconds:t});else P.cueVideoById({videoId:S.vid.v,startSeconds:t});
+    return}
+  if(S.vid.l&&vi!==(S.vi|0)&&!finished()){vi=S.vi|0;err='';if(P.getPlaylistIndex()!==vi)P.playVideoAt(vi)}
+  var st=P.getPlayerState();
+  if(want()){if(!err&&(st===2||st===5||st===-1))P.playVideo()}else if(st===1||st===3)P.pauseVideo();
+}
+function report(){
+  if(!net)return;var o={type:'tv',s:me,vi:S?S.vi|0:0,r:loaded,err:blocked?'ok':err};
+  if(ready&&loaded)try{var d=P.getVideoData()||{};o.st=P.getPlayerState();o.t=P.getCurrentTime()|0;o.d=P.getDuration()|0;o.title=String(d.title||'').slice(0,120);
+    if(S&&S.vid&&S.vid.l){o.len=len();o.i=P.getPlaylistIndex()}
+    if(o.t>0)store('bt-tv-pos',{r:loaded,t:o.t,i:S?S.vi|0:0})}catch(e){}
+  net.send(o);
+}
+window.onYouTubeIframeAPIReady=function(){
+  P=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{controls:0,disablekb:1,fs:0,rel:0,playsinline:1,iv_load_policy:3,origin:location.origin},events:{
+    onReady:function(){ready=true;if(err==='yt')err='';apply()},
+    onStateChange:function(e){if(e.data===5)err='';if(e.data===1){blocked=false;err='';if(!want())P.pauseVideo()}draw();report()},
+    onError:function(e){err=e.data;report()},
+    onAutoplayBlocked:function(){blocked=true;draw();report()}}});
+};
+function ding(){try{var t=audio.currentTime;[[660,0],[880,.12]].forEach(function(n){var o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=n[0];g.gain.setValueAtTime(.18,t+n[1]);g.gain.exponentialRampToValueAtTime(.001,t+n[1]+.25);o.connect(g).connect(audio.destination);o.start(t+n[1]);o.stop(t+n[1]+.26)})}catch(e){}}
+
+// ---- affichage
+function apply(){var b=buzzer()||null;if(b&&b!==lastBuzz)ding();lastBuzz=b;drive();draw();report()}
+function draw(){
+  if(!S)return;
+  var b=buzzer(),t=S.teams.filter(function(x){return x.id===b})[0],show={};
+  if(S.over)show.cEnd=1;
+  else if(!S.song&&!(S.vid&&S.play&&S.tv))show.cWait=1;
+  else if(t&&!S.rev)show.cBuzz=1;
+  else if(blocked)show.cOk=1;
+  else if(finished())show.cSong=1;
+  else if(S.vid&&(!S.play||(S.hide&&!S.rev)))show.cSong=1;
+  else if(!S.vid||!S.tv)show.cSong=1;
+  ['cEnd','cWait','cBuzz','cOk','cSong'].forEach(function(i){var h=!show[i];if($(i).hidden!==h){$(i).hidden=h;if(i==='cOk'&&!h)$('ok').focus()}});
+  if(t){$('cBuzz').style.background=col(t);$('bName').textContent=t.name}
+  $('sBig').textContent=finished()?'Playlist terminée':S.vid&&!S.play&&S.tv?'Pause':'Morceau '+S.song;
+  $('sSub').textContent=finished()||(S.vid&&!S.play&&S.tv)?'':S.rev?'':'Buzzez dès que vous avez trouvé !';
+  $('wCode').textContent=code;$('wInfo').textContent=!S.vid?"L'animateur choisit la vidéo sur son téléphone.":'La vidéo est prête.';
+  var l=S.teams.slice().sort(function(a,b){return b.score-a.score});
+  $('bar').innerHTML='<div id="info"><b>'+(S.song?'Morceau '+S.song:'Blind test')+'</b><span>Code '+code+'</span></div>'+(l.length?l.map(function(x){return'<div class="chip'+(S.out.indexOf(x.id)>=0?' out':'')+'" style="background:'+col(x)+'"><b>'+esc(x.name)+'</b><span class="big">'+(x.score|0)+'</span></div>'}).join(''):'');
+  if(S.over)$('eList').innerHTML=l.slice(0,6).map(function(x){return'<li style="background:'+col(x)+'"><span>'+(1+l.filter(function(y){return y.score>x.score}).length)+'. '+esc(x.name)+'</span><span>'+(x.score|0)+'</span></li>'}).join('');
+}
+
+// ---- départ : il faut un appui sur la page pour que le navigateur accepte de jouer du son
+$('start').onsubmit=async function(e){
+  e.preventDefault();var c=$('code').value.trim().toUpperCase();
+  if(!/^[A-Z2-9]{6}$/.test(c)){$('sHelp').textContent='Le code fait 6 lettres ou chiffres.';return $('code').focus()}
+  code=c;store('bt-tv-code',c);history.replaceState(null,'','#'+c);
+  try{audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(x){}
+  try{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){})}catch(x){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){})}catch(x){}
+  var q=qrcode(0,'M');q.addData(location.origin+'/blindtest/index.html#'+code);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});
+  $('start').hidden=true;$('game').hidden=false;$('cWait').hidden=false;$('wCode').textContent=code;$('wInfo').textContent='Recherche de la partie… Vérifie le code si ça dure.';
+  var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=function(){err='yt';report()};document.head.appendChild(s);
+  net=await connect(code);report();
+  setInterval(drive,1000);setInterval(report,4000);
+};
+$('ok').onclick=function(){blocked=false;if(ready)P.playVideo();draw()};
+addEventListener('hashchange',function(){if(location.hash.slice(1).toUpperCase()!==code)location.reload()});
+$('code').value=location.hash.slice(1).toUpperCase()||load('bt-tv-code')||'';
+($('code').value?$('go'):$('code')).focus();
+})();
+</script></body></html>
