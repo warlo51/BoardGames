@@ -28,7 +28,7 @@
         <Sablier v-if="p.phase === 'question' && echeance" :secondes="secondes" :duree="p.duree" />
         <div><p class="sub">Question {{ p.n }} sur 15</p><p>{{ c.nom }}, tu as {{ euros(c.niv) }}</p></div>
       </div>
-      <h1 class="question">{{ p.q?.t ?? 'Écoute bien la question' }}</h1>
+      <h1 class="question">{{ p.q?.t ?? (p.phase === 'reponse' ? 'La bonne réponse' : p.attente ? 'Écoute bien la question' : 'Quelle est ta réponse ?') }}</h1>
       <div class="propositions" :class="{ lettres: !p.q }">
         <button v-for="(l, i) in LETTRES" :key="l" class="reponse" :class="classe(i)" :disabled="!ouvert || c.caches.includes(i)" @click="choix = i">
           <b>{{ l }}</b><span v-if="p.q">{{ c.caches.includes(i) ? '' : p.q.r[i] }}</span><span v-if="c.votes" class="votes">{{ c.votes[i] }}</span>
@@ -72,11 +72,12 @@ let relance: ReturnType<typeof setInterval>;
 const c = computed(() => p.value?.candidats.find((x) => x.id === moi.value?.id));
 const secondes = computed(() => Math.max(0, Math.ceil(((echeance.value ?? 0) - maintenant.value) / 1000)));
 const valide = computed(() => (envoye.value && envoye.value.essai === p.value?.essai ? envoye.value.rep : null));
-const ouvert = computed(() => p.value?.phase === 'question' && !p.value.clos && !!c.value && !c.value.fait && valide.value === null && (!echeance.value || secondes.value > 0));
-const jokers = computed(() => { const { moitie, ...autres } = JOKERS; return (p.value?.q ? { moitie, ...autres } : autres) as Partial<Record<Joker, string>>; });
+const ouvert = computed(() => p.value?.phase === 'question' && !p.value.clos && !p.value.attente && !!c.value && !c.value.fait && valide.value === null && (!echeance.value || secondes.value > 0));
+const jokers = computed(() => { const { moitie, ...autres } = JOKERS; return (p.value?.theme !== 'cartes' ? { moitie, ...autres } : autres) as Partial<Record<Joker, string>>; });
 const message = computed(() => {
   if (!p.value || !c.value) return '';
   if (p.value.phase === 'reponse') return c.value.rep === null ? 'Tu n’as pas répondu' : c.value.rep === p.value.juste ? 'Bonne réponse !' : 'Mauvaise réponse';
+  if (p.value.attente) return 'Tu pourras répondre dès la fin de la lecture';
   if (c.value.fait) return 'Réponse enregistrée';
   if (valide.value !== null) return 'Envoi de ta réponse…';
   return ouvert.value ? '' : 'Temps écoulé';

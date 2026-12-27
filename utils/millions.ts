@@ -10,10 +10,12 @@ export type Candidat = { id: string; nom: string; avant: number; niv: number; re
 export type Question = { t: string; r: string[] };
 export type Partie = {
   v: number; theme: 'tous' | 'enfants' | 'cartes'; duree: number;
+  lecture: boolean; // seul le maître voit les questions : il les lit, les téléphones n'ont que A, B, C, D
   phase: 'salle' | 'question' | 'reponse' | 'fin';
   n: number; // question en cours, de 1 à 15
   essai: number; // change à chaque nouvelle question posée, même au même numéro
   q: Question | null; juste: number | null; fin: number | null; clos: boolean;
+  attente: boolean; // le maître lit encore, personne ne peut répondre
   candidats: Candidat[]; retires: string[]; ferme?: boolean;
 };
 // Ce que voit un candidat : « rep » vaut null tant que la réponse n'est pas révélée, « fait » dit s'il a répondu.
@@ -26,8 +28,8 @@ export const classement = <T extends { niv: number }>(l: T[]) => [...l].sort((a,
 const hasard = (n: number) => Math.floor(Math.random() * n);
 const melanger = <T>(l: T[]) => { const m = [...l]; for (let i = m.length - 1; i > 0; i--) { const j = hasard(i + 1); [m[i], m[j]] = [m[j], m[i]]; } return m; };
 
-export const nouvellePartie = (theme: Partie['theme'], duree: number, candidats: Candidat[] = [], retires: string[] = []): Partie =>
-  ({ v: 0, theme, duree, phase: 'salle', n: 0, essai: 0, q: null, juste: null, fin: null, clos: false, retires, candidats: candidats.map((c) => candidat(c.id, c.nom)) });
+export const nouvellePartie = (theme: Partie['theme'], duree: number, lecture: boolean, candidats: Candidat[] = [], retires: string[] = []): Partie =>
+  ({ v: 0, theme, duree, lecture, phase: 'salle', n: 0, essai: 0, q: null, juste: null, fin: null, clos: false, attente: false, retires, candidats: candidats.map((c) => candidat(c.id, c.nom)) });
 export const candidat = (id: string, nom: string): Candidat => ({ id, nom, avant: 0, niv: 0, rep: null, jokers: {}, caches: [] });
 
 // Tire une question du niveau voulu, en évitant celles déjà jouées sur ce téléphone.
@@ -53,13 +55,21 @@ export function poser(p: Partie, n: number, tirage: { q: Question; juste: number
   p.q = tirage?.q ?? null;
   p.juste = tirage?.juste ?? null;
   p.clos = false;
-  p.fin = p.duree ? Date.now() + p.duree * 1000 : null;
+  p.attente = p.lecture;
+  p.fin = null;
+  if (!p.lecture) ouvrir(p);
   for (const c of p.candidats) {
     if (memeNumero) for (const j of Object.keys(c.jokers) as Joker[]) if (c.jokers[j] === n) delete c.jokers[j]; // question changée : jokers rendus
     c.avant = c.niv;
     c.rep = null;
     c.caches = [];
   }
+}
+
+// Laisse répondre les candidats et lance le chrono.
+export function ouvrir(p: Partie) {
+  p.attente = false;
+  p.fin = p.duree ? Date.now() + p.duree * 1000 : null;
 }
 
 // Bonne réponse : un échelon de plus. Erreur ou silence : retour au dernier palier. Rejouable si le maître corrige la lettre.
@@ -72,7 +82,7 @@ export function reveler(p: Partie, juste: number) {
 }
 
 export function jouerJoker(p: Partie, c: Candidat, j: Joker): boolean {
-  if (p.phase !== 'question' || p.clos || c.rep !== null || c.jokers[j] !== undefined) return false;
+  if (p.phase !== 'question' || p.clos || p.attente || c.rep !== null || c.jokers[j] !== undefined) return false;
   if (j === 'moitie') {
     if (!p.q || p.juste === null) return false;
     c.caches = melanger([0, 1, 2, 3].filter((i) => i !== p.juste)).slice(0, 2);
@@ -88,6 +98,7 @@ export function vue(p: Partie): Vue {
   const montre = p.phase !== 'question';
   return {
     ...reste,
+    q: p.lecture ? null : p.q,
     juste: montre ? p.juste : null,
     reste: fin ? Math.max(0, fin - Date.now()) : null,
     candidats: p.candidats.map((c) => ({

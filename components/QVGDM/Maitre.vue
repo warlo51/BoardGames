@@ -1,5 +1,6 @@
 <template>
   <div class="wrap maitre">
+    <button class="btn son" @click="son = !son">{{ son ? 'Couper la musique' : 'Mettre la musique' }}</button>
     <p v-if="!lien" class="bandeau" role="status">Connexion en cours…</p>
 
     <template v-if="p.phase === 'salle'">
@@ -29,13 +30,14 @@
         <p class="question">{{ p.q.t }}</p>
         <div class="propositions"><div v-for="(r, i) in p.q.r" :key="i" class="reponse" :class="{ juste: p.phase === 'reponse' && i === p.juste }"><b>{{ LETTRES[i] }}</b><span>{{ r }}</span></div></div>
       </template>
-      <p v-else-if="p.phase === 'question'" class="question">Lis la question et les quatre réponses de ta carte.</p>
+      <p v-else-if="p.phase === 'question'" class="question">{{ p.attente ? 'Lis la question et les quatre réponses de ta carte.' : 'Les candidats répondent.' }}</p>
 
       <template v-if="p.phase === 'question'">
-        <button v-if="p.q" class="btn main" @click="revele(p.juste!)">Révéler la bonne réponse</button>
-        <section v-else class="stack"><h2 class="sub">Révéler la bonne réponse</h2><div class="quatre"><button v-for="(l, i) in LETTRES" :key="l" class="btn" @click="revele(i)">{{ l }}</button></div></section>
+        <button v-if="p.attente" class="btn main" @click="laisserRepondre">{{ p.duree ? 'J’ai fini de lire, lancer le chrono' : 'J’ai fini de lire, laisser répondre' }}</button>
+        <button v-else-if="p.q" class="btn main" @click="revele(p.juste!)">Révéler la bonne réponse</button>
+        <section v-else class="stack"><h2 class="sub">Quelle est la bonne réponse sur ta carte ?</h2><div class="quatre"><button v-for="(l, i) in LETTRES" :key="l" class="btn" @click="revele(i)">{{ l }}</button></div></section>
         <ul class="stack">
-          <li v-for="c in p.candidats" :key="c.id" class="joueur"><b>{{ c.nom }}</b><span v-if="jokerDe(c)">{{ jokerDe(c) }}</span><span class="gain">{{ c.rep === null ? 'Réfléchit' : 'A répondu' }}</span></li>
+          <li v-for="c in p.candidats" :key="c.id" class="joueur"><b>{{ c.nom }}</b><span v-if="jokerDe(c)">{{ jokerDe(c) }}</span><span class="gain">{{ p.attente ? 'Écoute' : c.rep === null ? 'Réfléchit' : 'A répondu' }}</span></li>
         </ul>
         <button v-if="p.q" class="btn" @click="poserQuestion(p.n)">Changer de question</button>
       </template>
@@ -56,7 +58,8 @@
 <script setup lang="ts">
 import Classement from '@/components/QVGDM/Classement.vue';
 import Sablier from '@/components/QVGDM/Sablier.vue';
-import { JOKERS, LETTRES, candidat, classement, euros, jouerJoker, nouvellePartie, poser, reveler, tirer, vue, type Candidat, type Joker, type Partie } from '@/utils/millions';
+import { JOKERS, LETTRES, candidat, classement, euros, jouerJoker, nouvellePartie, ouvrir, poser, reveler, tirer, vue, type Candidat, type Joker, type Partie } from '@/utils/millions';
+import { creerMusique, type Ambiance } from '@/utils/musique';
 import { ouvrirSalon, qrSvg, type Salon } from '@/utils/salon';
 
 const props = defineProps<{ code: string; depart: Partie }>();
@@ -72,11 +75,27 @@ let salon: Salon | undefined;
 let niveaux: string[][][] = [];
 let horloge: ReturnType<typeof setInterval>;
 
+const musique = creerMusique();
+const son = ref(true);
+try { son.value = localStorage.getItem('millions-son') !== 'non'; } catch { /* réglage par défaut */ }
+const ambiance = computed<Ambiance>(() => {
+  if (p.value.phase === 'salle') return 'salle';
+  if (p.value.phase === 'fin') return 'victoire';
+  if (p.value.phase === 'reponse') return p.value.candidats.some((c) => c.rep === p.value.juste) ? 'juste' : 'faux';
+  return p.value.attente ? 'lecture' : 'suspense';
+});
+watch([ambiance, son], () => {
+  if (son.value) musique.jouer(ambiance.value);
+  else musique.arreter();
+  try { localStorage.setItem('millions-son', son.value ? 'oui' : 'non'); } catch { /* stockage bloqué */ }
+}, { immediate: true });
+
 const adresse = () => `${location.origin}/QVGDM#${props.code}`;
 const secondes = computed(() => Math.max(0, Math.ceil(((p.value.fin ?? 0) - maintenant.value) / 1000)));
 const repondu = computed(() => p.value.candidats.filter((c) => c.rep !== null).length);
 const etat = computed(() => {
   if (p.value.phase === 'reponse') return `La bonne réponse était ${LETTRES[p.value.juste!]}.`;
+  if (p.value.attente) return 'Les téléphones attendent la fin de ta lecture.';
   if (repondu.value === p.value.candidats.length) return 'Tout le monde a répondu.';
   return `${p.value.clos ? 'Temps écoulé. ' : ''}${repondu.value} ${repondu.value > 1 ? 'réponses' : 'réponse'} sur ${p.value.candidats.length}`;
 });
@@ -95,7 +114,7 @@ const publier = () => {
 const recevoir = (m: any) => {
   const c = p.value.candidats.find((x) => x.id === m.id);
   if (m.type === 'join' && !c && /^[a-f0-9]{12}$/.test(m.id) && !p.value.retires.includes(m.id) && p.value.candidats.length < 30) p.value.candidats.push(candidat(m.id, String(m.nom ?? '').trim().slice(0, 20) || 'Candidat'));
-  else if (m.type === 'rep' && c && m.essai === p.value.essai && p.value.phase === 'question' && !p.value.clos && c.rep === null && [0, 1, 2, 3].includes(m.rep) && !c.caches.includes(m.rep)) c.rep = m.rep;
+  else if (m.type === 'rep' && c && m.essai === p.value.essai && p.value.phase === 'question' && !p.value.clos && !p.value.attente && c.rep === null && [0, 1, 2, 3].includes(m.rep) && !c.caches.includes(m.rep)) c.rep = m.rep;
   else if (m.type === 'joker' && c && m.essai === p.value.essai && Object.hasOwn(JOKERS, m.joker)) { if (!jouerJoker(p.value, c, m.joker)) return; }
   else if (m.type !== 'salut') return;
   publier();
@@ -117,9 +136,10 @@ const suivante = async () => {
   invite.value = false;
   poserQuestion(p.value.n + 1);
 };
+const laisserRepondre = () => { ouvrir(p.value); maintenant.value = Date.now(); publier(); };
 const revele = (i: number) => { reveler(p.value, i); publier(); };
 const retirer = (id: string) => { p.value.retires.push(id); p.value.candidats = p.value.candidats.filter((c) => c.id !== id); publier(); };
-const rejouer = () => { const { v, essai, theme, duree, candidats, retires } = p.value; p.value = { ...nouvellePartie(theme, duree, candidats, retires), v, essai }; publier(); };
+const rejouer = () => { const { v, essai, theme, duree, lecture, candidats, retires } = p.value; p.value = { ...nouvellePartie(theme, duree, lecture, candidats, retires), v, essai }; publier(); };
 const terminer = () => {
   p.value.phase = 'fin';
   p.value.ferme = true;
@@ -146,7 +166,7 @@ onMounted(async () => {
   salon = await ouvrirSalon('millions', props.code, true, recevoir, (ok) => { lien.value = ok; if (ok) publier(); });
   if (salon.ouvert()) publier();
 });
-onBeforeUnmount(() => { clearInterval(horloge); salon?.fermer(); });
+onBeforeUnmount(() => { clearInterval(horloge); musique.fermer(); salon?.fermer(); });
 </script>
 
 <style>
@@ -161,6 +181,7 @@ onBeforeUnmount(() => { clearInterval(horloge); salon?.fermer(); });
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .quatre { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .quatre .btn { font-size: 22px; }
+.son { justify-self: end; min-height: 44px; font-size: 15px; }
 .retirer { min-height: 44px; padding: 0 4px; text-decoration: underline; text-underline-offset: 3px; }
 /* Sur une télé ou un ordinateur, la question se lit de loin. */
 @media (min-width: 900px) {

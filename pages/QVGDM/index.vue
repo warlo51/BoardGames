@@ -10,6 +10,10 @@
       <fieldset class="stack"><legend class="sub">Questions</legend>
         <label v-for="o in THEMES" :key="o.v" class="option"><input v-model="theme" type="radio" name="theme" :value="o.v"><span><b>{{ o.nom }}</b><br>{{ o.aide }}</span></label>
       </fieldset>
+      <fieldset v-if="theme !== 'cartes'" class="stack"><legend class="sub">Qui voit les questions ?</legend>
+        <label class="option"><input v-model="lecture" type="radio" name="lecture" :value="false"><span><b>Tout le monde</b><br>Elles s’affichent aussi sur les téléphones</span></label>
+        <label class="option"><input v-model="lecture" type="radio" name="lecture" :value="true"><span><b>Seulement moi</b><br>Tu les lis à voix haute, les téléphones ont A, B, C et D</span></label>
+      </fieldset>
       <fieldset class="stack"><legend class="sub">Temps pour répondre</legend>
         <div class="durees"><label v-for="d in DUREES" :key="d" class="option"><input v-model="duree" type="radio" name="duree" :value="d"><b>{{ d ? d + ' s' : 'Sans' }}</b></label></div>
       </fieldset>
@@ -42,7 +46,7 @@ import { codeValide, nouveauCode } from '@/utils/salon';
 const THEMES = [
   { v: 'tous', nom: 'Tout public', aide: '500 questions, de facile à très difficile' },
   { v: 'enfants', nom: 'Enfants', aide: '150 questions, à partir de 5 ans environ' },
-  { v: 'cartes', nom: 'Les cartes de ma boîte', aide: 'Tu lis tes cartes, les téléphones servent à répondre' },
+  { v: 'cartes', nom: 'Les cartes de ma boîte', aide: 'L’app n’affiche aucune question : tu lis tes cartes' },
 ] as const;
 const DUREES = [30, 60, 0];
 
@@ -52,11 +56,12 @@ const erreur = ref(false);
 const creation = ref(false);
 const theme = ref<Partie['theme']>('tous');
 const duree = ref(60);
+const lecture = ref(false);
 const maitre = ref<{ code: string; partie: Partie }>();
 const reprise = ref<{ code: string; partie: Partie }>();
 let verrou: WakeLockSentinel | undefined;
 
-const creer = () => { maitre.value = { code: nouveauCode(), partie: nouvellePartie(theme.value, duree.value) }; };
+const creer = () => { maitre.value = { code: nouveauCode(), partie: nouvellePartie(theme.value, duree.value, lecture.value || theme.value === 'cartes') }; };
 const rejoindre = () => {
   const c = saisie.value.trim().toUpperCase();
   erreur.value = !codeValide(c);
