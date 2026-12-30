@@ -73,7 +73,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     if (!images.has(cle)) { const c = document.createElement('canvas'); c.width = w; c.height = h; dessin(c.getContext('2d')!); images.set(cle, texture(c)); }
     return images.get(cle)!;
   }
-  const affiche = (map: THREE.Texture, devant = true, fusion: THREE.Blending = THREE.NormalBlending) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: !devant, depthWrite: false, transparent: true, blending: fusion })); if (devant) s.renderOrder = 10; return s; };
+  const affiche = (map: THREE.Texture, devant = true, fusion: THREE.Blending = THREE.NormalBlending) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: !devant, depthWrite: false, transparent: true, blending: fusion, fog: fusion !== THREE.AdditiveBlending })); if (devant) s.renderOrder = 10; return s; };
   const pastille = (n: number | string, fond: string, texte: string) => image(`n${n}${fond}`, 96, 96, (g) => {
     g.fillStyle = '#050607'; g.beginPath(); g.roundRect(8, 8, 80, 80, 12); g.fill(); g.fillStyle = fond; g.beginPath(); g.roundRect(14, 14, 68, 68, 7); g.fill();
     g.fillStyle = texte; g.font = '600 58px "Saira Extra Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 48, 52);

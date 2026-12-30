@@ -21,7 +21,7 @@ def fabrique():
     for t in np.linspace(0, 1, 16): x = -.115 + .3 * t; H.append(T.face(x, z1 + (z0 - z1) * t))
     D = [T.face(-.115 + .3 * t, z1 + (z0 - z1) * t, False) for t in np.linspace(0, 1, 16)]; H = [h for h in D[::-1] + H if h[0]]
     sg = ruban('sangle', [h[0] for h in H], [h[1] for h in H], .03, .005, e=.004); q = Vector((.262, .0, c.bassin - .07)); sac = [place(bloc('sac', .2, .075, .19, .02, 3), q, (1, -.15, 0)), place(bloc('rabat', .206, .012, .11, .008), q + Vector((.042, -.006, .045)), (1, -.15, 0)), place(bloc('patte', .026, .01, .09, .004), q + Vector((.05, -.007, -.01)), (1, -.15, 0))]
-    P['sacoche'] = peint(joindre('sacoche', sg, *sac), cuir); P['sacoche']['source'] = 'tout'
+    P['sangle'] = peint(sg, cuir); P['sangle']['source'] = 'tout'; P['sangle']['sansmain'] = 1; P['sacoche'] = peint(joindre('sacoche', *sac), cuir); P['sacoche']['os'] = 'pelvis'
     # casquette plate
     cz = e[2] + .058; cy = e[1] + .088; k = [(.083, .104, 0, 0), (.09, .112, .018, 0), (.1, .124, .036, -.004), (.094, .116, .056, -.008), (.066, .085, .072, -.008), (.02, .03, .079, -.006), (.002, .002, .08, -.006)]
     ca = tourne('casquette', [(a, b_, z, y) for a, b_, z, y in k], 36); p = pts(ca); p[:, 2] += -p[:, 1] * .16 * 0 + cz; p[:, 1] += cy; p[:, 2] += (p[:, 1] - cy) * -.0; pose(ca, p); A = np.linspace(-1.05, 1.05, 15) - math.pi / 2; V = [(r * .083 * math.cos(a), cy + r * .104 * math.sin(a) - d * math.cos(a + math.pi / 2), cz + .012 - h) for r, d, h in ((.98, 0, 0), (1.04, .03, .008), (1.05, .055, .022)) for a in A]
@@ -37,4 +37,4 @@ def fabrique():
     for q in 'rl':
         b_ = tourne('boule', [(.039 * math.sin(a), .039 * math.sin(a), .039 * math.cos(a)) for a in np.linspace(.02, 3.12, 14)], 22); bs.append(en_main(c, b_, q, .05, .02))
     P['arme'] = peint(bs[0], ac); P['arme2'] = peint(bs[1], ac); return c, P, {'manteau': s}
-rendu('marcel', fabrique, {'peau': 2300, 'yeux': 100, 'pantalon': 420, 'chemise': 160, 'manteau': 2000, 'sacoche': 330, 'casquette': 420, 'cheveux': 300, 'barbe': 800, 'bottes': 380, 'semelles': 80, 'arme': 160, 'arme2': 160}, {'peau': 1.9, 'yeux': 2, 'semelles': .4, 'chemise': .7})
+rendu('marcel', fabrique, {'peau': 2300, 'yeux': 100, 'pantalon': 420, 'chemise': 160, 'manteau': 2000, 'sacoche': 230, 'sangle': 110, 'casquette': 420, 'cheveux': 300, 'barbe': 800, 'bottes': 380, 'semelles': 80, 'arme': 160, 'arme2': 160}, {'peau': 1.9, 'yeux': 2, 'semelles': .4, 'chemise': .7})

@@ -12,7 +12,7 @@ export function creerEffets(scene: THREE.Scene, anime: Anime, halo: THREE.Textur
   const pret = Promise.all(NOMS.map(async (n) => { const t = await chargeur.loadAsync(`/horde/effets/${n}.webp`); t.colorSpace = THREE.SRGBColorSpace; images[n] = t; })).catch((e) => console.error('effets', e)); // sans image, l'effet est simplement absent
   const opaque = (n: Image3D) => n === 'fumee' || n === 'brume' || n === 'eau'; // la fumée cache, la lumière s'ajoute
   function sprite(n: Image3D, couleur = '#ffffff') {
-    const fond = opaque(n), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: images[n] ?? null, alphaMap: fond ? images[n] ?? null : null, color: couleur, transparent: true, depthWrite: false, blending: fond ? THREE.NormalBlending : THREE.AdditiveBlending, opacity: images[n] ? 1 : 0 }));
+    const fond = opaque(n), s = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false, map: images[n] ?? null, alphaMap: fond ? images[n] ?? null : null, color: couleur, transparent: true, depthWrite: false, blending: fond ? THREE.NormalBlending : THREE.AdditiveBlending, opacity: images[n] ? 1 : 0 }));
     if (fond) s.material.color.multiplyScalar(1.7); s.renderOrder = 19; return s;
   }
   const oter = (s: THREE.Sprite | THREE.Mesh) => { s.removeFromParent(); (s.material as THREE.Material).dispose(); };
@@ -24,7 +24,7 @@ export function creerEffets(scene: THREE.Scene, anime: Anime, halo: THREE.Textur
     await anime(duree, (t) => { const k = 1 - (1 - t) ** 2, q = taille + (vers - taille) * k; s.scale.set(q * sens, q * haut, 1); s.position.y = ou.y + monte * k; s.material.rotation = a + tour * t; s.material.opacity = force * Math.min(1, t * 8) * (t > 0.35 ? 1 - (t - 0.35) / 0.65 : 1); }); oter(s);
   }
   function auSol(n: Image3D, x: number, z: number, couleur: string, taille: number, duree: number) {
-    if (!images[n]) return; const m = new THREE.Mesh(plan, new THREE.MeshBasicMaterial({ map: images[n], transparent: true, depthWrite: false, color: couleur, blending: THREE.AdditiveBlending })); m.position.set(x, 0.035, z); m.material.color.multiplyScalar(1.6); scene.add(m);
+    if (!images[n]) return; const m = new THREE.Mesh(plan, new THREE.MeshBasicMaterial({ fog: false, map: images[n], transparent: true, depthWrite: false, color: couleur, blending: THREE.AdditiveBlending })); m.position.set(x, 0.035, z); m.material.color.multiplyScalar(1.6); scene.add(m);
     void anime(duree, (t) => { m.rotation.y = t * 1.6; m.scale.setScalar(taille * (1 - (1 - Math.min(1, t * 4)) ** 3)); m.material.opacity = t > 0.5 ? (1 - t) / 0.5 : 1; }).then(() => oter(m));
   }
   // --- effets composés ---
@@ -43,14 +43,14 @@ export function creerEffets(scene: THREE.Scene, anime: Anime, halo: THREE.Textur
   type Vivant = { o: THREE.Object3D; maj: (t: number) => void };
   const vivants = new Set<Vivant>();
   function flamme(taille: number) { // deux images croisées, qui ne vacillent pas ensemble
-    const g = new THREE.Group(), a = sprite('flamme'), b = sprite('flamme'), h = Math.random() * 9; for (const s of [a, b]) s.center.set(0.5, 0.12); g.add(a, b); const l = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: '#ff9a50', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 })); l.position.y = taille * 0.35; g.add(l);
+    const g = new THREE.Group(), a = sprite('flamme'), b = sprite('flamme'), h = Math.random() * 9; for (const s of [a, b]) s.center.set(0.5, 0.12); g.add(a, b); const l = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false, map: halo, color: '#ff9a50', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 })); l.position.y = taille * 0.35; g.add(l);
     vivants.add({ o: g, maj: (t) => { const k = Math.sin(t * 9 + h) * 0.5 + Math.sin(t * 14.3 + h * 2) * 0.5, q = Math.sin(t * 11.7 + h * 3); for (const s of [a, b]) if (!s.material.map && images.flamme) { s.material.map = images.flamme; s.material.needsUpdate = true; } a.scale.set(taille * (1 + 0.07 * q), taille * (1.12 + 0.13 * k), 1); b.scale.set(-taille * (0.92 - 0.08 * k), taille * (1 - 0.16 * q), 1); a.material.rotation = 0.06 * q; b.material.rotation = -0.07 * k; a.material.opacity = 0.62 + 0.2 * k; b.material.opacity = 0.55 - 0.18 * k; l.scale.setScalar(taille * (1.7 + 0.12 * k)); } }); return g;
   }
   function lueur(l: Lueur) { // ce qu'un personnage porte de lumineux ; la taille est donnée dans le repère du modèle
     if (l.f === 'flamme') return flamme(l.t * 3.4);
-    const g = new THREE.Group(), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: l.c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })), h = Math.random() * 9; g.add(s);
+    const g = new THREE.Group(), s = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false, map: halo, color: l.c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })), h = Math.random() * 9; g.add(s);
     if (l.f === 'eclat') {
-      const c = new THREE.Mesh(cristal, new THREE.MeshBasicMaterial({ color: new THREE.Color(l.c).multiplyScalar(1.25) })); c.scale.setScalar(l.t); g.add(c); s.scale.setScalar(l.t * 6); s.material.opacity = 0.5;
+      const c = new THREE.Mesh(cristal, new THREE.MeshBasicMaterial({ color: new THREE.Color(l.c).multiplyScalar(0.75) })); c.scale.setScalar(l.t); g.add(c); s.scale.setScalar(l.t * 6); s.material.opacity = 0.5;
       vivants.add({ o: g, maj: (t) => { c.rotation.y = t * 1.3 + h; c.position.y = Math.sin(t * 2 + h) * l.t * 0.25; } });
     } else { s.scale.setScalar(l.t * (l.f === 'lampe' ? 11 : 9)); s.material.opacity = 1; vivants.add({ o: g, maj: (t) => { s.material.opacity = 0.85 + 0.15 * Math.sin(t * 3 + h); } }); }
     return g;

@@ -34,8 +34,9 @@ De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un mê
 | --- | --- |
 | `utils/horde/regles.ts` | Toutes les règles et les textes, sans affichage. État = objet JSON, hasard à graine. Chaque action renvoie une liste de « faits » à animer. |
 | `utils/horde/scene.ts` | Rendu Three.js : caméra, lumière par case, appuis, animations. |
-| `utils/horde/figurines.ts`, `decor.ts` | Figurines (héros et zombies sans modèle 3D) et ville modelées en code. |
+| `utils/horde/figurines.ts`, `decor.ts` | Figurines de secours (si un modèle 3D ne se charge pas) et ville modelées en code. |
 | `utils/horde/modeles.ts`, `matieres.ts` | Personnages 3D articulés, matières et lumière. |
+| `utils/horde/effets.ts` | Effets : flammes, fumée, éclairs, impacts, magie, brume. |
 | `utils/horde/sons.ts` | Sons fabriqués en Web Audio. |
 | `pages/horde/index.vue` | Interface (accueil, partie, fin). Sauvegarde : `horde-partie`, `horde-equipe` dans le localStorage (les anciennes clés `blemes-*` sont reprises). |
 | `utils/horde/images.ts` | Adresses et préchargement des illustrations. |
@@ -77,11 +78,12 @@ La fiche d'un héros (`components/Horde/Fiche.vue`) s'ouvre en touchant son ongl
 
 ## Nouveau rendu 3D (essai, à valider)
 
-Retour de l'utilisateur : « les graphismes sont atroces ». Essai sur Nadia, le Traînard et la rue ; les autres personnages gardent leur ancienne figurine en attendant la décision. Page de comparaison avant/après : `/horde/essai` (l'ancien rendu est copié dans `utils/horde/avant/`). **Supprimer ces deux éléments une fois le choix fait.**
+Retour de l'utilisateur : « les graphismes sont atroces ». Les douze personnages et la rue sont refaits ; style retenu par l'utilisateur, mise en ligne à valider. Page de comparaison avant/après : `/horde/essai` (l'ancien rendu est copié dans `utils/horde/avant/`). **Supprimer ces deux éléments une fois le choix fait.**
 
-- **Personnages** : `public/horde/3d/<nom>.glb` (environ 650 Ko, 7 500 à 10 000 triangles, textures cuites en 1024). Fabriqués par `outils/horde/<nom>.py` avec Blender en module Python, gratuit et sans interface. Corps neutre de MakeHuman (domaine public, CC0) ; visages, vêtements (vraie simulation de tissu), accessoires et matières faits ici d'après nos illustrations.
-- **Refaire ou ajouter un personnage** : `python3 -m venv v && v/bin/pip install bpy pillow scipy`, puis `pip download --no-deps anny`, dézipper et lancer `MPFB=<dossier>/anny/data/mpfb2 v/bin/python outils/horde/nadia.py` (`--voir` pour un rendu de contrôle dans `/tmp/w`). Copier `nadia.py` ou `trainard.py` comme point de départ, puis déclarer le nom, l'échelle, les teintes et les gestes dans `utils/horde/modeles.ts`.
-- **Animations** : calculées dans `modeles.ts` (repos, marche, frappe, touche, signe, fouille, chute). Une pose donne la direction de chaque membre, dans le repère du buste.
+- **Personnages** : `public/horde/3d/<nom>.glb` (300 à 650 Ko, 5 Mo en tout, 5 000 à 8 600 triangles, couleur en 1024, relief en 512). Fabriqués par `outils/horde/<nom>.py` avec Blender en module Python, gratuit et sans interface. Corps neutre de MakeHuman (domaine public, CC0) ; visages, vêtements (vraie simulation de tissu), accessoires et matières faits ici d'après les planches multi-vues de l'utilisateur, dont les visages sont projetés sur la peau. Outils communs : `personnages.py`, `vetements.py`, `base.py`. Après fabrication, lancer `allege.py` sur les `.glb`.
+- **Refaire ou ajouter un personnage** : `python3 -m venv v && v/bin/pip install bpy pillow scipy`, puis `pip download --no-deps anny`, dézipper et lancer `MPFB=<dossier>/anny/data/mpfb2 v/bin/python outils/horde/nadia.py` (`--voir` pour un rendu de contrôle dans `/tmp/w` ; dossier des planches : `PLANCHES` dans `personnages.py`). Copier `nadia.py` ou `trainard.py` comme point de départ, puis déclarer le nom, l'échelle, les teintes et les gestes dans `utils/horde/modeles.ts`.
+- **Animations** : calculées dans `modeles.ts` (repos, marche, frappe, touche, signe, fouille, chute). Une pose donne la direction de chaque membre, dans le repère du buste ; `pg` et `pd` orientent les mains, donc l'arme tenue. Les points lumineux portés (lampe, flammes, yeux) sont écrits dans le `.glb` par le script.
+- **Effets** : dix textures de l'utilisateur, préparées par `outils/horde/effets.py` dans `public/horde/effets/` (512 pixels, 196 Ko en tout). Impact et étincelles sur les coups, cercle au sol pour la magie, flamme pour Soline et les feux, ombre pour Anselme, glace pour la Murmurante, éclair pour Inès et le courant, fumée et brume pour les explosions, les arrivées et le souffle.
 - **Matières** : `utils/horde/matieres.ts` (relief, flaques et gouttes, reflets des lampadaires, brume basse). `Moule.sorte` choisit la matière d'un morceau de décor : 1 brique, 2 enduit, 3 bois, 4 zinc, 5 bitume, 6 dalle, 7 laque. Textures répétables : `outils/horde/textures.py`.
 - Fluidité : à vérifier sur un vrai téléphone, surtout avec beaucoup de zombies.
 

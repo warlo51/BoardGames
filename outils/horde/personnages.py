@@ -88,7 +88,7 @@ def entier(o):
     m = max(map(len, L)); bmesh.ops.delete(b, geom=[v for q in L if len(q) < m * .05 for v in q], context='VERTS'); b.to_mesh(o.data); b.free(); o.data.update(); return o
 def drape(o, man, fige, images=28, ampleur=.06, raideur=8, plis=.5, masse=.3, ecart=.014, ep=.005, bord=8):
     """Simulation, bords nets, puis version fine (épaisse, lissée) et version simple qui servira de base au modèle du jeu."""
-    borde(entier(o), bord); o = tissu(o, man, fige, images, ampleur, raideur, plis, masse, ecart=ecart); borde(o, 4); s = copie(o, 'simple'); return subdiv(epaisseur(lisse(o, 1), ep)), s
+    borde(entier(o), bord); o = tissu(o, man, fige, images, ampleur, raideur, plis, masse, ecart=ecart); borde(o, 4); s = copie(o, 'simple'); return subdiv(epaisseur(lisse(o, 1), ep) if ep else lisse(o, 1)), s   # ep=0 : simple feuille, sans doublure qui traverse l'étoffe une fois allégée
 def manteau(c, man, ourlet, ample=.028, evase=.25, ouvert=None, manches=.95, fente=0.0, dechire=0.0, images=30, col=.02, **k):
     """Manteau ou veste ; ouvert(z) = demi-largeur de l'ouverture devant, fente = hauteur de la fente du dos."""
     o = volume(c, ourlet, ample, ourlet, evase); g = lambda p: dechire * bruit((p.x, p.y, 0), 26, 2) if dechire else 0
