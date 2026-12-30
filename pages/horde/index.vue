@@ -325,7 +325,7 @@ async function finirTour() {
   reglage.vitesse = v;
   occupe.value = horde.value = false; sons.tension = Math.min(1, e.zombies.length / 16 + (e.courant ? 0.3 : 0)); garder(); reperer();
   if (e.phase === 'fin') { sauvegarde.value = null; return; }
-  if (avant === 1) dire('Les plaques grises annoncent les prochains zombies.', 6000);
+  if (avant === 1) dire('Les zombies arrivent par les entrées hachurées. Un panneau rouge annonce combien.', 6000);
   const h = heros.value; await choisir(h?.actions ? h.id : e.heros.find(R.actif)!.id);
 }
 function voirBut() {

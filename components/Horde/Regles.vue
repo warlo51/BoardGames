@@ -34,6 +34,9 @@
     <p>La magie et les coups d’éclat ne ratent jamais. Chaque héros a un <b>coup d’éclat</b> qui coûte 2 actions. Soline et Anselme lancent aussi des <b>sorts</b> : une action, plus des braises ou des ombres.</p>
     <ul class="sorts"><li v-for="id in ORDRE" :key="id"><img :src="imgPouvoir(id, true)" alt="" loading="lazy"><p><b>{{ HEROS[id].eclat.nom }}</b> ({{ HEROS[id].nom }}). {{ HEROS[id].eclat.texte }}</p></li><li v-for="(s, k) in SORTS" :key="k"><img :src="imgPouvoir(k, true)" alt="" loading="lazy"><p><b>{{ s.nom }}</b> ({{ HEROS[s.qui].nom }}, {{ s.cout }}). {{ s.texte }}</p></li></ul>
 
+    <h3>Les entrées</h3>
+    <p>Les zombies n’arrivent que par les quatre entrées hachurées en rouge : {{ BOUCHES.map((b) => b.nom).join(', ') }}. Un panneau rouge indique combien arrivent à la fin du tour. Si l’entrée est pleine, les autres attendent le tour suivant.</p>
+
     <h3>Les vagues</h3>
     <p>Tous les 3 tours, deux dés décident de la vague. Plus le total est haut, plus elle est dure. La nuit ajoute un point au tour 6, un autre au tour 12, et le retour du courant encore un.</p>
     <ul class="vagues"><li v-for="v in VAGUES" :key="v.nom"><img :src="imgVague(v.nom)" alt="" loading="lazy"><p><b>{{ v.nom }}</b>, {{ v.min ? `à partir de ${v.min}` : 'moins de 5' }}. {{ v.texte }}</p></li></ul>
@@ -44,7 +47,7 @@
     <ul class="traits"><li v-for="t in TRAITS" :key="t.nom"><b>{{ t.nom }}.</b> {{ t.texte }}</li></ul>
 
     <h3>La lumière</h3>
-    <p>Sous un lampadaire, un zombie perd <b>2 de résistance</b> et une case de déplacement. Une rue éclairée retient la moitié des arrivants. Les sorciers éclairés perdent leur magie.</p>
+    <p>Sous un lampadaire, un zombie perd <b>2 de résistance</b> et une case de déplacement. Une entrée éclairée retient la moitié des arrivants. Les sorciers éclairés perdent leur magie.</p>
 
     <h3>Les zombies</h3>
     <ul class="bestiaire">
@@ -61,7 +64,7 @@
 </template>
 <script setup lang="ts">
 import HordeStats from '@/components/Horde/Stats.vue';
-import { ARMES, HEROS, ORDRE, SORTS, TRAITS, VAGUES, ZOMBIES } from '@/utils/horde/regles';
+import { ARMES, BOUCHES, HEROS, ORDRE, SORTS, TRAITS, VAGUES, ZOMBIES } from '@/utils/horde/regles';
 import { imgArme, imgPouvoir, imgVague, imgZombie } from '@/utils/horde/images';
 </script>
 <style scoped>

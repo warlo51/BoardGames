@@ -13,7 +13,7 @@ function plan(cibles: R.Case[], e?: R.Etat) {
 const depuis = plan([{ x: 9, y: 8 }]);
 for (let y = 0; y < R.H; y++) for (let x = 0; x < R.L; x++) if (!R.solide(x, y)) assert(depuis({ x, y }) < 999, `case isolée ${x},${y}`);
 for (const c of [...R.CAISSES, R.TRANSFO]) assert(R.voisines(c).some((n) => !R.solide(n.x, n.y)), `inaccessible ${c.x},${c.y}`);
-for (const c of [...R.LAMPES, ...R.BOUCHES, ...R.ARRET]) assert(!R.solide(c.x, c.y));
+for (const c of [...R.LAMPES, ...R.BOUCHES.flatMap((b) => b.cases), ...R.ARRET]) assert(!R.solide(c.x, c.y));
 assert(R.voit({ x: 5, y: 3 }, { x: 9, y: 3 }) && !R.voit({ x: 1, y: 3 }, { x: 1, y: 1 }));
 
 // 2. le combat : jet pour toucher, dégâts, critique, blessures
@@ -52,6 +52,7 @@ if (isMainThread) {
 // 3. un robot raisonnable
 // maladresse : part des dés gâchés, pour approcher de vrais joueurs
 function jouer(e: R.Etat, maladresse = 0) {
+  assert(e.zombies.every((b) => R.BOUCHES.some((o) => o.cases.some((c) => c.x === b.x && c.y === b.y))));
   let g0 = e.graine >>> 0; const alea = () => (g0 = (g0 * 1103515245 + 12345) % 2147483648) / 2147483648;
   while (e.phase !== 'fin' && e.tour < 60) {
     for (const h of e.heros) for (let garde = 0; garde < 12 && h.actions > 0 && R.actif(h) && e.phase === 'jouer'; garde++) {
@@ -84,7 +85,9 @@ function jouer(e: R.Etat, maladresse = 0) {
       if (!l) break;
     }
     for (const h of e.heros) { if (h.trouvee) R.prendreArme(e, h, true); if (h.choix) R.choisirTalent(e, h, R.HEROS[h.id].talents[0]); }
-    if (e.phase === 'jouer') R.tourDesZombies(e);
+    const connus = new Set(e.zombies.map((b) => b.id));
+    if (e.phase === 'jouer') for (const f of R.tourDesZombies(e)) if (f.t === 'sort') { const b = e.zombies.find((x) => x.id === f.id)!; connus.add(b.id); assert(R.BOUCHES.some((o) => o.cases.some((c) => c.x === b.x && c.y === b.y)), 'zombie apparu hors des entrées'); }
+    assert(e.zombies.every((b) => connus.has(b.id)), 'zombie apparu sans être annoncé');
     const pris = [...e.heros.filter((h) => !h.monte), ...e.zombies].map((c) => c.y * R.L + c.x);
     assert.equal(new Set(pris).size, pris.length, 'deux figurines sur la même case');
     const f = e.fusibles + e.pioche.filter((o) => o === 'fusible').length + e.heros.flatMap((h) => h.sac).filter((o) => o === 'fusible').length;
