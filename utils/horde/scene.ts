@@ -4,14 +4,14 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { zombie, coffre, coffreOuvert, heros, paquet } from './figurines';
 import { bus, enseignes, sol, texture, ville, wx, wz } from './decor';
-import { ZOMBIES, BOUCHES, CAISSES, H, HEROS, L, LAMPES, TRANSFO, allumee, resistance, voit } from './regles';
-import type { Case, Etat, Fait, HerosId, Sorte } from './regles';
+import { ZOMBIES, BOUCHES, CAISSES, H, HEROS, L, LAMPES, SORTS, TRANSFO, allumee, resistance, voit } from './regles';
+import type { Case, Etat, Fait, HerosId, Sorte, SortId } from './regles';
 
 export interface Marques { cases: number[]; cibles: Map<number, boolean>; gestes: Case[]; heros: HerosId | null; visee: boolean }
 export type Tape = { quoi: 'zombie'; id: number } | { quoi: 'heros'; id: HerosId } | { quoi: 'geste'; ou: Case } | { quoi: 'case'; ou: Case };
 type Pion = { g: THREE.Group; corps: THREE.Mesh; badge?: THREE.Sprite; phase: number; sorte?: Sorte };
 
-export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) => void; son: (s: any) => void; annonce: (a: { des: [number, number]; nom: string; texte: string } | null) => void }) {
+export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) => void; son: (s: any) => void; annonce: (a: { des: [number, number]; nom: string; texte: string; pouvoir?: HerosId | SortId } | null) => void }) {
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = THREE.PCFShadowMap;
@@ -307,12 +307,14 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       } else if (f.t === 'tir') {
         const p = pionsH.get(f.qui)!; tourner(p.g, f.vers); options.son('tir');
         const z = new THREE.Vector3(wx(f.vers.x), 0.75, wz(f.vers.y)); await projectile(p.g.position.clone().setY(0.95), z, '#f3ead8', 0.35, 0.34); impact(z); secousse = 0.07;
-      } else if (f.t === 'eclat') { const p = pionsH.get(f.qui)!, x = p.g.position; options.son('boum'); options.annonce({ des: [0, 0], nom: f.nom, texte: HEROS[f.qui].nom }); rune(x.x, x.z, HEROS[f.qui].couleur, 5, 0.9); secousse = 0.22; await anime(0.5, (t) => { p.g.position.y = Math.sin(t * Math.PI) * 0.35; }); options.annonce(null); }
+      } else if (f.t === 'eclat') { const p = pionsH.get(f.qui)!, x = p.g.position; options.son('boum'); options.annonce({ des: [0, 0], nom: f.nom, texte: HEROS[f.qui].nom, pouvoir: f.qui }); rune(x.x, x.z, HEROS[f.qui].couleur, 5, 0.9); secousse = 0.22; await anime(0.5, (t) => { p.g.position.y = Math.sin(t * Math.PI) * 0.35; }); await attendre(0.55); options.annonce(null); }
       else if (f.t === 'pousse') { const p = pionsB.get(f.id); if (p) attentes.push(saute(p, f.chemin, 0.12, false)); }
       else if (f.t === 'sonne') { const p = pionsB.get(f.id); if (p) { impact(p.g.position.clone().setY(0.9), '#9fd0ea', 1); rune(p.g.position.x, p.g.position.z, '#6fa8c8', 0.9, 0.6); await attendre(0.05); } }
       else if (f.t === 'magie') {
         const col = f.qui ? (f.sombre ? OMBRE : FEU) : MAL, g = f.qui ? pionsH.get(f.qui)!.g : pionsB.get(f.id!)?.g; if (!g) continue;
-        await Promise.all(attentes.splice(0)); tourner(g, f.vers); options.son('magie'); rune(g.position.x, g.position.z, col, 1.6); await attendre(0.28);
+        await Promise.all(attentes.splice(0)); tourner(g, f.vers); options.son('magie'); rune(g.position.x, g.position.z, col, 1.6);
+        const sort = f.qui && (Object.keys(SORTS) as SortId[]).find((k) => SORTS[k].nom === f.nom);
+        if (sort) { options.annonce({ des: [0, 0], nom: f.nom, texte: HEROS[f.qui!].nom, pouvoir: sort }); await attendre(0.9); options.annonce(null); } else await attendre(0.28);
         const z = new THREE.Vector3(wx(f.vers.x), 0.5, wz(f.vers.y)); if (z.distanceTo(g.position) > 0.8) await projectile(g.position.clone().setY(1), z, col, 0.8, 0.8); rune(z.x, z.z, col, 1.9); eparpille(z, col, 10); secousse = 0.08; await attendre(0.12);
       } else if (f.t === 'saut') {
         const p = f.qui ? pionsH.get(f.qui) : pionsB.get(f.id!); if (!p) continue; const g = p.g, col = f.qui ? OMBRE : '#a889e0'; options.son('souffle'); rune(g.position.x, g.position.z, col, 1.3, 0.6);
@@ -384,24 +386,11 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   const uT = { value: 0 }, pluie = new THREE.LineSegments(gp, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT }, vertexShader: 'attribute float bout; uniform float uT; varying float a; void main(){ vec3 p = position; float y = mod(p.y - uT * 13., 12.); p.y = y + bout * .5; p.x += bout * .05; a = .3 * (1. - bout) ; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }', fragmentShader: 'varying float a; void main(){ gl_FragColor = vec4(.62, .7, .78, a); }' }));
   pluie.frustumCulled = false; pluie.visible = !matchMedia('(prefers-reduced-motion: reduce)').matches; scene.add(pluie);
 
-  // --- portraits : la vraie figurine, photographiée une fois ---
-  function portraits() {
-    const r: Record<string, string> = {}, s = new THREE.Scene(), k = new THREE.PerspectiveCamera(24, 1, 0.1, 10);
-    s.add(new THREE.HemisphereLight('#8a98a6', '#2a201a', 1.3)); const d = new THREE.DirectionalLight('#ffd2a0', 4.2); d.position.set(-3, 2.6, 2.4); s.add(d); const d2 = new THREE.DirectionalLight('#7fa6c8', 3.4); d2.position.set(3, 2, -2.5); s.add(d2);
-    const toon = matiere({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7 }, 'figurine');
-    rendu.setPixelRatio(1); rendu.setSize(220, 220, false); rendu.setClearColor(0, 0);
-    const photo = (g: THREE.BufferGeometry, y: number, dist: number) => { const m = new THREE.Mesh(g, toon), b = new THREE.Mesh(g, trait); m.rotation.y = b.rotation.y = 0.3; s.add(m, b); k.position.set(0, y + 0.12, dist); k.lookAt(0.02, y, 0); rendu.render(s, k); s.remove(m, b); return toile.toDataURL('image/png'); };
-    for (const id of Object.keys(HEROS) as HerosId[]) { const g = geo(id, () => heros(id, HEROS[id].couleur)); r[id] = photo(g, 0.95, 1.5); r[`${id}-pied`] = photo(g, 0.62, 3.6); }
-    for (const q of ['trainard', 'cavaleur', 'vigile', 'murmure', 'passeur', 'souffleur'] as Sorte[]) r[q] = photo(geo(q + '0', () => zombie(q, 0)), q === 'souffleur' ? 0.72 : 0.6, q === 'souffleur' ? 4.1 : 3.5);
-    dimensionner(); return r;
-  }
-
   function dimensionner() {
     const w = toile.clientWidth, h = toile.clientHeight; if (!w || !h) return;
     rendu.setPixelRatio(Math.min(devicePixelRatio, qualite)); rendu.setSize(w, h, false);
     camera.aspect = w / h; camera.fov = w < h ? 40 : 34;
-    // l'accueil recouvre une partie de l'écran : la ville se décale dans la partie libre
-    if (demo) camera.setViewOffset(w, h, w < 900 ? 0 : -w * 0.19, w < 900 ? h * 0.33 : 0, w, h); else camera.setViewOffset(w, h, cote / 2, marge / 2, w, h); camera.updateProjectionMatrix();
+    camera.setViewOffset(w, h, cote / 2, marge / 2, w, h); camera.updateProjectionMatrix();
   }
   const veille = new ResizeObserver(() => dimensionner()); veille.observe(toile);
 
@@ -411,10 +400,11 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     id = requestAnimationFrame(image1);
     const dt = Math.min(0.05, (t - dernier) / 1000); dernier = t; n++; cumul += dt;
     if (anims.size && n > 60) { lent = dt > 0.034 ? lent + 1 : Math.max(0, lent - 1); if (lent > 45 && qualite > 1) { qualite -= 0.25; lent = 0; dimensionner(); } }
+    if (demo && n > 4) { cumul = 0; return; } // l'accueil cache la ville : quelques images suffisent à tout préparer
     if (!anims.size && !appuis.size && n % 2) return;
     vie += cumul; const pasT = cumul; cumul = 0;
     const actifs = anims.size > 0; for (const f of [...anims]) if (f(pasT * reglage.vitesse)) anims.delete(f);
-    if (demo) { const a = 0.5 + Math.sin(vie * 0.07) * 0.6; const r = camera.aspect < 1 ? 27 : 19; camera.position.set(Math.sin(a) * r, r * 0.72, Math.cos(a) * r); cam.target.set(0, 0, 0); }
+    if (demo) { camera.position.set(9, 14, 17); cam.target.set(0, 0, 0); }
     cam.update();
     cam.target.x = THREE.MathUtils.clamp(cam.target.x, -7.5, 7.5); cam.target.z = THREE.MathUtils.clamp(cam.target.z, -5.5, 5.5);
     uT.value = vie % 1200;
@@ -436,10 +426,10 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     rendu.render(scene, camera); camera.position.x = px; camera.position.z = pz;
   }
 
-  const photos = portraits();
+  dimensionner();
   id = requestAnimationFrame(image1);
   return {
-    portraits: photos, reglage, accorder, marquer, jouer, lancerDes, viser, cadrer, projette,
+    reglage, accorder, marquer, jouer, lancerDes, viser, cadrer, projette,
     vitrine() { demo = true; dimensionner(); marquer({ cases: [], cibles: new Map(), gestes: [], heros: null, visee: false }); },
     marges(dessous: number, droite: number) { if (dessous !== marge || droite !== cote) { marge = dessous; cote = droite; dimensionner(); } },
     infos: () => ({ ...rendu.info.render, qualite }),

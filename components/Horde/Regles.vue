@@ -22,21 +22,22 @@
 
     <h3>Coups d’éclat et magie</h3>
     <p>Chaque héros a un <b>coup d’éclat</b> qui coûte un double, deux dés identiques. Soline et Anselme lancent aussi des <b>sorts</b> : un dé, plus des braises ou des ombres.</p>
-    <ul class="sorts"><li v-for="(s, k) in SORTS" :key="k"><b>{{ s.nom }}</b> ({{ HEROS[s.qui].nom }}, {{ s.cout }}). {{ s.texte }}</li></ul>
+    <ul class="sorts"><li v-for="id in ORDRE" :key="id"><img :src="imgPouvoir(id, true)" alt="" loading="lazy"><p><b>{{ HEROS[id].eclat.nom }}</b> ({{ HEROS[id].nom }}, un double). {{ HEROS[id].eclat.texte }}</p></li><li v-for="(s, k) in SORTS" :key="k"><img :src="imgPouvoir(k, true)" alt="" loading="lazy"><p><b>{{ s.nom }}</b> ({{ HEROS[s.qui].nom }}, {{ s.cout }}). {{ s.texte }}</p></li></ul>
 
     <h3>Les vagues</h3>
     <p>Tous les 3 tours, deux dés décident de la vague. Plus le total est haut, plus elle est dure. La nuit ajoute un point au tour 6, un autre au tour 12, et le retour du courant encore un.</p>
-    <ul class="sorts"><li v-for="v in VAGUES" :key="v.nom"><b>{{ v.nom }}</b>, {{ v.min ? `à partir de ${v.min}` : 'moins de 5' }}. {{ v.texte }}</li></ul>
+    <ul class="vagues"><li v-for="v in VAGUES" :key="v.nom"><img :src="imgVague(v.nom)" alt="" loading="lazy"><p><b>{{ v.nom }}</b>, {{ v.min ? `à partir de ${v.min}` : 'moins de 5' }}. {{ v.texte }}</p></li></ul>
 
     <h3>Les armes</h3>
     <p>Une arme de contact et une de tir par héros. Leur état et leur particularité sont tirés au hasard. Une arme laissée au sol peut être ramassée par un ami.</p>
+    <ul class="armes"><li v-for="(a, k) in ARMES" :key="k"><img :src="imgArme(k)" alt="" loading="lazy">{{ a.nom }}</li></ul>
 
     <h3>La lumière</h3>
     <p>Sous un lampadaire, un zombie perd <b>2 de résistance</b> et une case de déplacement. Une rue éclairée retient la moitié des arrivants. Les sorciers éclairés perdent leur magie.</p>
 
     <h3>Les zombies</h3>
     <ul class="bestiaire">
-      <li v-for="(b, k) in ZOMBIES" :key="k"><img :src="portraits[k]" alt=""><div><b>{{ b.nom }}</b><span>Résistance {{ b.dur }}, {{ b.pas }} cases, {{ b.mal }} cœur{{ b.mal > 1 ? 's' : '' }}</span><span>{{ b.texte }}</span></div></li>
+      <li v-for="(b, k) in ZOMBIES" :key="k"><img :src="imgZombie(k)" alt="" loading="lazy"><div><b>{{ b.nom }}</b><span>Résistance {{ b.dur }}, {{ b.pas }} cases, {{ b.mal }} cœur{{ b.mal > 1 ? 's' : '' }}</span><span>{{ b.texte }}</span></div></li>
     </ul>
     <p>Un zombie qui te rejoint ne mord qu’au tour suivant, sauf le Cavaleur, qui mord tout de suite.</p>
 
@@ -48,8 +49,8 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ZOMBIES, HEROS, SORTS, VAGUES } from '@/utils/horde/regles';
-defineProps<{ portraits: Record<string, string> }>();
+import { ARMES, HEROS, ORDRE, SORTS, VAGUES, ZOMBIES } from '@/utils/horde/regles';
+import { imgArme, imgPouvoir, imgVague, imgZombie } from '@/utils/horde/images';
 </script>
 <style scoped>
 .regles { display: grid; gap: 10px; }
@@ -61,9 +62,12 @@ dt { font-weight: 700; display: flex; gap: 10px; align-items: center; margin-top
 dt i { font: 600 18px/30px var(--plaque); width: 34px; height: 30px; text-align: center; border-radius: 7px; background: var(--os); color: #120d08; }
 dt i.rouge { background: var(--rouge); color: #fff; border-radius: 50%; width: 30px; margin: 0 2px; }
 dd { padding-left: 44px; }
-.sorts { display: grid; gap: 7px; font-size: 16px; }
+.sorts, .vagues { display: grid; gap: 8px; font-size: 16px; line-height: 1.3; }
+.sorts li { display: grid; grid-template-columns: 60px 1fr; gap: 12px; align-items: center; } .sorts img { width: 60px; height: 60px; border-radius: 4px; }
+.vagues { grid-template-columns: 1fr 1fr; gap: 12px; } .vagues img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; margin-bottom: 4px; filter: brightness(1.35); }
+.armes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; font-size: 14px; line-height: 1.15; } .armes img { width: 100%; aspect-ratio: 1; border-radius: 4px; margin-bottom: 3px; }
 .bestiaire { display: grid; gap: 8px; }
-.bestiaire li { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: center; }
-.bestiaire img { width: 84px; height: 84px; }
+.bestiaire li { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; }
+.bestiaire img { width: 112px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 4px; filter: brightness(1.25); } .bestiaire b { font: 600 24px/1.1 var(--plaque); }
 .bestiaire span { display: block; font-size: 16px; }
 </style>

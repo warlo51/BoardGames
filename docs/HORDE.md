@@ -32,7 +32,8 @@ De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un mê
 | `utils/horde/figurines.ts`, `decor.ts` | Figurines et ville modelées en code, aucun fichier 3D. |
 | `utils/horde/sons.ts` | Sons fabriqués en Web Audio. |
 | `pages/horde/index.vue` | Interface (accueil, partie, fin). Sauvegarde : `horde-partie`, `horde-equipe` dans le localStorage (les anciennes clés `blemes-*` sont reprises). |
-| `components/Horde/` | Dé et règles du jeu. |
+| `utils/horde/images.ts` | Adresses et préchargement des illustrations. |
+| `components/Horde/` | Dé, fiche de héros et règles du jeu. |
 | `tests/horde.test.ts` | Règles et mesure de difficulté : `node tests/horde.test.ts` (Node 24, environ 2 minutes). |
 
 Dans `figurines.ts`, une couleur qui commence par `!` rend la pièce lumineuse. En développement, `window.horde` donne accès à l'état et à la scène.
@@ -47,16 +48,26 @@ Retour de l'utilisateur sur la V1 : « ça fait trop enfant ». Donc : sombre, a
 - Couleurs : nuit `#0b0d0f`, bleu `#15273a`, ambre `#d98a34`, rouge rare `#a3261c`, os `#ddd6c6`. Feu `#ff8a30`, ombres `#8fd08a`, magie des zombies `#7fd4e6` et `#b48cff`.
 - Titres en Saira Extra Condensed.
 
-## Images en cours
+## Images
 
-L'utilisateur génère 48 images avec une autre IA. Prompt maître et liste numérotée : https://claude.ai/artifact/PFjkWQXjewoHfMBL7FqUmk
+Les 48 illustrations générées par l'utilisateur sont dans `public/horde/img/` (1,6 Mo en tout, WebP). Prompt maître et liste numérotée : https://claude.ai/artifact/PFjkWQXjewoHfMBL7FqUmk. Originaux (26 Mo) chez l'utilisateur, dans `Téléchargements/Horde`, numérotés comme la liste.
 
-01-02 accueil et référence de style, 03-08 héros, 09-14 zombies, 15-20 vagues, 21-28 armes, 29-34 objets, 35-46 pouvoirs et sorts, 47-48 fins.
+| Numéros | Fichiers | Où |
+| --- | --- | --- |
+| 01, 02 | `accueil` (téléphone), `accueil-large` (à partir de 900 px) | Fond de l'accueil |
+| 03-08 | `heros/<id>`, `<id>-visage` | Choix d'équipe, onglets, fiche du héros, talent, fin |
+| 09-14 | `zombies/<sorte>`, `<sorte>-visage` | Règles, message quand on touche un zombie |
+| 15-20 | `vagues/<nom>` | Annonce de vague, règles |
+| 21-28 | `armes/<id>`, `<id>-mini` | Arme trouvée, boutons, règles, fiche |
+| 29-34 | `objets/<id>`, `<id>-mini` | Objet trouvé, boutons, fiche |
+| 35-46 | `pouvoirs/<héros ou sort>`, `-mini` | Boutons, carte montrée au lancement, règles, fiche |
+| 47, 48 | `victoire`, `defaite` | Écrans de fin |
 
-Le jeu n'a encore **aucun emplacement** pour elles. À leur arrivée : recadrer, convertir en WebP léger dans `public/horde/`, les placer dans l'accueil, les fiches, les cartes, les bannières de vague et les écrans de fin, puis faire un aperçu. Le plateau reste en 3D.
+Adresses dans `utils/horde/images.ts`. Tailles : fiches 600 px de large, cartes 560, vagues 1280, `-visage` 168, `-mini` 128 (recadrés serrés, un peu éclaircis). En cours de partie, les grandes images se chargent une par une en arrière-plan. Cache d'un jour : pour remplacer une image tout de suite, changer son nom. Le plateau et les figurines restent en 3D ; la ville n'est plus dessinée derrière l'accueil.
+
+La fiche d'un héros (`components/Horde/Fiche.vue`) s'ouvre en touchant son onglet quand il est déjà choisi.
 
 ## Suite
 
 1. Retour sur un vrai téléphone (fluidité) : testé seulement en simulation jusqu'ici.
-2. Intégrer les images.
-3. Idées évoquées, pas décidées : partie sur plusieurs téléphones (relais `utils/salon.ts`), autres missions et quartiers.
+2. Idées évoquées, pas décidées : partie sur plusieurs téléphones (relais `utils/salon.ts`), autres missions et quartiers.

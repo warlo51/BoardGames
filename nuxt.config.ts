@@ -15,7 +15,7 @@ export default defineNuxtConfig({
     },
   },
   // /tv : adresse courte à taper avec la télécommande ; /blemes : ancienne adresse de Horde
-  routeRules: { '/tv': { redirect: '/blindtest/tv.html' }, '/blemes': { redirect: '/horde' } },
+  routeRules: { '/tv': { redirect: '/blindtest/tv.html' }, '/blemes': { redirect: '/horde' }, '/horde/img/**': { headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=2592000' } } },
   nitro: {
      experimental: {
          websocket: true

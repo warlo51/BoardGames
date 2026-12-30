@@ -4,18 +4,20 @@
     <p v-if="panne" class="panne">{{ panne }} <NuxtLink to="/">Retour aux jeux</NuxtLink></p>
 
     <!-- Accueil -->
-    <section v-if="ecran === 'accueil' && pret" class="accueil">
+    <section v-if="ecran === 'accueil' && !panne" class="accueil">
+      <picture class="fond"><source media="(min-width: 900px)" :srcset="I.ACCUEIL_LARGE"><img :src="I.ACCUEIL" alt="" fetchpriority="high"></picture>
       <div class="colonne">
         <NuxtLink to="/" class="lien">Tous les jeux</NuxtLink>
         <h1 class="plaque"><small>Quartier Saint-Loup</small>Horde</h1>
+        <div class="suite">
         <p class="accroche">Le quartier est dans le noir et les morts marchent. Rallumez-le ensemble, ou manquez le dernier bus.</p>
-        <button v-if="sauvegarde" class="gros jaune" @click="reprendre">Reprendre la partie, tour {{ sauvegarde.tour }}</button>
+        <button v-if="sauvegarde" class="gros jaune" :disabled="!pret" @click="reprendre">Reprendre la partie, tour {{ sauvegarde.tour }}</button>
 
         <h2>Votre équipe <span>{{ nbPris }} sur 4 au maximum</span></h2>
         <ul class="equipe">
           <li v-for="id in ORDRE" :key="id" :class="{ pris: choix[id].pris }" :style="{ '--c': HEROS[id].couleur }">
             <button :aria-pressed="choix[id].pris" @click="basculer(id)">
-              <img :src="portraits[`${id}-pied`]" alt=""><b>{{ HEROS[id].nom }}</b><span>{{ HEROS[id].metier }}</span><em>{{ HEROS[id].don }}</em><em class="fort"><strong>{{ HEROS[id].eclat.nom }}</strong>{{ HEROS[id].eclat.texte }}</em>
+              <img :src="I.imgHeros(id)" alt=""><b>{{ HEROS[id].nom }}</b><span>{{ HEROS[id].metier }}</span><em>{{ HEROS[id].don }}</em><em class="fort"><strong>{{ HEROS[id].eclat.nom }}</strong>{{ HEROS[id].eclat.texte }}</em>
             </button>
             <input v-if="choix[id].pris" v-model="choix[id].joueur" maxlength="12" :aria-label="`Qui joue ${HEROS[id].nom} ?`" placeholder="Qui joue ?">
           </li>
@@ -25,8 +27,9 @@
         <div class="niveaux" role="radiogroup" aria-label="Difficulté">
           <button v-for="(n, k) in NIVEAUX" :key="k" role="radio" :aria-checked="niveau === k" @click="niveau = k as Niveau"><b>{{ n.nom }}</b><span>{{ n.texte }}</span></button>
         </div>
-        <button class="gros" :class="{ jaune: !sauvegarde }" @click="commencer">Nouvelle partie</button>
+        <button class="gros" :class="{ jaune: !sauvegarde }" :disabled="!pret" @click="commencer">Nouvelle partie</button>
         <button class="gros discret" @click="regles = true">Comment jouer</button>
+        </div>
       </div>
     </section>
 
@@ -39,13 +42,13 @@
       </header>
 
       <p v-if="!annonce" class="vague" :class="{ proche: etat.vague === 1 }">{{ etat.vague === 1 ? 'Vague à la fin de ce tour' : `Vague dans ${etat.vague} tours` }}</p>
-      <div v-if="annonce?.nom" class="annonce" role="status"><small v-if="annonce.des[0]">{{ annonce.des[0] }} + {{ annonce.des[1] }}<template v-if="bonusNuit"> + {{ bonusNuit }} (la nuit avance)</template></small><b>{{ annonce.nom }}</b><span>{{ annonce.texte }}</span></div>
-      <p v-if="message" class="message" role="status">{{ message }}</p>
+      <div v-if="annonce?.nom" :key="annonce.nom" class="annonce" :class="{ pouvoir: annonce.pouvoir }" role="status"><img v-if="annonce.image" :src="annonce.image" alt=""><small v-if="annonce.des[0]">{{ annonce.des[0] }} + {{ annonce.des[1] }}<template v-if="bonusNuit"> + {{ bonusNuit }} (la nuit avance)</template></small><b>{{ annonce.nom }}</b><span>{{ annonce.texte }}</span></div>
+      <p v-if="message" class="message" :class="{ illustre: vignette }" role="status"><img v-if="vignette" :src="vignette" alt="">{{ message }}</p>
 
       <footer ref="bas" class="bas">
         <ul class="onglets">
-          <li v-for="h in etat.heros" :key="h.id"><button :class="{ actif: h.id === choisi, sol: h.sol, monte: h.monte }" :style="{ '--c': HEROS[h.id].couleur }" :disabled="occupe" @click="choisir(h.id)">
-            <img :src="portraits[h.id]" alt="">
+          <li v-for="h in etat.heros" :key="h.id"><button :class="{ actif: h.id === choisi, sol: h.sol, monte: h.monte }" :style="{ '--c': HEROS[h.id].couleur }" :disabled="occupe" :aria-label="h.id === choisi ? `Fiche de ${HEROS[h.id].nom}` : undefined" @click="h.id === choisi ? (fiche = true) : choisir(h.id)">
+            <img :src="I.visageHeros(h.id)" alt=""><u v-if="h.id === choisi" aria-hidden="true">i</u>
             <span class="qui"><b>{{ h.joueur || HEROS[h.id].nom }}</b><i v-if="h.monte">dans le bus</i><i v-else-if="h.sol">à terre, {{ h.sol - 1 }} tour{{ h.sol > 2 ? 's' : '' }}</i><i v-else class="coeurs" :aria-label="`${h.pv} cœurs`"><s v-for="n in pvMax(etat, h)" :key="n" :class="{ vide: n > h.pv }" /></i></span>
             <em v-if="etat.phase === 'jouer' && h.des.length">{{ h.des.length }}</em>
           </button></li>
@@ -64,44 +67,47 @@
           </div>
           <div v-if="R.actif(heros)" class="ligne defile pouvoirs">
             <span v-if="R.mage(heros.id)" class="charge" :class="heros.id" :aria-label="`${heros.charge} charges`"><s v-for="n in R.chargeMax(heros)" :key="n" :class="{ vide: n > heros.charge }" /></span>
-            <button v-for="k in R.sortsDe(heros.id)" :key="k" class="action sort" :class="[heros.id, { vise: visee === k }]" :disabled="occupe || !R.peutLancer(etat, heros, k, pris)" @click="sort(k)">{{ R.SORTS[k].nom }}<i>{{ R.SORTS[k].cout }}</i></button>
-            <button class="action eclat" :class="{ vise: visee === 'eclat' }" :disabled="occupe || !eclatPret" @click="faireEclat()">{{ HEROS[heros.id].eclat.nom }}<i>double</i></button>
+            <button v-for="k in R.sortsDe(heros.id)" :key="k" class="action sort" :class="[heros.id, { vise: visee === k }]" :disabled="occupe || !R.peutLancer(etat, heros, k, pris)" @click="sort(k)"><span class="vue"><img :src="I.imgPouvoir(k, true)" alt=""><i>{{ R.SORTS[k].cout }}</i></span>{{ R.SORTS[k].nom }}</button>
+            <button class="action eclat" :class="{ vise: visee === 'eclat' }" :disabled="occupe || !eclatPret" @click="faireEclat()"><span class="vue"><img :src="I.imgPouvoir(heros.id, true)" alt=""></span>{{ HEROS[heros.id].eclat.nom }}<i>double</i></button>
           </div>
           <div v-if="actions.length || heros.sac.length || heros.armes.coup || heros.armes.tir" class="ligne defile">
             <button v-for="g in actions" :key="g.genre + g.index" class="action" :disabled="occupe || !peut(g)" @click="faire(g)">{{ NOMS[g.genre] }}<i>{{ g.besoin > 1 ? `${g.besoin}+` : 'tout dé' }}</i></button>
-            <button v-for="a in armesDe(heros)" :key="R.nomArme(a)" class="objet arme" :class="`rang${a.rang}`" @click="dire(decrire(a), 5000)"><b>+{{ R.bonusArme(a) }}</b>{{ R.ARMES[a.base].nom }}</button>
-            <button v-for="(o, i) in heros.sac" :key="o + i" class="objet" :class="{ vise: visee === 'petard' && o === 'petard' }" :disabled="occupe" @click="prendreObjet(o)"><span :class="['icone', o]" />{{ OBJETS[o].nom }}</button>
+            <button v-for="a in armesDe(heros)" :key="R.nomArme(a)" class="objet arme" :class="`rang${a.rang}`" @click="dire(decrire(a), 5000, I.imgArme(a.base, true))"><span class="vue"><img :src="I.imgArme(a.base, true)" alt=""></span><b>+{{ R.bonusArme(a) }}</b>{{ R.ARMES[a.base].nom }}</button>
+            <button v-for="(o, i) in heros.sac" :key="o + i" class="objet" :class="{ vise: visee === 'petard' && o === 'petard' }" :disabled="occupe" @click="prendreObjet(o)"><span class="vue"><img :src="I.imgObjet(o, true)" alt=""></span>{{ OBJETS[o].nom }}</button>
           </div>
           <button class="gros" :class="{ jaune: !desRestants }" :disabled="occupe" @click="finirTour">{{ horde ? 'Les zombies avancent…' : 'Finir le tour' }}<small v-if="desRestants && !occupe">{{ desRestants }} dé{{ desRestants > 1 ? 's' : '' }} non joué{{ desRestants > 1 ? 's' : '' }}</small></button>
         </div>
       </footer>
 
       <div v-if="trouvaille" class="voile" @click="trouvaille = null">
-        <div class="carte" role="dialog" aria-modal="true"><span :class="['icone', trouvaille]" /><b>{{ OBJETS[trouvaille].nom }}</b><p>{{ OBJETS[trouvaille].texte }}</p><button class="gros jaune">Dans le sac</button></div>
+        <div class="carte" role="dialog" aria-modal="true"><img class="grande" :src="I.imgObjet(trouvaille)" alt=""><b>{{ OBJETS[trouvaille].nom }}</b><p>{{ OBJETS[trouvaille].texte }}</p><button class="gros jaune">Dans le sac</button></div>
       </div>
 
       <div v-if="arme && !occupe && !trouvaille" class="voile">
         <div class="carte butin" role="dialog" aria-modal="true" aria-label="Arme trouvée">
           <small>{{ HEROS[arme.h.id].nom }} trouve</small>
-          <div class="fiche" :class="`rang${arme.a.rang}`"><b>{{ R.nomArme(arme.a) }}</b><p>{{ decrire(arme.a) }}</p></div>
-          <template v-if="arme.ancienne"><small>à la place de</small><div class="fiche ancienne"><b>{{ R.nomArme(arme.ancienne) }}</b><p>{{ decrire(arme.ancienne) }}</p></div></template>
+          <div class="fiche" :class="`rang${arme.a.rang}`"><img :src="I.imgArme(arme.a.base)" alt=""><b>{{ R.nomArme(arme.a) }}</b><p>{{ decrire(arme.a) }}</p></div>
+          <template v-if="arme.ancienne"><small>à la place de</small><div class="fiche ancienne"><img :src="I.imgArme(arme.ancienne.base, true)" alt=""><div><b>{{ R.nomArme(arme.ancienne) }}</b><p>{{ decrire(arme.ancienne) }}</p></div></div></template>
           <button class="gros jaune" @click="trancher(true)">Prendre</button><button class="gros discret" @click="trancher(false)">Laisser au sol</button>
         </div>
       </div>
       <div v-else-if="talent && !occupe && !trouvaille" class="voile">
         <div class="carte butin" role="dialog" aria-modal="true" aria-label="Nouveau talent">
-          <img :src="portraits[talent.id]" alt=""><b>{{ HEROS[talent.id].nom }} s’endurcit</b><p>Choisis un talent, pour toute la partie.</p>
+          <img class="portrait" :src="I.imgHeros(talent.id)" alt=""><b>{{ HEROS[talent.id].nom }} s’endurcit</b><p>Choisis un talent, pour toute la partie.</p>
           <button v-for="t in HEROS[talent.id].talents" :key="t" class="fiche" @click="apprendre(t)"><b>{{ R.TALENTS[t].nom }}</b><p>{{ R.TALENTS[t].texte }}</p></button>
         </div>
       </div>
 
-      <div v-if="etat.phase === 'fin' && !occupe" class="voile">
-        <div class="carte fin" role="dialog" aria-modal="true">
+      <div v-if="etat.phase === 'fin' && !occupe" class="fin" role="dialog" aria-modal="true" aria-label="Fin de partie">
+        <img class="tableau" :src="etat.gagne ? I.VICTOIRE : I.DEFAITE" alt="">
+        <div class="texte">
           <h2 class="plaque"><small>{{ NIVEAUX[etat.niveau].nom }}</small>{{ etat.gagne ? 'Sauvés !' : 'Perdu dans le noir' }}</h2>
-          <p>{{ etat.raison }}</p>
+          <div class="bilan">
+          <p class="raison">{{ etat.raison }}</p>
           <p>{{ etat.tour }} tour{{ etat.tour > 1 ? 's' : '' }}, {{ etat.tues }} zombie{{ etat.tues > 1 ? 's' : '' }} éliminé{{ etat.tues > 1 ? 's' : '' }}, {{ etat.fusibles }} fusible{{ etat.fusibles > 1 ? 's' : '' }} posé{{ etat.fusibles > 1 ? 's' : '' }}.</p>
-          <ul><li v-for="h in etat.heros" :key="h.id"><img :src="portraits[h.id]" alt=""><b>{{ h.joueur || HEROS[h.id].nom }}</b><span>{{ h.cran }} de cran</span></li></ul>
+          <ul><li v-for="h in etat.heros" :key="h.id"><img :src="I.visageHeros(h.id)" alt=""><b>{{ h.joueur || HEROS[h.id].nom }}</b><span>{{ h.cran }} de cran</span></li></ul>
           <button class="gros jaune" @click="commencer">Rejouer</button><button class="gros discret" @click="quitter">Changer d’équipe</button>
+          </div>
         </div>
       </div>
     </template>
@@ -115,7 +121,8 @@
         <button class="gros discret" @click="menu = false; quitter()">Quitter, la partie est gardée</button>
       </div>
     </div>
-    <div v-if="regles" class="voile" @click.self="regles = false"><div class="carte longue" role="dialog" aria-modal="true" aria-label="Règles"><HordeRegles :portraits="portraits" /><button class="gros jaune colle" @click="regles = false">J’ai compris</button></div></div>
+    <div v-if="fiche && heros" class="voile" @click.self="fiche = false"><div class="carte longue" role="dialog" aria-modal="true" :aria-label="`Fiche de ${HEROS[heros.id].nom}`"><HordeFiche :h="heros" :decrire="decrire" /><button class="gros jaune colle" @click="fiche = false">Fermer</button></div></div>
+    <div v-if="regles" class="voile" @click.self="regles = false"><div class="carte longue" role="dialog" aria-modal="true" aria-label="Règles"><HordeRegles /><button class="gros jaune colle" @click="regles = false">J’ai compris</button></div></div>
   </main>
 </template>
 
@@ -124,6 +131,8 @@ import * as R from '@/utils/horde/regles';
 import type { Arme, Zombie, Case, Etat, Fait, Geste, Heros, HerosId, Niveau, Objet, SortId, Talent } from '@/utils/horde/regles';
 import type { Scene, Tape } from '@/utils/horde/scene';
 import { creerSons } from '@/utils/horde/sons';
+import * as I from '@/utils/horde/images';
+import HordeFiche from '@/components/Horde/Fiche.vue';
 import HordeDe from '@/components/Horde/De.vue';
 import HordeRegles from '@/components/Horde/Regles.vue';
 
@@ -138,10 +147,10 @@ const CLE = 'horde-partie', CLE_EQUIPE = 'horde-equipe';
 const NOMS: Record<Geste['genre'], string> = { fouiller: 'Fouiller', allumer: 'Rallumer', poser: 'Poser les fusibles', relever: 'Relever' };
 const toile = ref<HTMLCanvasElement>(), bas = ref<HTMLElement>();
 const ecran = ref<'accueil' | 'jeu'>('accueil'), pret = ref(false), panne = ref('');
-const portraits = ref<Record<string, string>>({}), etat = ref<Etat | null>(null), sauvegarde = ref<Etat | null>(null);
+const etat = ref<Etat | null>(null), sauvegarde = ref<Etat | null>(null);
 const choix = reactive(Object.fromEntries(ORDRE.map((id) => [id, { pris: ['nadia', 'tiago', 'soline', 'anselme'].includes(id), joueur: '' }])) as Record<HerosId, { pris: boolean; joueur: string }>);
 const niveau = ref<Niveau>('balade'), choisi = ref<HerosId>('nadia'), pris = ref<number[]>([]), passe = ref<string[]>([]);
-const occupe = ref(false), horde = ref(false), visee = ref<null | 'petard' | 'eclat' | SortId>(null), annonce = ref<{ des: [number, number]; nom: string; texte: string } | null>(null), menu = ref(false), regles = ref(false), muet = ref(false), vite = ref(false), message = ref(''), trouvaille = ref<Objet | null>(null);
+const occupe = ref(false), horde = ref(false), visee = ref<null | 'petard' | 'eclat' | SortId>(null), annonce = ref<{ des: [number, number]; nom: string; texte: string; image?: string; pouvoir?: boolean } | null>(null), fiche = ref(false), vignette = ref(''), menu = ref(false), regles = ref(false), muet = ref(false), vite = ref(false), message = ref(''), trouvaille = ref<Objet | null>(null);
 let scene: Scene | undefined, minuterie: ReturnType<typeof setTimeout> | undefined;
 const sons = creerSons();
 
@@ -166,7 +175,7 @@ const but = computed(() => {
 });
 const peut = (g: Geste) => !!heros.value && !!R.choisirDes(heros.value, g.besoin, pris.value, true);
 
-function dire(t: string, duree = 3200) { message.value = t; clearTimeout(minuterie); minuterie = setTimeout(() => { message.value = ''; }, duree); }
+function dire(t: string, duree = 3200, image = '') { message.value = t; vignette.value = image; clearTimeout(minuterie); minuterie = setTimeout(() => { message.value = ''; }, duree); }
 function garder() { try { if (etat.value && etat.value.phase !== 'fin') localStorage.setItem(CLE, JSON.stringify(etat.value)); else localStorage.removeItem(CLE); } catch { /* stockage refusé : on joue sans */ } }
 
 // Montre ce que le héros choisi peut faire.
@@ -187,8 +196,8 @@ function reperer() {
 }
 function cible(b: Zombie) { const e = etat.value!, h = heros.value!, a = R.attaque(e, h, b); return !!a && !!R.choisirDes(h, Math.max(1, R.resistance(e, b) - a.bonus), pris.value); }
 
-async function executer(avant: string, faits: Fait[] | null, refus: string, irreversible = false) {
-  if (!faits) { dire(refus); return; }
+async function executer(avant: string, faits: Fait[] | null, refus: string, irreversible = false, image = '') {
+  if (!faits) { dire(refus, 3200, image); return; }
   passe.value = irreversible ? [] : [...passe.value, avant];
   pris.value = []; visee.value = null; occupe.value = true;
   await scene!.jouer(faits, toRaw(etat.value!));
@@ -227,9 +236,9 @@ async function taper(t: Tape) {
   if (t.quoi === 'geste') { const g = actions.value.find((x) => x.ou.x === t.ou.x && x.ou.y === t.ou.y); return g && faire(g); }
   if (t.quoi === 'zombie') {
     const b = e.zombies.find((x) => x.id === t.id)!, a = R.attaque(e, h, b), n = R.ZOMBIES[b.sorte];
-    if (!a) return dire(`${n.nom} : résistance ${R.resistance(e, b)}. Trop loin pour ${HEROS[h.id].nom}.`);
+    if (!a) return dire(`${n.nom} : résistance ${R.resistance(e, b)}. Trop loin pour ${HEROS[h.id].nom}.`, 3200, I.visageZombie(b.sorte));
     const f = photo();
-    return executer(f, R.frapper(e, h, b, pris.value), `${n.nom} : il faut ${Math.max(1, R.resistance(e, b) - a.bonus)} au total.`, true);
+    return executer(f, R.frapper(e, h, b, pris.value), `${n.nom} : il faut ${Math.max(1, R.resistance(e, b) - a.bonus)} au total.`, true, I.visageZombie(b.sorte));
   }
   if (t.ou.x === h.x && t.ou.y === h.y) return;
   if (!h.des.length) return dire(h.monte || h.sol ? 'Choisis un autre héros.' : 'Plus de dés pour ce héros.');
@@ -238,12 +247,12 @@ async function taper(t: Tape) {
 }
 async function sort(k: SortId) {
   const e = etat.value!, h = heros.value!;
-  if (R.SORTS[k].cible) { visee.value = visee.value === k ? null : k; if (visee.value) dire(R.SORTS[k].texte, 6000); return reperer(); }
+  if (R.SORTS[k].cible) { visee.value = visee.value === k ? null : k; if (visee.value) dire(R.SORTS[k].texte, 6000, I.imgPouvoir(k, true)); return reperer(); }
   await executer(photo(), R.lancerSort(e, h, k, pris.value), 'Pas maintenant.', true);
 }
 async function faireEclat() {
   const e = etat.value!, h = heros.value!, { nom, texte, cible: vise } = HEROS[h.id].eclat;
-  if (vise) { visee.value = visee.value === 'eclat' ? null : 'eclat'; if (visee.value) dire(`${nom} : ${texte}`, 6000); return reperer(); }
+  if (vise) { visee.value = visee.value === 'eclat' ? null : 'eclat'; if (visee.value) dire(`${nom} : ${texte}`, 6000, I.imgPouvoir(h.id, true)); return reperer(); }
   await executer(photo(), R.eclat(e, h, pris.value), 'Le double n’est pas assez fort pour ceux-là.', true);
 }
 async function trancher(oui: boolean) { const { h } = arme.value!; await executer(photo(), R.prendreArme(etat.value!, h, oui), '', true); }
@@ -251,8 +260,8 @@ async function apprendre(t: Talent) { await executer(photo(), R.choisirTalent(et
 async function faire(g: Geste) { const a = photo(); await executer(a, R.agir(etat.value!, heros.value!, g, pris.value), `Il faut un dé de ${g.besoin} ou plus.`, g.genre === 'fouiller' || g.genre === 'poser'); }
 async function prendreObjet(o: Objet) {
   const e = etat.value!;
-  if (OBJETS[o].usage === 'garde') return dire(OBJETS[o].texte);
-  if (OBJETS[o].usage === 'cible') { visee.value = visee.value ? null : 'petard'; if (visee.value) dire('Touche la case où lancer la bouteille.', 5000); return reperer(); }
+  if (OBJETS[o].usage === 'garde') return dire(OBJETS[o].texte, 3200, I.imgObjet(o, true));
+  if (OBJETS[o].usage === 'cible') { visee.value = visee.value ? null : 'petard'; if (visee.value) dire('Touche la case où lancer la bouteille.', 5000, I.imgObjet(o, true)); return reperer(); }
   const a = photo();
   await executer(a, R.utiliser(e, heros.value!, o), o === 'trousse' ? 'Personne n’est blessé ici.' : 'Pas maintenant.');
 }
@@ -305,6 +314,7 @@ async function entrer(e: Etat) {
   etat.value = e; ecran.value = 'jeu'; choisi.value = (e.heros.find((h) => h.des.length) ?? e.heros.find(R.actif) ?? e.heros[0]).id;
   passe.value = []; pris.value = []; visee.value = null; trouvaille.value = null; message.value = ''; sons.tension = 0;
   scene!.accorder(toRaw(e)); reperer(); await nextTick(); mesurer(); scene!.cadrer(heros.value!);
+  void I.precharger(e.heros.map((h) => h.id));
 }
 function quitter() { garder(); sauvegarde.value = etat.value?.phase === 'fin' ? null : etat.value; ecran.value = 'accueil'; scene!.vitrine(); }
 function couperSon() { muet.value = !muet.value; sons.muette(muet.value); }
@@ -328,9 +338,8 @@ onMounted(async () => {
   try {
     const { creerScene } = await import('@/utils/horde/scene');
     if (!toile.value) return;
-    scene = creerScene(toile.value, { tape: taper, son: sons.jouer, annonce: (a) => { annonce.value = a; } });
+    scene = creerScene(toile.value, { tape: taper, son: sons.jouer, annonce: (a) => { annonce.value = a && { ...a, image: a.pouvoir ? I.imgPouvoir(a.pouvoir) : I.imgVague(a.nom), pouvoir: !!a.pouvoir }; } });
   } catch (e) { console.error(e); panne.value = 'Ce navigateur n’arrive pas à afficher la 3D. Essaie avec Chrome ou Safari à jour.'; return; }
-  portraits.value = scene.portraits;
   scene.accorder(R.nouvellePartie((['nadia', 'marcel', 'soline', 'anselme'] as HerosId[]).map((id) => ({ id, joueur: '' })), 'nuit', 4));
   veilleur = new ResizeObserver(mesurer);
   pret.value = true;
@@ -354,20 +363,23 @@ button:disabled { opacity: .5; }
 .plaque { background: radial-gradient(9px 26px at 1% 12%, #5a2f18, #0000), radial-gradient(30px 7px at 99% 98%, #5a2f18, #0000), radial-gradient(4px 40px at 91% 0, #4a2814b0, #0000), radial-gradient(60px 60px at 100% 100%, #3a201399, #0000), radial-gradient(3px 30px at 14% 0, #4a281499, #0000), var(--bleu); border: 4px solid #2a4335; border-radius: 3px; box-shadow: inset 0 0 0 1px #8d9288, inset 0 0 40px #0009, 0 10px 30px #000a; padding: 12px 18px 14px; font: 600 clamp(44px, 13vw, 70px)/.92 var(--plaque); text-align: center; text-wrap: balance; }
 .plaque small { display: block; font-size: 18px; line-height: 1.2; margin-bottom: 4px; }
 
-.accueil { position: absolute; inset: 0; overflow-y: auto; background: linear-gradient(#0b0d0f00 0, #0b0d0f00 24vh, #0b0d0ff2 48vh); }
-.colonne { max-width: 560px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
-.colonne .plaque { margin-top: 24vh; }
-.lien { justify-self: start; padding: 8px 0; position: absolute; }
+.accueil { position: absolute; inset: 0; overflow-y: auto; background: #07090b; }
+.fond { position: fixed; inset: 0; } .fond img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; display: block; }
+.colonne { position: relative; max-width: 560px; margin: 0 auto; }
+.colonne .plaque { margin: 0 16px; }
+.suite { margin-top: 25vh; padding: 90px 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 14px; background: linear-gradient(#07090b00, #07090bd9 110px, #07090bf2 300px); }
+.lien { display: inline-block; padding: calc(16px + env(safe-area-inset-top)) 16px 14px; }
 .accroche { font-size: 19px; text-wrap: pretty; }
 h2 { font: 600 26px/1 var(--plaque); margin-top: 10px; }
 h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .equipe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .equipe li { background: #14181b; border-radius: 5px; border: 1px solid #2b3237; display: grid; grid-template-rows: 1fr auto; overflow: hidden; }
-.equipe li.pris { border-color: var(--c); background: #1b2125; }
-.equipe li:not(.pris) img { filter: grayscale(1) brightness(.9); }
-.equipe button { display: grid; justify-items: center; align-content: start; text-align: center; padding: 6px 8px 10px; }
-.equipe img { width: 130px; height: 130px; }
-.equipe b { font: 600 25px/1 var(--plaque); }
+.equipe li.pris { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); background: #1b2125; }
+.equipe li:not(.pris) img { filter: grayscale(.85) brightness(.75); }
+.equipe button { display: grid; justify-items: center; align-content: start; text-align: center; padding: 0 0 10px; }
+.equipe button > :not(img) { padding: 0 8px; }
+.equipe img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 20%; -webkit-mask: linear-gradient(#000 72%, #0000); mask: linear-gradient(#000 72%, #0000); }
+.equipe b { font: 600 30px/1 var(--plaque); margin-top: -26px; position: relative; text-shadow: 0 1px 8px #000; }
 .equipe span { font-size: 15px; line-height: 1.25; margin: 3px 0 6px; color: var(--jaune); }
 .equipe em { font-style: normal; font-size: 15px; line-height: 1.3; }
 .equipe .fort { margin-top: 6px; } .equipe strong { font-weight: 600; color: #f0e8d6; display: block; }
@@ -396,13 +408,15 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .heure b { font: 600 21px/1.05 var(--plaque); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .heure.tard { background: var(--rouge); }
 .message { position: absolute; top: calc(108px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(92vw, 460px); background: var(--os); color: #120d08; font-weight: 700; padding: 9px 14px; border-radius: 4px; text-align: center; line-height: 1.25; pointer-events: none; text-wrap: balance; }
+.message.illustre { display: grid; grid-template-columns: 52px auto; gap: 11px; align-items: center; text-align: left; padding: 5px 12px 5px 5px; } .message img { width: 52px; height: 52px; border-radius: 3px; }
 
 .bas { position: absolute; inset: auto 0 0; max-width: 620px; margin: 0 auto; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); }
 .onglets { display: flex; gap: 5px; align-items: flex-end; }
 .onglets li { flex: 1; min-width: 0; }
 .onglets button { position: relative; width: 100%; display: grid; justify-items: center; background: #14181b; border-radius: 5px 5px 0 0; padding: 2px 3px 6px; border-top: 3px solid var(--c); }
 .onglets button.actif { background: #181d20; padding-bottom: 12px; }
-.onglets img { width: 54px; height: 54px; }
+.onglets img { width: 54px; height: 54px; object-fit: cover; border-radius: 3px; }
+.onglets u { position: absolute; top: 4px; left: 5px; width: 20px; height: 20px; border-radius: 50%; background: #0c0f11d9; border: 1px solid var(--os); font: 600 15px/18px var(--plaque); text-decoration: none; text-align: center; }
 .onglets .sol img { transform: rotate(90deg); filter: grayscale(1); } .onglets .monte img { opacity: .4; }
 .qui { min-width: 0; max-width: 100%; text-align: center; line-height: 1.1; }
 .qui b { display: block; font: 600 18px/1.05 var(--plaque); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -431,34 +445,50 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .charge { flex: none; display: flex; gap: 4px; padding-right: 4px; } .charge s { width: 10px; height: 20px; border-radius: 2px; background: #ff8a35; } .charge.anselme s { background: #79c98a; } .charge s.vide { background: #30373b !important; }
 .vague { position: absolute; top: calc(72px + env(safe-area-inset-top)); right: 10px; background: #14181b; padding: 3px 9px; border-radius: 4px; font: 600 18px/1.2 var(--plaque); pointer-events: none; }
 .vague.proche { background: var(--rouge); color: #fff; }
-.annonce { position: absolute; inset: 22% 0 auto; padding: 16px; text-align: center; pointer-events: none; background: linear-gradient(90deg, #0000, #060708e8 25% 75%, #0000); display: grid; gap: 2px; z-index: 3; }
-.annonce b { font: 600 clamp(44px, 13vw, 76px)/.95 var(--plaque); color: #e6573f; } .annonce small { font: 600 24px/1 var(--plaque); } .annonce span { font-size: 18px; }
-.butin img { width: 110px; height: 110px; justify-self: center; } .butin > b { font-size: 34px; }
+.annonce { position: absolute; top: calc(70px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(100%, 860px, 118vh); aspect-ratio: 16 / 9; padding: 16px; text-align: center; pointer-events: none; display: grid; align-content: end; gap: 2px; z-index: 3; animation: paraitre .25s ease-out; }
+.annonce img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; filter: brightness(1.25); mask: linear-gradient(#0000, #000 12% 80%, #0000), linear-gradient(90deg, #0000, #000 12% 88%, #0000); mask-composite: intersect; }
+.annonce b { font: 600 clamp(44px, 13vw, 76px)/.95 var(--plaque); color: #ee6248; } .annonce small { font: 600 24px/1 var(--plaque); } .annonce span { font-size: 18px; }
+.annonce b, .annonce small, .annonce span { text-shadow: 0 0 6px #000, 0 1px 14px #000, 0 0 30px #000; }
+.annonce.pouvoir { width: min(68vw, 300px, 56vh); aspect-ratio: 1; padding: 12px; background: #0b0d0f; border-radius: 6px; box-shadow: 0 10px 40px #000; } .annonce.pouvoir img { z-index: 0; filter: none; border-radius: 6px; -webkit-mask: linear-gradient(#000 60%, #0003); mask: linear-gradient(#000 60%, #0003); } .annonce.pouvoir > :not(img) { position: relative; }
+.annonce.pouvoir b { font-size: 38px; color: var(--os); }
+@keyframes paraitre { from { opacity: 0; } }
+@media (max-width: 560px) { .annonce:not(.pouvoir) img { mask: linear-gradient(#0000, #000 12% 80%, #0000); } .annonce:not(.pouvoir) { aspect-ratio: auto; height: clamp(200px, 100dvh - 420px, 87vw); } }
+@media (prefers-reduced-motion: reduce) { .annonce { animation: none; } }
+.butin .portrait { width: 100%; height: 230px; object-fit: cover; object-position: 50% 8%; border-radius: 4px; } .butin > b { font-size: 34px; }
+.fiche > img { width: 170px; height: 170px; margin: -4px auto 4px; display: block; } .butin div.fiche { background: #14181b; } .fiche.ancienne { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; } .fiche.ancienne > img { width: 72px; height: 72px; margin: 0; }
 .fiche { background: #0c0f11; border: 1px solid #39424a; border-radius: 4px; padding: 12px; text-align: center; } .fiche b { font: 600 27px/1.05 var(--plaque); display: block; } .fiche p { font-size: 16px; line-height: 1.35; margin-top: 4px; } .fiche.ancienne { opacity: .7; }
 
 .voile { position: absolute; inset: 0; background: #050607d0; display: grid; place-items: center; padding: 16px; z-index: 5; overflow-y: auto; }
 .carte { width: 100%; max-width: 400px; background: #15191c; border-radius: 6px; padding: 18px; display: grid; gap: 10px; text-align: center; }
 .carte > b { font: 600 30px/1 var(--plaque); }
-.carte > .icone { width: 84px; height: 84px; justify-self: center; }
+.carte > .grande { width: 240px; height: 240px; justify-self: center; mix-blend-mode: lighten; }
 .carte.longue { max-width: 520px; text-align: left; max-height: calc(100dvh - 32px); overflow-y: auto; padding-bottom: 0; }
 .colle { position: sticky; bottom: 12px; margin-bottom: 12px; }
-.fin .plaque { font-size: 40px; margin: 0; }
-.fin ul { display: flex; justify-content: center; gap: 8px; } .fin li { display: grid; justify-items: center; line-height: 1.15; flex: 1; min-width: 0; } .fin img { width: 64px; } .fin li b { font: 600 19px var(--plaque); } .fin li span { font-size: 14px; }
 
-.icone { width: 28px; height: 28px; background: center / contain no-repeat; flex: none; }
-.fusible { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='rotate(-35 20 20)'%3E%3Crect x='9' y='13' width='22' height='14' fill='%23cfeaff'/%3E%3Cpath d='M9 20h6l3-4 4 8 3-4h6' fill='none' stroke='%23e4372e' stroke-width='2.4'/%3E%3Crect x='2' y='12' width='9' height='16' rx='2' fill='%23ffd23f'/%3E%3Crect x='29' y='12' width='9' height='16' rx='2' fill='%23ffd23f'/%3E%3C/g%3E%3C/svg%3E"); }
-.trousse { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M14 11V7h12v4' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Crect x='3' y='11' width='34' height='24' rx='4' fill='%23e4372e'/%3E%3Cpath d='M20 16v14M13 23h14' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E"); }
-.cafe { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='12' y='2' width='16' height='8' rx='2' fill='%23c9d3ea'/%3E%3Crect x='10' y='10' width='20' height='28' rx='4' fill='%231f8a7d'/%3E%3Crect x='10' y='18' width='20' height='8' fill='%23ffd23f'/%3E%3C/svg%3E"); }
-.bengale { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M8 36 24 16' stroke='%23e4372e' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='m28 1 2 7 7-2-4 6 5 5-7 1-1 7-5-6-6 3 2-7-5-5 7-1Z' fill='%23ffd23f'/%3E%3C/svg%3E"); }
-.petard { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='12' y='14' width='16' height='24' rx='3' fill='%23e4372e'/%3E%3Cpath d='M12 20h16M12 32h16' stroke='%23ffd23f' stroke-width='3'/%3E%3Cpath d='M20 14q0-8 8-8' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='30' cy='6' r='4' fill='%23ffd23f'/%3E%3C/svg%3E"); }
-.club { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M31 3 14 31' stroke='%23c9d3ea' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M15 28 5 30q-3 6 3 7h8Z' fill='%23f0a94e'/%3E%3C/svg%3E"); }
-.rollers { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M9 3h13v11l12 5v8H9Z' fill='%23ff7a3d'/%3E%3Cpath d='M9 27h25' stroke='%23fff' stroke-width='3'/%3E%3Cg fill='%23ffd23f'%3E%3Ccircle cx='13' cy='33' r='4'/%3E%3Ccircle cx='22' cy='33' r='4'/%3E%3Ccircle cx='31' cy='33' r='4'/%3E%3C/g%3E%3C/svg%3E"); }
-.lancepierre { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 38V24M20 25 10 8M20 25 30 8' stroke='%23c98f4e' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M10 9q10 9 20 0' fill='none' stroke='%23e58ac0' stroke-width='2.5'/%3E%3C/svg%3E"); }
+/* fin de partie : l'illustration occupe tout l'écran, le texte se pose dans ses parties sombres */
+.fin { position: absolute; inset: 0; z-index: 5; overflow-y: auto; background: #050607; text-align: center; }
+.tableau { position: fixed; inset: -10% 0 auto; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.texte { position: relative; min-height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 17vh; max-width: 560px; margin: 0 auto; }
+.fin .plaque { font-size: 44px; margin: calc(20px + env(safe-area-inset-top)) 16px 0; }
+.bilan { display: grid; gap: 8px; padding: 70px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(#05060700, #050607d9 70px, #050607f2); }
+.raison { font-size: 19px; text-wrap: balance; }
+.fin ul { display: flex; justify-content: center; gap: 8px; } .fin li { display: grid; justify-items: center; line-height: 1.15; flex: 1; min-width: 0; } .fin li img { width: 56px; height: 56px; border-radius: 4px; } .fin li b { font: 600 19px var(--plaque); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fin li span { font-size: 14px; }
+
+.vue { position: relative; flex: none; width: 44px; height: 44px; margin-left: -12px; } .vue img { width: 100%; height: 100%; border-radius: 3px 0 0 3px; display: block; }
+.pouvoirs .vue i { position: absolute; right: 2px; bottom: 2px; padding: 2px 5px; font-size: 15px; }
 
 @media (min-width: 900px) {
-  .accueil { background: linear-gradient(90deg, #0b0d0ff5 0 36%, #0b0d0f00 62%); } .colonne { margin: 0 0 0 4vw; max-width: 460px; } .colonne .plaque { margin-top: 56px; }
+  .fond { left: 24%; } .fond img { object-position: 38% 50%; } .fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #07090b, #07090b00 34%); }
+  .colonne { margin: 0 0 0 4vw; max-width: 460px; } .suite { margin-top: 0; padding-top: 18px; background: none; }
+}
+@media (min-width: 900px), (max-height: 480px) and (orientation: landscape) { /* la fin en deux colonnes : texte, image */
+  .tableau { inset: 0 auto auto 50%; width: auto; aspect-ratio: 9 / 16; -webkit-mask: linear-gradient(90deg, #0000, #000 14% 86%, #0000); mask: linear-gradient(90deg, #0000, #000 14% 86%, #0000); }
+  .texte { margin: 0 0 0 max(4vw, calc(50vw - 540px)); width: min(420px, 42vw); justify-content: center; gap: 18px; } .bilan { background: none; padding-top: 0; }
 }
 @media (max-height: 480px) and (orientation: landscape) { /* téléphone couché : tiroir sur le côté */
   .bas { inset: auto 0 0 auto; width: 300px; margin: 0; } .onglets img { width: 34px; height: 34px; } .tiroir { gap: 6px; padding: 7px; } .de { flex-basis: 42px; } .des { min-height: 42px; } .gros { min-height: 42px; }
+  .message, .annonce { left: calc(50% - 150px); } .message { max-width: calc(100vw - 340px); top: 66px; } .vague { inset: auto auto 10px 10px; } .annonce { top: 60px; } .annonce:not(.pouvoir) { width: calc(100vw - 310px); aspect-ratio: auto; height: 300px; }
+  .carte > .grande { width: 130px; height: 130px; } .butin .portrait { height: 120px; object-position: 50% 21%; } .fiche > img { width: 90px; height: 90px; } .carte { max-width: 480px; }
+  .fin .plaque { font-size: 32px; margin-top: 10px; padding: 6px 12px 8px; } .texte { gap: 8px; } .bilan { gap: 5px; } .fin li img { width: 40px; height: 40px; }
 }
 </style>
