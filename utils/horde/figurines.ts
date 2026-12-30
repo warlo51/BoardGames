@@ -10,6 +10,7 @@ const c = new THREE.Color();
 // Assemble des morceaux colorés en une seule géométrie : une figurine = un seul appel de dessin.
 export class Moule {
   morceaux: THREE.BufferGeometry[] = [];
+  sorte = 0; // matière des prochains morceaux : 0 lisse, 1 brique, 2 enduit, 3 bois, 4 zinc, 5 bitume, 6 dalle
   base = new THREE.Matrix4();
   ajoute(geo: THREE.BufferGeometry, couleur: string, p: V = [0, 0, 0], r: V = [0, 0, 0], s: V = [1, 1, 1]) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -31,6 +32,7 @@ export class Moule {
     g.setAttribute('bord', new THREE.BufferAttribute(bord, 3));
     g.setAttribute('color', new THREE.BufferAttribute(teinte, 3));
     g.setAttribute('lueur', new THREE.BufferAttribute(new Float32Array(pos.count).fill(vif ? 1 : 0), 1));
+    g.setAttribute('sorte', new THREE.BufferAttribute(new Float32Array(pos.count).fill(this.sorte), 1));
     const m = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...s)).premultiply(this.base);
     g.applyMatrix4(m);
     g.attributes.bord.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(m));
