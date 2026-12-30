@@ -5,6 +5,7 @@ import { ARRET, H, L, LAMPES, MEUBLES, PORTES, interieur, mur, zone } from './re
 
 export const wx = (x: number) => x - (L - 1) / 2;
 export const wz = (y: number) => y - (H - 1) / 2;
+export const HAUT = 0.82; // hauteur des murs
 const TEINTES: Record<string, { mur: string; haut: string; sol: [string, string]; motif: 'damier' | 'planches' | 'dalle' }> = {
   a: { mur: '#5a3a30', haut: '#8a7a66', sol: ['#7d7263', '#5d5347'], motif: 'damier' },
   b: { mur: '#2f4238', haut: '#6f7566', sol: ['#4e3627', '#40291d'], motif: 'planches' },
@@ -88,7 +89,7 @@ export function ville() {
     } else { b(1.08, haut, 0.12, t.mur, haut / 2); b(1.09, 0.12, 0.135, NOIRCI, 0.06); }
     b(1.1, 0.06, 0.18, t.haut, haut + 0.03);
   };
-  const NOIRCI = '#15171a', HAUT = 0.82;
+  const NOIRCI = '#15171a';
   for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
     const k = zone(x, y), ici = interieur(x, y);
     if (ici && y === 0) pan(wx(x), wz(y) - 0.5, true, k, false, 1.35);

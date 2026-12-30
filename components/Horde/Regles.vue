@@ -34,6 +34,9 @@
     <p>La magie et les coups d’éclat ne ratent jamais. Chaque héros a un <b>coup d’éclat</b> qui coûte 2 actions. Soline et Anselme lancent aussi des <b>sorts</b> : une action, plus des braises ou des ombres.</p>
     <ul class="sorts"><li v-for="id in ORDRE" :key="id"><img :src="imgPouvoir(id, true)" alt="" loading="lazy"><p><b>{{ HEROS[id].eclat.nom }}</b> ({{ HEROS[id].nom }}). {{ HEROS[id].eclat.texte }}</p></li><li v-for="(s, k) in SORTS" :key="k"><img :src="imgPouvoir(k, true)" alt="" loading="lazy"><p><b>{{ s.nom }}</b> ({{ HEROS[s.qui].nom }}, {{ s.cout }}). {{ s.texte }}</p></li></ul>
 
+    <h3>Les maisons</h3>
+    <p>L’intérieur d’une maison est dans le noir : caisses et zombies y sont invisibles. Dès qu’un héros passe la porte, il s’arrête sur le seuil et l’intérieur est révélé à toute l’équipe, pour le reste de la partie.</p>
+
     <h3>Les entrées</h3>
     <p>Les zombies n’arrivent que par les quatre entrées hachurées en rouge : {{ BOUCHES.map((b) => b.nom).join(', ') }}. Un panneau rouge indique combien arrivent à la fin du tour. Si l’entrée est pleine, les autres attendent le tour suivant.</p>
 

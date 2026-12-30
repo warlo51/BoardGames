@@ -230,7 +230,7 @@ function cible(b: Zombie) { const e = etat.value!, h = heros.value!, a = R.attaq
 
 async function executer(avant: string, faits: Fait[] | null, refus: string, irreversible = false, image = '') {
   if (!faits) { dire(refus, 3200, image); return; }
-  passe.value = irreversible ? [] : [...passe.value, avant];
+  passe.value = irreversible || faits.some((f) => f.t === 'revele') ? [] : [...passe.value, avant];
   visee.value = null; proie.value = null; occupe.value = true;
   await scene!.jouer(faits, toRaw(etat.value!));
   clearTimeout(finJet); finJet = setTimeout(() => { jet.value = null; }, 900);
@@ -276,12 +276,14 @@ async function taper(t: Tape) {
     message.value = ''; proie.value = b.id; return;
   }
   if (proie.value !== null) { proie.value = null; if (!R.portee(e, h).has(t.ou.y * R.L + t.ou.x)) return; }
+  // toucher une maison noire, c'est y entrer par la porte à portée
+  if (R.cache(e, t.ou)) { const seuil = [...R.portee(e, h).keys()].map((k) => ({ x: k % R.L, y: Math.floor(k / R.L) })).find((c) => R.zone(c.x, c.y) === R.zone(t.ou.x, t.ou.y)); if (seuil) t = { quoi: 'case', ou: seuil }; }
   if (t.ou.x === h.x && t.ou.y === h.y) return;
   if (!h.actions) return dire(h.monte || h.sol ? 'Choisis un autre héros.' : 'Plus d’action pour ce héros.');
   const cout = R.coutMarche(e, h);
   if (h.actions < cout) return dire(`Au contact d’un zombie, partir coûte ${cout} actions.`);
   const f = photo();
-  await executer(f, R.marcher(e, h, t.ou), R.solide(t.ou.x, t.ou.y) ? 'Avance juste à côté pour t’en servir.' : 'Trop loin pour une action.');
+  await executer(f, R.marcher(e, h, t.ou), R.solide(t.ou.x, t.ou.y) ? 'Avance juste à côté pour t’en servir.' : R.cache(e, t.ou) ? 'Il fait noir là-dedans : entre par la porte pour voir.' : 'Trop loin pour une action.');
 }
 async function attaquer() {
   const p = prevision.value; if (!p || occupe.value) return;
@@ -332,7 +334,7 @@ function voirBut() {
   const e = etat.value!; if (occupe.value) return;
   if (e.courant) { scene!.viser(R.ARRET[0]); return dire('Rejoins l’arrêt de bus, une des deux cases jaunes.'); }
   if (e.heros.some((h) => h.sac.includes('fusible'))) { scene!.viser(R.TRANSFO); return dire('Le transformateur est ici, devant la pharmacie.'); }
-  scene!.viser({ x: 7, y: 5 }, 25); dire('Les fusibles sont cachés dans les caisses vertes.');
+  scene!.viser({ x: 7, y: 5 }, 25); dire('Les fusibles sont dans les caisses vertes. Entre dans les maisons pour les trouver.');
 }
 
 function basculer(id: HerosId) { const n = ORDRE.filter((x) => choix[x].pris).length; if (choix[id].pris ? n <= 2 : n >= 4) return; choix[id].pris = !choix[id].pris; }
