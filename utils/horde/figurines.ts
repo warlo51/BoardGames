@@ -146,7 +146,7 @@ export function heros(id: HerosId, couleur: string) {
   return m.fini();
 }
 
-export function bleme(sorte: Sorte, variante = 0) {
+export function zombie(sorte: Sorte, variante = 0) {
   const m = new Moule(), CHAIR = ['#8d9184', '#7f857d', '#98917f'][variante % 3];
   if (sorte === 'souffleur') {
     const g = '#837f77';

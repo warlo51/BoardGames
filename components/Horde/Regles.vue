@@ -1,19 +1,19 @@
 <template>
   <div class="regles">
     <h2>Comment jouer</h2>
-    <p class="but">La ville est dans le noir et les Blêmes arrivent. Trouvez <b>3 fusibles</b>, posez-les dans le <b>transformateur</b>, puis montez tous dans le <b>dernier bus</b>.</p>
+    <p class="but">La ville est dans le noir et les zombies arrivent. Trouvez <b>3 fusibles</b>, posez-les dans le <b>transformateur</b>, puis montez tous dans le <b>dernier bus</b>.</p>
 
     <h3>Un tour</h3>
     <ol>
       <li>Lancez les dés : chaque héros a les siens.</li>
       <li>Jouez les héros dans l’ordre que vous voulez, en alternant si besoin. Chaque action dépense un dé.</li>
-      <li>Finissez le tour : les Blêmes avancent et mordent, puis d’autres arrivent.</li>
+      <li>Finissez le tour : les zombies avancent et mordent, puis d’autres arrivent.</li>
     </ol>
 
     <h3>À quoi sert un dé</h3>
     <dl>
       <dt><i>1+</i>Avancer</dt><dd>N’importe quel dé, 3 cases. Garde tes petits dés pour ça.</dd>
-      <dt><i class="rouge">4</i>Frapper</dt><dd>Atteins le nombre affiché sur le Blême. Tu peux additionner plusieurs dés, et ton arme s’ajoute.</dd>
+      <dt><i class="rouge">4</i>Frapper</dt><dd>Atteins le nombre affiché sur le zombie. Tu peux additionner plusieurs dés, et ton arme s’ajoute.</dd>
       <dt><i>3+</i>Fouiller</dt><dd>À côté d’une caisse : un fusible, du matériel ou une arme au hasard.</dd>
       <dt><i>4+</i>Rallumer</dt><dd>À côté d’un lampadaire éteint. Il tient 3 tours.</dd>
       <dt><i>4+</i>Relever</dt><dd>À côté d’un ami à terre. Au bout de 3 tours sans aide, la partie est perdue.</dd>
@@ -32,23 +32,23 @@
     <p>Une arme de contact et une de tir par héros. Leur état et leur particularité sont tirés au hasard. Une arme laissée au sol peut être ramassée par un ami.</p>
 
     <h3>La lumière</h3>
-    <p>Sous un lampadaire, un Blême perd <b>2 de résistance</b> et une case de déplacement. Une rue éclairée retient la moitié des arrivants. Les sorciers éclairés perdent leur magie.</p>
+    <p>Sous un lampadaire, un zombie perd <b>2 de résistance</b> et une case de déplacement. Une rue éclairée retient la moitié des arrivants. Les sorciers éclairés perdent leur magie.</p>
 
-    <h3>Les Blêmes</h3>
+    <h3>Les zombies</h3>
     <ul class="bestiaire">
-      <li v-for="(b, k) in BLEMES" :key="k"><img :src="portraits[k]" alt=""><div><b>{{ b.nom }}</b><span>Résistance {{ b.dur }}, {{ b.pas }} cases, {{ b.mal }} cœur{{ b.mal > 1 ? 's' : '' }}</span><span>{{ b.texte }}</span></div></li>
+      <li v-for="(b, k) in ZOMBIES" :key="k"><img :src="portraits[k]" alt=""><div><b>{{ b.nom }}</b><span>Résistance {{ b.dur }}, {{ b.pas }} cases, {{ b.mal }} cœur{{ b.mal > 1 ? 's' : '' }}</span><span>{{ b.texte }}</span></div></li>
     </ul>
-    <p>Un Blême qui te rejoint ne mord qu’au tour suivant, sauf le Cavaleur, qui mord tout de suite.</p>
+    <p>Un zombie qui te rejoint ne mord qu’au tour suivant, sauf le Cavaleur, qui mord tout de suite.</p>
 
     <h3>Le cran</h3>
-    <p>Chaque Blême éliminé, fusible trouvé ou lampadaire rallumé donne du cran. À 5, tu choisis un talent. À 12, tu lances un dé de plus.</p>
+    <p>Chaque zombie éliminé, fusible trouvé ou lampadaire rallumé donne du cran. À 5, tu choisis un talent. À 12, tu lances un dé de plus.</p>
 
     <h3>Se déplacer sur le plateau</h3>
     <p>Un doigt pour glisser, deux doigts pour tourner et zoomer. À la souris : clic gauche, clic droit et molette.</p>
   </div>
 </template>
 <script setup lang="ts">
-import { BLEMES, HEROS, SORTS, VAGUES } from '@/utils/blemes/regles';
+import { ZOMBIES, HEROS, SORTS, VAGUES } from '@/utils/horde/regles';
 defineProps<{ portraits: Record<string, string> }>();
 </script>
 <style scoped>

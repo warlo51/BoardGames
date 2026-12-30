@@ -9,7 +9,7 @@
         <li><a href="/duel/index.html"><span class="cover duel" aria-hidden="true">Duel pour la Terre du Milieu</span><b>Duel pour la Terre du Milieu</b><span>Carnet et assistant de partie</span></a></li>
         <li><NuxtLink to="/rails"><span class="cover rails" aria-hidden="true">Les Aventuriers du Rail</span><b>Les Aventuriers du Rail</b><span>Scores, podium et carnet</span></NuxtLink></li>
         <li><NuxtLink to="/maki"><span class="cover maki-cover" aria-hidden="true"><Rouleau lettre="M" /><Rouleau lettre="M" /><Rouleau lettre="M" /></span><b>Mamie Moule Maki</b><span>Le petit bac farfelu, chacun son téléphone</span></NuxtLink></li>
-        <li><NuxtLink to="/blemes"><img class="cover" src="/covers/blemes.jpg" alt=""><b>Rue des Blêmes</b><span>Zombies en 3D, tous dans la même équipe</span></NuxtLink></li>
+        <li><NuxtLink to="/horde"><img class="cover" src="/covers/horde.jpg" alt=""><b>Horde</b><span>Zombies en 3D, tous dans la même équipe</span></NuxtLink></li>
       </ul>
     </div>
   </main>

@@ -1,5 +1,5 @@
 <template>
-  <main class="blemes">
+  <main class="horde">
     <canvas ref="toile" class="plateau" aria-label="Plateau de jeu en 3D" />
     <p v-if="panne" class="panne">{{ panne }} <NuxtLink to="/">Retour aux jeux</NuxtLink></p>
 
@@ -7,7 +7,7 @@
     <section v-if="ecran === 'accueil' && pret" class="accueil">
       <div class="colonne">
         <NuxtLink to="/" class="lien">Tous les jeux</NuxtLink>
-        <h1 class="plaque"><small>Quartier Saint-Loup</small>Rue des Blêmes</h1>
+        <h1 class="plaque"><small>Quartier Saint-Loup</small>Horde</h1>
         <p class="accroche">Le quartier est dans le noir et les morts marchent. Rallumez-le ensemble, ou manquez le dernier bus.</p>
         <button v-if="sauvegarde" class="gros jaune" @click="reprendre">Reprendre la partie, tour {{ sauvegarde.tour }}</button>
 
@@ -57,7 +57,7 @@
         <div v-else-if="heros" class="tiroir">
           <div class="ligne">
             <div class="des" :style="{ '--c': HEROS[heros.id].couleur }">
-              <button v-for="(d, i) in heros.des" :key="i" class="de" :class="{ garde: pris.includes(i) }" :aria-pressed="pris.includes(i)" :aria-label="`Dé de ${d}`" @click="prendre(i)"><BlemesDe :n="d" /></button>
+              <button v-for="(d, i) in heros.des" :key="i" class="de" :class="{ garde: pris.includes(i) }" :aria-pressed="pris.includes(i)" :aria-label="`Dé de ${d}`" @click="prendre(i)"><HordeDe :n="d" /></button>
               <p v-if="!heros.des.length">{{ heros.monte ? 'À l’abri dans le bus.' : heros.sol ? 'À terre : un ami doit venir le relever (dé de 4 ou plus).' : 'Plus de dés pour ce tour.' }}</p>
             </div>
             <button class="rond" aria-label="Annuler la dernière action" :disabled="!passe.length || occupe" @click="annuler"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3" /></svg></button>
@@ -72,7 +72,7 @@
             <button v-for="a in armesDe(heros)" :key="R.nomArme(a)" class="objet arme" :class="`rang${a.rang}`" @click="dire(decrire(a), 5000)"><b>+{{ R.bonusArme(a) }}</b>{{ R.ARMES[a.base].nom }}</button>
             <button v-for="(o, i) in heros.sac" :key="o + i" class="objet" :class="{ vise: visee === 'petard' && o === 'petard' }" :disabled="occupe" @click="prendreObjet(o)"><span :class="['icone', o]" />{{ OBJETS[o].nom }}</button>
           </div>
-          <button class="gros" :class="{ jaune: !desRestants }" :disabled="occupe" @click="finirTour">{{ horde ? 'Les Blêmes avancent…' : 'Finir le tour' }}<small v-if="desRestants && !occupe">{{ desRestants }} dé{{ desRestants > 1 ? 's' : '' }} non joué{{ desRestants > 1 ? 's' : '' }}</small></button>
+          <button class="gros" :class="{ jaune: !desRestants }" :disabled="occupe" @click="finirTour">{{ horde ? 'Les zombies avancent…' : 'Finir le tour' }}<small v-if="desRestants && !occupe">{{ desRestants }} dé{{ desRestants > 1 ? 's' : '' }} non joué{{ desRestants > 1 ? 's' : '' }}</small></button>
         </div>
       </footer>
 
@@ -99,7 +99,7 @@
         <div class="carte fin" role="dialog" aria-modal="true">
           <h2 class="plaque"><small>{{ NIVEAUX[etat.niveau].nom }}</small>{{ etat.gagne ? 'Sauvés !' : 'Perdu dans le noir' }}</h2>
           <p>{{ etat.raison }}</p>
-          <p>{{ etat.tour }} tour{{ etat.tour > 1 ? 's' : '' }}, {{ etat.tues }} Blême{{ etat.tues > 1 ? 's' : '' }} éliminé{{ etat.tues > 1 ? 's' : '' }}, {{ etat.fusibles }} fusible{{ etat.fusibles > 1 ? 's' : '' }} posé{{ etat.fusibles > 1 ? 's' : '' }}.</p>
+          <p>{{ etat.tour }} tour{{ etat.tour > 1 ? 's' : '' }}, {{ etat.tues }} zombie{{ etat.tues > 1 ? 's' : '' }} éliminé{{ etat.tues > 1 ? 's' : '' }}, {{ etat.fusibles }} fusible{{ etat.fusibles > 1 ? 's' : '' }} posé{{ etat.fusibles > 1 ? 's' : '' }}.</p>
           <ul><li v-for="h in etat.heros" :key="h.id"><img :src="portraits[h.id]" alt=""><b>{{ h.joueur || HEROS[h.id].nom }}</b><span>{{ h.cran }} de cran</span></li></ul>
           <button class="gros jaune" @click="commencer">Rejouer</button><button class="gros discret" @click="quitter">Changer d’équipe</button>
         </div>
@@ -111,30 +111,30 @@
         <button class="gros jaune" @click="menu = false">Continuer</button>
         <button class="gros" @click="regles = true">Comment jouer</button>
         <button class="gros" @click="couperSon">{{ muet ? 'Remettre le son' : 'Couper le son' }}</button>
-        <button class="gros" @click="vite = !vite">{{ vite ? 'Blêmes : vitesse rapide' : 'Blêmes : vitesse normale' }}</button>
+        <button class="gros" @click="vite = !vite">{{ vite ? 'Zombies : vitesse rapide' : 'Zombies : vitesse normale' }}</button>
         <button class="gros discret" @click="menu = false; quitter()">Quitter, la partie est gardée</button>
       </div>
     </div>
-    <div v-if="regles" class="voile" @click.self="regles = false"><div class="carte longue" role="dialog" aria-modal="true" aria-label="Règles"><BlemesRegles :portraits="portraits" /><button class="gros jaune colle" @click="regles = false">J’ai compris</button></div></div>
+    <div v-if="regles" class="voile" @click.self="regles = false"><div class="carte longue" role="dialog" aria-modal="true" aria-label="Règles"><HordeRegles :portraits="portraits" /><button class="gros jaune colle" @click="regles = false">J’ai compris</button></div></div>
   </main>
 </template>
 
 <script setup lang="ts">
-import * as R from '@/utils/blemes/regles';
-import type { Arme, Bleme, Case, Etat, Fait, Geste, Heros, HerosId, Niveau, Objet, SortId, Talent } from '@/utils/blemes/regles';
-import type { Scene, Tape } from '@/utils/blemes/scene';
-import { creerSons } from '@/utils/blemes/sons';
-import BlemesDe from '@/components/Blemes/De.vue';
-import BlemesRegles from '@/components/Blemes/Regles.vue';
+import * as R from '@/utils/horde/regles';
+import type { Arme, Zombie, Case, Etat, Fait, Geste, Heros, HerosId, Niveau, Objet, SortId, Talent } from '@/utils/horde/regles';
+import type { Scene, Tape } from '@/utils/horde/scene';
+import { creerSons } from '@/utils/horde/sons';
+import HordeDe from '@/components/Horde/De.vue';
+import HordeRegles from '@/components/Horde/Regles.vue';
 
 const { HEROS, NIVEAUX, OBJETS, ORDRE, pvMax } = R;
 useHead({
-  title: 'Rue des Blêmes',
+  title: 'Horde',
   meta: [{ name: 'theme-color', content: '#0b0d0f' }],
   link: [{ rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;700&family=Saira+Semi+Condensed:wght@400;600&display=swap' }],
 });
 
-const CLE = 'blemes-partie-2', CLE_EQUIPE = 'blemes-equipe-2';
+const CLE = 'horde-partie', CLE_EQUIPE = 'horde-equipe';
 const NOMS: Record<Geste['genre'], string> = { fouiller: 'Fouiller', allumer: 'Rallumer', poser: 'Poser les fusibles', relever: 'Relever' };
 const toile = ref<HTMLCanvasElement>(), bas = ref<HTMLElement>();
 const ecran = ref<'accueil' | 'jeu'>('accueil'), pret = ref(false), panne = ref('');
@@ -179,13 +179,13 @@ function reperer() {
     else if (visee.value) { for (let y = 0; y < R.H; y++) for (let x = 0; x < R.L; x++) if (Math.hypot(x - h.x, y - h.y) <= 5 && R.voit(h, { x, y })) m.cases.push(y * R.L + x); }
     else if (h.des.length) {
       if (pris.value.length < 2) m.cases = [...R.portee(e, h).keys()];
-      for (const b of e.blemes) if (cible(b)) m.cibles.set(b.id, true);
+      for (const b of e.zombies) if (cible(b)) m.cibles.set(b.id, true);
       m.gestes = actions.value.filter(peut).map((g) => g.ou);
     }
   }
   scene.marquer(m);
 }
-function cible(b: Bleme) { const e = etat.value!, h = heros.value!, a = R.attaque(e, h, b); return !!a && !!R.choisirDes(h, Math.max(1, R.resistance(e, b) - a.bonus), pris.value); }
+function cible(b: Zombie) { const e = etat.value!, h = heros.value!, a = R.attaque(e, h, b); return !!a && !!R.choisirDes(h, Math.max(1, R.resistance(e, b) - a.bonus), pris.value); }
 
 async function executer(avant: string, faits: Fait[] | null, refus: string, irreversible = false) {
   if (!faits) { dire(refus); return; }
@@ -218,15 +218,15 @@ async function taper(t: Tape) {
   if (e.phase !== 'jouer') { if (t.quoi === 'heros') choisir(t.id); return; }
   if (visee.value) {
     if (t.quoi !== 'case') return;
-    const a = photo(), v = visee.value, b = e.blemes.find((x) => x.x === t.ou.x && x.y === t.ou.y);
+    const a = photo(), v = visee.value, b = e.zombies.find((x) => x.x === t.ou.x && x.y === t.ou.y);
     if (v === 'petard') return executer(a, R.utiliser(e, h, 'petard', t.ou), 'Trop loin, ou caché derrière un mur.', true);
-    if (v === 'eclat') return executer(a, R.eclat(e, h, pris.value, b), 'Touche un Blême en vue.', true);
-    return executer(a, R.lancerSort(e, h, v, pris.value, t.ou), v === 'trait' && b ? `${R.BLEMES[b.sorte].nom} : aucun dé assez fort.` : 'Touche une case orange.', true);
+    if (v === 'eclat') return executer(a, R.eclat(e, h, pris.value, b), 'Touche un zombie en vue.', true);
+    return executer(a, R.lancerSort(e, h, v, pris.value, t.ou), v === 'trait' && b ? `${R.ZOMBIES[b.sorte].nom} : aucun dé assez fort.` : 'Touche une case orange.', true);
   }
   if (t.quoi === 'heros') { const g = actions.value.find((x) => x.genre === 'relever' && e.heros[x.index].id === t.id); return g ? faire(g) : choisir(t.id); }
   if (t.quoi === 'geste') { const g = actions.value.find((x) => x.ou.x === t.ou.x && x.ou.y === t.ou.y); return g && faire(g); }
-  if (t.quoi === 'bleme') {
-    const b = e.blemes.find((x) => x.id === t.id)!, a = R.attaque(e, h, b), n = R.BLEMES[b.sorte];
+  if (t.quoi === 'zombie') {
+    const b = e.zombies.find((x) => x.id === t.id)!, a = R.attaque(e, h, b), n = R.ZOMBIES[b.sorte];
     if (!a) return dire(`${n.nom} : résistance ${R.resistance(e, b)}. Trop loin pour ${HEROS[h.id].nom}.`);
     const f = photo();
     return executer(f, R.frapper(e, h, b, pris.value), `${n.nom} : il faut ${Math.max(1, R.resistance(e, b) - a.bonus)} au total.`, true);
@@ -277,14 +277,14 @@ async function lancerLesDes() {
 }
 async function finirTour() {
   const e = etat.value!; occupe.value = horde.value = true; passe.value = []; pris.value = []; visee.value = null;
-  const avant = e.tour, faits = R.tourDesBlemes(e);
+  const avant = e.tour, faits = R.tourDesZombies(e);
   const { reglage } = scene!, v = reglage.vitesse;
   reglage.vitesse = v * (vite.value ? 2.2 : 1);
   await scene!.jouer(faits, toRaw(e));
   reglage.vitesse = v;
-  occupe.value = horde.value = false; sons.tension = Math.min(1, e.blemes.length / 16 + (e.courant ? 0.3 : 0)); garder(); reperer();
+  occupe.value = horde.value = false; sons.tension = Math.min(1, e.zombies.length / 16 + (e.courant ? 0.3 : 0)); garder(); reperer();
   if (e.phase === 'fin') sauvegarde.value = null;
-  else if (avant === 1) dire('Les plaques grises annoncent les prochains Blêmes.', 6000);
+  else if (avant === 1) dire('Les plaques grises annoncent les prochains zombies.', 6000);
 }
 function voirBut() {
   const e = etat.value!; if (occupe.value) return;
@@ -318,12 +318,15 @@ let veilleur: ResizeObserver | undefined;
 watch(bas, (b) => { veilleur?.disconnect(); if (b) veilleur?.observe(b); });
 onMounted(async () => {
   try {
-    const s = JSON.parse(localStorage.getItem(CLE_EQUIPE) ?? 'null'); if (s) { for (const id of ORDRE) Object.assign(choix[id], s.choix[id]); if (s.niveau in NIVEAUX) niveau.value = s.niveau; }
+    const s = JSON.parse(localStorage.getItem(CLE_EQUIPE) ?? localStorage.getItem('blemes-equipe-2') ?? 'null'); if (s) { for (const id of ORDRE) Object.assign(choix[id], s.choix[id]); if (s.niveau in NIVEAUX) niveau.value = s.niveau; }
+    // Le jeu s'est d'abord appelé « Rue des Blêmes » : une partie commencée sous ce nom est reprise telle quelle.
+    const vieille = JSON.parse(localStorage.getItem('blemes-partie-2') ?? 'null');
+    if (vieille) { const { blemes, ...reste } = vieille; if (!localStorage.getItem(CLE)) localStorage.setItem(CLE, JSON.stringify({ ...reste, zombies: blemes })); localStorage.removeItem('blemes-partie-2'); }
     sauvegarde.value = JSON.parse(localStorage.getItem(CLE) ?? 'null');
   } catch { /* sauvegarde illisible : on repart de zéro */ }
   await Promise.race([Promise.all([document.fonts.load('600 40px "Saira Extra Condensed"')]), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {});
   try {
-    const { creerScene } = await import('@/utils/blemes/scene');
+    const { creerScene } = await import('@/utils/horde/scene');
     if (!toile.value) return;
     scene = creerScene(toile.value, { tape: taper, son: sons.jouer, annonce: (a) => { annonce.value = a; } });
   } catch (e) { console.error(e); panne.value = 'Ce navigateur n’arrive pas à afficher la 3D. Essaie avec Chrome ou Safari à jour.'; return; }
@@ -331,14 +334,14 @@ onMounted(async () => {
   scene.accorder(R.nouvellePartie((['nadia', 'marcel', 'soline', 'anselme'] as HerosId[]).map((id) => ({ id, joueur: '' })), 'nuit', 4));
   veilleur = new ResizeObserver(mesurer);
   pret.value = true;
-  if (import.meta.dev) Object.assign(window, { blemes: { scene, etat, choisi, occupe, trouvaille, R } });
+  if (import.meta.dev) Object.assign(window, { horde: { scene, etat, choisi, occupe, trouvaille, R } });
 });
 onBeforeUnmount(() => { veilleur?.disconnect(); clearTimeout(minuterie); sons.arreter(); scene?.detruire(); });
 </script>
 
 <style scoped>
-.blemes { --plaque: "Saira Extra Condensed", "Arial Narrow", sans-serif; --jaune: #d98a34; --rouge: #a3261c; --bleu: #15273a; --nuit: #0b0d0f; --os: #ddd6c6; position: fixed; inset: 0; overflow: hidden; color: var(--os); background: radial-gradient(80% 55% at 50% 42%, #1d252c, #11161a 60%, var(--nuit)); font: 400 17px/1.4 "Saira Semi Condensed", system-ui, sans-serif; color-scheme: dark; user-select: none; -webkit-user-select: none; }
-.blemes::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(75% 60% at 50% 45%, #0000 55%, #000b); }
+.horde { --plaque: "Saira Extra Condensed", "Arial Narrow", sans-serif; --jaune: #d98a34; --rouge: #a3261c; --bleu: #15273a; --nuit: #0b0d0f; --os: #ddd6c6; position: fixed; inset: 0; overflow: hidden; color: var(--os); background: radial-gradient(80% 55% at 50% 42%, #1d252c, #11161a 60%, var(--nuit)); font: 400 17px/1.4 "Saira Semi Condensed", system-ui, sans-serif; color-scheme: dark; user-select: none; -webkit-user-select: none; }
+.horde::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(75% 60% at 50% 45%, #0000 55%, #000b); }
 .accueil, .haut, .bas, .message, .vague, .annonce, .panne { z-index: 1; }
 .plateau { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
 .panne { position: absolute; inset: auto 16px 40%; text-align: center; }

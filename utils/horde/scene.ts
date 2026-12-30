@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { bleme, coffre, coffreOuvert, heros, paquet } from './figurines';
+import { zombie, coffre, coffreOuvert, heros, paquet } from './figurines';
 import { bus, enseignes, sol, texture, ville, wx, wz } from './decor';
-import { BLEMES, BOUCHES, CAISSES, H, HEROS, L, LAMPES, TRANSFO, allumee, resistance, voit } from './regles';
+import { ZOMBIES, BOUCHES, CAISSES, H, HEROS, L, LAMPES, TRANSFO, allumee, resistance, voit } from './regles';
 import type { Case, Etat, Fait, HerosId, Sorte } from './regles';
 
 export interface Marques { cases: number[]; cibles: Map<number, boolean>; gestes: Case[]; heros: HerosId | null; visee: boolean }
-export type Tape = { quoi: 'bleme'; id: number } | { quoi: 'heros'; id: HerosId } | { quoi: 'geste'; ou: Case } | { quoi: 'case'; ou: Case };
+export type Tape = { quoi: 'zombie'; id: number } | { quoi: 'heros'; id: HerosId } | { quoi: 'geste'; ou: Case } | { quoi: 'case'; ou: Case };
 type Pion = { g: THREE.Group; corps: THREE.Mesh; badge?: THREE.Sprite; phase: number; sorte?: Sorte };
 
 export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) => void; son: (s: any) => void; annonce: (a: { des: [number, number]; nom: string; texte: string } | null) => void }) {
@@ -208,13 +208,13 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     const dansPlan = c && c.x >= 0 && c.y >= 0 && c.x < L && c.y < H;
     if (marques.visee) { // une figurine visée compte pour sa case
       let ou = dansPlan ? c : null, mieux = 34;
-      for (const k of marques.cases) { const x = k % L, y = Math.floor(k / L); if (!etat.blemes.some((b) => b.x === x && b.y === y)) continue; const q = projette(wx(x), 0.6, wz(y)), d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < mieux) { mieux = d; ou = { x, y }; } }
+      for (const k of marques.cases) { const x = k % L, y = Math.floor(k / L); if (!etat.zombies.some((b) => b.x === x && b.y === y)) continue; const q = projette(wx(x), 0.6, wz(y)), d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < mieux) { mieux = d; ou = { x, y }; } }
       if (ou) options.tape({ quoi: 'case', ou }); return;
     }
     const libre = !!dansPlan && marques.cases.includes(c!.y * L + c!.x); // case bleue touchée : les figurines voisines ne doivent pas voler l'appui
     const choix: { t: Tape; d: number }[] = [];
     const pres = (t: Tape, x: number, y: number, z: number, max: number) => { const q = projette(x, y, z), d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < max) choix.push({ t, d }); };
-    for (const [id, q] of pionsB) pres({ quoi: 'bleme', id }, q.g.position.x, 0.6, q.g.position.z, marques.cibles.has(id) ? (libre ? 22 : 34) : libre ? 9 : 22);
+    for (const [id, q] of pionsB) pres({ quoi: 'zombie', id }, q.g.position.x, 0.6, q.g.position.z, marques.cibles.has(id) ? (libre ? 22 : 34) : libre ? 9 : 22);
     for (const [id, q] of pionsH) if (q.g.visible && id !== marques.heros) pres({ quoi: 'heros', id }, q.g.position.x, 0.6, q.g.position.z, libre ? 11 : 26);
     for (const g of marques.gestes) { pres({ quoi: 'geste', ou: g }, wx(g.x), 1.4, wz(g.y), libre ? 22 : 30); if (!libre) pres({ quoi: 'geste', ou: g }, wx(g.x), 0.3, wz(g.y), 24); }
     choix.sort((x, y) => x.d - y.d);
@@ -224,8 +224,8 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   toile.addEventListener('pointerdown', bas); toile.addEventListener('pointerup', haut); toile.addEventListener('pointercancel', annule);
 
   // --- mise en accord avec l'état ---
-  function pionBleme(id: number, sorte: Sorte, x: number, y: number) {
-    const k = id % (sorte === 'trainard' ? 3 : sorte === 'cavaleur' ? 2 : 1), p = piece(geo(sorte + k, () => bleme(sorte, k)));
+  function pionZombie(id: number, sorte: Sorte, x: number, y: number) {
+    const k = id % (sorte === 'trainard' ? 3 : sorte === 'cavaleur' ? 2 : 1), p = piece(geo(sorte + k, () => zombie(sorte, k)));
     p.g.position.set(wx(x), 0, wz(y)); p.g.rotation.y = Math.random() * 6; scene.add(p.g);
     const badge = affiche(pastille(4, '#23282c', '#cfc9bb')); scene.add(badge);
     const pion: Pion = { g: p.g, corps: p.corps, badge, phase: id * 1.7, sorte }; pionsB.set(id, pion); return pion;
@@ -264,8 +264,8 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       if (!p) { const q = piece(geo(h.id, () => heros(h.id, HEROS[h.id].couleur))); scene.add(q.g); p = { ...q, phase: pionsH.size * 2 }; pionsH.set(h.id, p); }
       p.g.visible = !h.monte; p.g.position.set(wx(h.x), h.sol ? 0.12 : 0, wz(h.y)); p.g.rotation.z = h.sol ? Math.PI / 2 : 0; p.g.rotation.x = 0;
     }
-    for (const id of [...pionsB.keys()]) if (!e.blemes.some((b) => b.id === id)) retirer(id);
-    for (const b of e.blemes) { const p = pionsB.get(b.id) ?? pionBleme(b.id, b.sorte, b.x, b.y); p.g.position.set(wx(b.x), 0, wz(b.y)); p.g.rotation.x = 0; p.g.scale.setScalar(1); }
+    for (const id of [...pionsB.keys()]) if (!e.zombies.some((b) => b.id === id)) retirer(id);
+    for (const b of e.zombies) { const p = pionsB.get(b.id) ?? pionZombie(b.id, b.sorte, b.x, b.y); p.g.position.set(wx(b.x), 0, wz(b.y)); p.g.rotation.x = 0; p.g.scale.setScalar(1); }
     e.caisses.forEach((q, i) => { const o = q.ouverte ? geoOuvert : geoCoffre; coffres[i].corps.geometry = o; coffres[i].bord.geometry = o; });
     voyants.forEach((m, i) => (m.material as THREE.MeshBasicMaterial).color.set(i < e.fusibles ? '#f0a03c' : '#1d2622'));
     e.annonce.forEach((l, i) => { const b = bouches[i]; b.n.visible = l.length > 0; b.s.visible = l.length > 0; if (l.length) b.n.material.map = pastille(l.length, '#3b434a', '#d8d2c4'); });
@@ -275,10 +275,10 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   }
   function badges() {
     if (!etat) return;
-    for (const b of etat.blemes) {
+    for (const b of etat.zombies) {
       const p = pionsB.get(b.id); if (!p) continue;
       const n = resistance(etat, b), vise = marques.cibles.get(b.id);
-      p.badge!.material.map = vise ? pastille(n, '#a3261c', '#fff4e6') : b.sonne ? pastille(n, '#4f7488', '#e8f2f5') : n < BLEMES[b.sorte].dur ? pastille(n, '#c97a2b', '#14100a') : pastille(n, '#23282c', '#cfc9bb');
+      p.badge!.material.map = vise ? pastille(n, '#a3261c', '#fff4e6') : b.sonne ? pastille(n, '#4f7488', '#e8f2f5') : n < ZOMBIES[b.sorte].dur ? pastille(n, '#c97a2b', '#14100a') : pastille(n, '#23282c', '#cfc9bb');
       p.badge!.scale.setScalar(vise ? 0.5 : 0.34); p.badge!.renderOrder = vise ? 12 : 10;
     }
   }
@@ -299,7 +299,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     let sorties = false;
     for (const f of faits) {
       if (f.t === 'marche') await saute(pionsH.get(f.qui)!, f.chemin, 0.2);
-      else if (f.t === 'avance') { // les Blêmes partent presque ensemble
+      else if (f.t === 'avance') { // les zombies partent presque ensemble
         attentes.push(saute(pionsB.get(f.id)!, f.chemin, 0.21, false)); options.son('pas'); await attendre(0.07);
       } else if (f.t === 'coup') {
         const p = pionsH.get(f.qui)!; await fente(p.g, f.vers); options.son('coup');
@@ -343,8 +343,8 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       else if (f.t === 'souffle') { await Promise.all(attentes.splice(0)); const p = pionsB.get(f.id)!; tourner(p.g, LAMPES[f.lampe]); options.son('souffle'); rune(wx(LAMPES[f.lampe].x), wz(LAMPES[f.lampe].y), '#5f86a8', 1.8); await anime(0.5, (t) => { p.g.scale.set(1 + Math.sin(t * Math.PI) * 0.18, 1, 1 + Math.sin(t * Math.PI) * 0.18); }); lampes[f.lampe].but = 0; peindre = true; }
       else if (f.t === 'sort') {
         await Promise.all(attentes.splice(0)); if (!sorties) { sorties = true; options.son('horde'); }
-        const b = apres.blemes.find((q) => q.id === f.id); if (!b) continue;
-        const p = pionBleme(b.id, b.sorte, b.x, b.y); p.badge!.visible = false; void anime(0.45, (t) => { p.g.position.y = -0.9 * (1 - doux(t)); }).then(() => { p.badge!.visible = true; }); await attendre(0.1);
+        const b = apres.zombies.find((q) => q.id === f.id); if (!b) continue;
+        const p = pionZombie(b.id, b.sorte, b.x, b.y); p.badge!.visible = false; void anime(0.45, (t) => { p.g.position.y = -0.9 * (1 - doux(t)); }).then(() => { p.badge!.visible = true; }); await attendre(0.1);
       } else if (f.t === 'fin' && apres.gagne) { options.son('gagne'); await viser({ x: 12, y: 9 }, 15); const x = leBus.position.x; await anime(1.7, (t) => { leBus.position.x = x + t * t * 9; leBus.rotation.z = Math.sin(t * 40) * 0.01; if (t > 0.6) leBus.position.y = -(t - 0.6) * 0.4; }); leBus.visible = false; leBus.position.y = 0; }
       else if (f.t === 'fin') { options.son('perdu'); await attendre(0.8); }
     }
@@ -392,7 +392,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     rendu.setPixelRatio(1); rendu.setSize(220, 220, false); rendu.setClearColor(0, 0);
     const photo = (g: THREE.BufferGeometry, y: number, dist: number) => { const m = new THREE.Mesh(g, toon), b = new THREE.Mesh(g, trait); m.rotation.y = b.rotation.y = 0.3; s.add(m, b); k.position.set(0, y + 0.12, dist); k.lookAt(0.02, y, 0); rendu.render(s, k); s.remove(m, b); return toile.toDataURL('image/png'); };
     for (const id of Object.keys(HEROS) as HerosId[]) { const g = geo(id, () => heros(id, HEROS[id].couleur)); r[id] = photo(g, 0.95, 1.5); r[`${id}-pied`] = photo(g, 0.62, 3.6); }
-    for (const q of ['trainard', 'cavaleur', 'vigile', 'murmure', 'passeur', 'souffleur'] as Sorte[]) r[q] = photo(geo(q + '0', () => bleme(q, 0)), q === 'souffleur' ? 0.72 : 0.6, q === 'souffleur' ? 4.1 : 3.5);
+    for (const q of ['trainard', 'cavaleur', 'vigile', 'murmure', 'passeur', 'souffleur'] as Sorte[]) r[q] = photo(geo(q + '0', () => zombie(q, 0)), q === 'souffleur' ? 0.72 : 0.6, q === 'souffleur' ? 4.1 : 3.5);
     dimensionner(); return r;
   }
 
