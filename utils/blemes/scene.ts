@@ -181,11 +181,12 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     const c = p && { x: Math.round(p.x + (L - 1) / 2), y: Math.round(p.z + (H - 1) / 2) };
     const dansPlan = c && c.x >= 0 && c.y >= 0 && c.x < L && c.y < H;
     if (marques.visee) { if (dansPlan) options.tape({ quoi: 'case', ou: c }); return; }
+    const libre = !!dansPlan && marques.cases.includes(c!.y * L + c!.x); // case bleue touchée : les figurines voisines ne doivent pas voler l'appui
     const choix: { t: Tape; d: number }[] = [];
     const pres = (t: Tape, x: number, y: number, z: number, max: number) => { const q = projette(x, y, z), d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < max) choix.push({ t, d }); };
-    for (const [id, q] of pionsB) pres({ quoi: 'bleme', id }, q.g.position.x, 0.6, q.g.position.z, marques.cibles.has(id) ? 34 : 22);
-    for (const [id, q] of pionsH) if (q.g.visible && id !== marques.heros) pres({ quoi: 'heros', id }, q.g.position.x, 0.6, q.g.position.z, 26);
-    for (const g of marques.gestes) { pres({ quoi: 'geste', ou: g }, wx(g.x), 1.4, wz(g.y), 30); pres({ quoi: 'geste', ou: g }, wx(g.x), 0.3, wz(g.y), 24); }
+    for (const [id, q] of pionsB) pres({ quoi: 'bleme', id }, q.g.position.x, 0.6, q.g.position.z, marques.cibles.has(id) ? (libre ? 22 : 34) : libre ? 9 : 22);
+    for (const [id, q] of pionsH) if (q.g.visible && id !== marques.heros) pres({ quoi: 'heros', id }, q.g.position.x, 0.6, q.g.position.z, libre ? 11 : 26);
+    for (const g of marques.gestes) { pres({ quoi: 'geste', ou: g }, wx(g.x), 1.4, wz(g.y), libre ? 22 : 30); if (!libre) pres({ quoi: 'geste', ou: g }, wx(g.x), 0.3, wz(g.y), 24); }
     choix.sort((x, y) => x.d - y.d);
     if (choix[0]) options.tape(choix[0].t); else if (dansPlan) options.tape({ quoi: 'case', ou: c });
   };

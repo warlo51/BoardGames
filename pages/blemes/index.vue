@@ -76,7 +76,7 @@
         <div class="carte fin" role="dialog" aria-modal="true">
           <h2 class="plaque"><small>{{ NIVEAUX[etat.niveau].nom }}</small>{{ etat.gagne ? 'Sauvés !' : 'Perdu dans le noir' }}</h2>
           <p>{{ etat.raison }}</p>
-          <p>{{ etat.tour }} tours, {{ etat.tues }} Blêmes éliminés, {{ etat.fusibles }} fusible{{ etat.fusibles > 1 ? 's' : '' }} posé{{ etat.fusibles > 1 ? 's' : '' }}.</p>
+          <p>{{ etat.tour }} tour{{ etat.tour > 1 ? 's' : '' }}, {{ etat.tues }} Blême{{ etat.tues > 1 ? 's' : '' }} éliminé{{ etat.tues > 1 ? 's' : '' }}, {{ etat.fusibles }} fusible{{ etat.fusibles > 1 ? 's' : '' }} posé{{ etat.fusibles > 1 ? 's' : '' }}.</p>
           <ul><li v-for="h in etat.heros" :key="h.id"><img :src="portraits[h.id]" alt=""><b>{{ h.joueur || HEROS[h.id].nom }}</b><span>{{ h.cran }} de cran</span></li></ul>
           <button class="gros jaune" @click="commencer">Rejouer</button><button class="gros discret" @click="quitter">Changer d’équipe</button>
         </div>
