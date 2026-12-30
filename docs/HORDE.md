@@ -76,9 +76,9 @@ Adresses dans `utils/horde/images.ts`. Tailles : fiches 600 px de large, cartes 
 
 La fiche d'un héros (`components/Horde/Fiche.vue`) s'ouvre en touchant son onglet quand il est déjà choisi.
 
-## Nouveau rendu 3D (essai, à valider)
+## Rendu 3D
 
-Retour de l'utilisateur : « les graphismes sont atroces ». Les douze personnages et la rue sont refaits ; style retenu par l'utilisateur, mise en ligne à valider. Page de comparaison avant/après : `/horde/essai` (l'ancien rendu est copié dans `utils/horde/avant/`). **Supprimer ces deux éléments une fois le choix fait.**
+Retour de l'utilisateur : « les graphismes sont atroces ». Les douze personnages, la rue et les effets ont été refaits, validés et mis en ligne le 31/12/2026.
 
 - **Personnages** : `public/horde/3d/<nom>.glb` (300 à 650 Ko, 5 Mo en tout, 5 000 à 8 600 triangles, couleur en 1024, relief en 512). Fabriqués par `outils/horde/<nom>.py` avec Blender en module Python, gratuit et sans interface. Corps neutre de MakeHuman (domaine public, CC0) ; visages, vêtements (vraie simulation de tissu), accessoires et matières faits ici d'après les planches multi-vues de l'utilisateur, dont les visages sont projetés sur la peau. Outils communs : `personnages.py`, `vetements.py`, `base.py`. Après fabrication, lancer `allege.py` sur les `.glb`.
 - **Refaire ou ajouter un personnage** : `python3 -m venv v && v/bin/pip install bpy pillow scipy`, puis `pip download --no-deps anny`, dézipper et lancer `MPFB=<dossier>/anny/data/mpfb2 v/bin/python outils/horde/nadia.py` (`--voir` pour un rendu de contrôle dans `/tmp/w` ; dossier des planches : `PLANCHES` dans `personnages.py`). Copier `nadia.py` ou `trainard.py` comme point de départ, puis déclarer le nom, l'échelle, les teintes et les gestes dans `utils/horde/modeles.ts`.
