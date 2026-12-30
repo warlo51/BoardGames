@@ -2,15 +2,9 @@
   <article class="heros" :style="{ '--c': f.couleur }">
     <header><img :src="imgHeros(h.id)" alt=""><div><b>{{ f.nom }}</b><span>{{ f.metier }}</span></div></header>
     <p>{{ f.don }}</p>
-    <h3>Coup d’éclat</h3>
-    <div class="pouvoir"><img :src="imgPouvoir(h.id)" alt=""><div><b>{{ f.eclat.nom }}</b><i>2 actions, une fois par tour</i><p>{{ f.eclat.texte }}</p></div></div>
-    <template v-if="sorts.length">
-      <h3>Sorts</h3>
-      <div v-for="k in sorts" :key="k" class="pouvoir"><img :src="imgPouvoir(k)" alt=""><div><b>{{ SORTS[k].nom }}</b><i>1 action et {{ SORTS[k].cout }} {{ h.id === 'soline' ? 'braise' : 'ombre' }}{{ SORTS[k].cout > 1 ? 's' : '' }}</i><p>{{ SORTS[k].texte }}</p></div></div>
-    </template>
-    <h3>Talent</h3>
-    <p v-if="h.talent"><strong>{{ TALENTS[h.talent].nom }}.</strong> {{ TALENTS[h.talent].texte }}</p>
-    <p v-else>À choisir à 5 de cran. {{ f.nom }} en a {{ h.cran }}.</p>
+    <h3>Niveau {{ niveauHeros(h) }}</h3>
+    <p>{{ reste ? `Encore ${reste.manque} d’expérience pour le niveau ${reste.niveau}. Chaque zombie éliminé en donne.` : 'Niveau maximum atteint.' }}</p>
+    <div v-for="g in gains" :key="g.n" class="pouvoir" :class="{ ferme: g.n > niveauHeros(h) }"><HordePouvoir :k="g.k" :couleur="f.couleur" /><div><b>{{ g.nom }}</b><i>{{ g.n > niveauHeros(h) ? `Au niveau ${g.n}` : g.prix }}</i><p>{{ g.texte }}</p></div></div>
     <h3>Équipement</h3>
     <div v-if="!h.armes.coup" class="pouvoir sans"><div><b>{{ f.arme }}</b><HordeStats :s="MAINS[h.id]" /></div></div>
     <template v-if="armes.length || h.sac.length">
@@ -20,12 +14,18 @@
   </article>
 </template>
 <script setup lang="ts">
+import HordePouvoir from '@/components/Horde/Pouvoir.vue';
 import HordeStats from '@/components/Horde/Stats.vue';
-import { HEROS, MAINS, OBJETS, SORTS, TALENTS, TRAITS, nomArme, sortsDe, statsArme } from '@/utils/horde/regles';
-import type { Arme, Heros } from '@/utils/horde/regles';
-import { imgArme, imgHeros, imgObjet, imgPouvoir } from '@/utils/horde/images';
+import { HEROS, MAINS, OBJETS, PALIERS, SORTS, TALENTS, TRAITS, gain, niveauHeros, nomArme, prix, statsArme, suivant } from '@/utils/horde/regles';
+import type { Arme, Heros, SortId } from '@/utils/horde/regles';
+import { imgArme, imgHeros, imgObjet } from '@/utils/horde/images';
 const props = defineProps<{ h: Heros }>();
-const f = computed(() => HEROS[props.h.id]), sorts = computed(() => sortsDe(props.h.id));
+const f = computed(() => HEROS[props.h.id]), reste = computed(() => suivant(props.h));
+const gains = computed(() => PALIERS.slice(1).map((_, i) => {
+  const n = i + 2, g = gain(props.h.id, n), t = props.h.talent;
+  if (g.k === 'talent' && t) return { n, k: g.k, nom: TALENTS[t].nom, texte: TALENTS[t].texte, prix: 'Talent, toujours actif' };
+  return { n, ...g, prix: g.k in SORTS ? prix(g.k as SortId) : g.k in HEROS ? '2 actions, une fois par tour.' : '' };
+}));
 const armes = computed(() => [props.h.armes.coup, props.h.armes.tir].filter((a): a is Arme => !!a));
 </script>
 <style scoped>
@@ -39,6 +39,7 @@ strong { font-weight: 600; }
 .pouvoir { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; background: #0c0f11; border: 1px solid #2b3237; border-radius: 5px; overflow: hidden; padding-right: 10px; }
 .pouvoir.sans { grid-template-columns: 1fr; padding: 0 10px; }
 .pouvoir img { width: 104px; height: 100%; min-height: 104px; object-fit: cover; }
+.ferme { opacity: .62; } .ferme > :first-child { filter: grayscale(1); } .pouvoir > span { min-height: 104px; }
 .pouvoir > div { padding: 8px 0; } .pouvoir b { font: 600 24px/1 var(--plaque); display: block; } .pouvoir i { font-style: normal; font-size: 14px; color: var(--jaune); } .pouvoir p { font-size: 16px; line-height: 1.3; }
 @media (max-height: 480px) and (orientation: landscape) { header img { aspect-ratio: 2.2; object-position: 50% 14%; } }
 </style>

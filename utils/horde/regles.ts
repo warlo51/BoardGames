@@ -61,17 +61,47 @@ export const HEROS: Record<HerosId, Fiche> = {
   soline: { nom: 'Soline', metier: 'Dernière allumeuse de réverbères', arme: 'Canne d’allumage', don: 'Magie du feu : gagne une braise par tour, deux si elle est dans la lumière.', eclat: { nom: 'Attiser', texte: 'Remplit toutes ses braises.' }, talents: ['foyer', 'ardeur'], couleur: '#c9632a' },
   anselme: { nom: 'Anselme', metier: 'Fossoyeur de Saint-Loup', arme: 'Pelle de fosse', don: 'Magie du noir : gagne une ombre pour chaque zombie éliminé à 3 cases de lui.', eclat: { nom: 'Veillée', texte: 'Remplit toutes ses ombres.' }, talents: ['passage', 'moisson'], couleur: '#5d7f5a' },
 };
-// Les sorts : une action, plus des braises (Soline) ou des ombres (Anselme).
-export type SortId = 'trait' | 'cercle' | 'aurore' | 'pas' | 'emprise' | 'glas';
-export const SORTS: Record<SortId, { qui: HerosId; nom: string; cout: number; texte: string; cible: 'zombie' | 'case' | null }> = {
-  trait: { qui: 'soline', nom: 'Trait de braise', cout: 1, texte: 'Brûle un zombie en vue à 6 cases, sans jet : 5 dégâts.', cible: 'zombie' },
-  cercle: { qui: 'soline', nom: 'Cercle de veille', cout: 2, texte: 'Éclaire les alentours d’une case en vue à 5 cases, pendant 3 tours.', cible: 'case' },
-  aurore: { qui: 'soline', nom: 'Aurore', cout: 4, texte: 'Consume tous les zombies éclairés de résistance 4 ou moins, à 5 cases.', cible: null },
-  pas: { qui: 'anselme', nom: 'Pas d’ombre', cout: 1, texte: 'Disparaît et ressort dans le noir, à 6 cases maximum, même derrière un mur.', cible: 'case' },
-  emprise: { qui: 'anselme', nom: 'Emprise', cout: 2, texte: 'Retourne un zombie en vue à 5 cases : il élimine un voisin pas plus résistant que lui, puis reste sonné.', cible: 'zombie' },
-  glas: { qui: 'anselme', nom: 'Glas', cout: 3, texte: 'Sonne tous les zombies à 4 cases, à travers les murs.', cible: null },
+// Les compétences : trois par héros, débloquées dans cet ordre en montant de niveau. Chacune coûte une action.
+// Les mages les paient en braises (Soline) ou en ombres (Anselme) ; celles des autres se rechargent en « repos » tours.
+export type SortId = 'trait' | 'cercle' | 'aurore' | 'pas' | 'emprise' | 'glas' | 'depart' | 'portiere' | 'passage-force' | 'plombee' | 'rafle' | 'cochonnet' | 'decharge' | 'derivation' | 'arc' | 'fournee' | 'farine' | 'pain';
+export const SORTS: Record<SortId, { qui: HerosId; nom: string; cout: number; repos: number; texte: string; cible: 'zombie' | 'case' | null }> = {
+  depart: { qui: 'nadia', nom: 'Départ lancé', cout: 0, repos: 2, texte: 'Avance de 7 cases d’un coup, sans être retenue par les zombies au contact.', cible: 'case' },
+  portiere: { qui: 'nadia', nom: 'Coup de portière', cout: 0, repos: 2, texte: '4 dégâts à un zombie au contact, repoussé de 2 cases et sonné s’il tient debout.', cible: 'zombie' },
+  'passage-force': { qui: 'nadia', nom: 'Passage en force', cout: 0, repos: 3, texte: 'Fonce tout droit jusqu’à 5 cases : 5 dégâts à chaque zombie traversé.', cible: 'case' },
+  plombee: { qui: 'marcel', nom: 'Boule plombée', cout: 0, repos: 2, texte: '3 dégâts à un zombie en vue à 6 cases, sonné s’il tient debout.', cible: 'zombie' },
+  rafle: { qui: 'marcel', nom: 'Rafle', cout: 0, repos: 2, texte: 'La boule roule tout droit : 4 dégâts à tous les zombies d’une rangée, jusqu’à 6 cases.', cible: 'zombie' },
+  cochonnet: { qui: 'marcel', nom: 'Cochonnet', cout: 0, repos: 3, texte: 'Lancé à 5 cases, il attire de 2 cases tous les zombies à 3 cases de lui, et les sonne.', cible: 'case' },
+  decharge: { qui: 'ines', nom: 'Décharge', cout: 0, repos: 2, texte: '3 dégâts à un zombie en vue à 3 cases, sonné s’il tient debout.', cible: 'zombie' },
+  derivation: { qui: 'ines', nom: 'Dérivation', cout: 0, repos: 2, texte: 'Rallume à distance un lampadaire en vue, jusqu’à 7 cases.', cible: 'case' },
+  arc: { qui: 'ines', nom: 'Arc électrique', cout: 0, repos: 3, texte: '5 dégâts à un zombie en vue à 4 cases, puis l’arc saute sur deux voisins : 4 dégâts chacun.', cible: 'zombie' },
+  fournee: { qui: 'tiago', nom: 'Grosse fournée', cout: 0, repos: 2, texte: '7 dégâts à un zombie au contact. Les dégâts en trop passent à un voisin.', cible: 'zombie' },
+  farine: { qui: 'tiago', nom: 'Nuage de farine', cout: 0, repos: 3, texte: 'Sonne tous les zombies à 2 cases.', cible: null },
+  pain: { qui: 'tiago', nom: 'Pain chaud', cout: 0, repos: 3, texte: 'Rend 1 cœur à lui-même et à chaque ami à côté de lui.', cible: null },
+  trait: { qui: 'soline', nom: 'Trait de braise', cout: 1, repos: 0, texte: 'Brûle un zombie en vue à 6 cases, sans jet : 5 dégâts.', cible: 'zombie' },
+  cercle: { qui: 'soline', nom: 'Cercle de veille', cout: 2, repos: 0, texte: 'Éclaire les alentours d’une case en vue à 5 cases, pendant 3 tours.', cible: 'case' },
+  aurore: { qui: 'soline', nom: 'Aurore', cout: 4, repos: 0, texte: 'Consume tous les zombies éclairés de résistance 4 ou moins, à 5 cases.', cible: null },
+  emprise: { qui: 'anselme', nom: 'Emprise', cout: 2, repos: 0, texte: 'Retourne un zombie en vue à 5 cases : il élimine un voisin pas plus résistant que lui, puis reste sonné.', cible: 'zombie' },
+  pas: { qui: 'anselme', nom: 'Pas d’ombre', cout: 1, repos: 0, texte: 'Disparaît et ressort dans le noir, à 6 cases maximum, même derrière un mur.', cible: 'case' },
+  glas: { qui: 'anselme', nom: 'Glas', cout: 3, repos: 0, texte: 'Sonne tous les zombies à 4 cases, à travers les murs.', cible: null },
 };
 export const sortsDe = (id: HerosId) => (Object.keys(SORTS) as SortId[]).filter((k) => SORTS[k].qui === id);
+// Les niveaux : au niveau 1, un héros n'a que son arme et son don. Chaque niveau apporte une chose.
+export const PALIERS = [0, 1, 3, 4, 6, 8, 10]; // expérience pour atteindre les niveaux 1 à 7
+export const NIVEAU_SORTS = [2, 4, 6], NIVEAU_TALENT = 3, NIVEAU_ECLAT = 5, NIVEAU_ACTION = 7;
+export const niveauHeros = (h: { xp: number }) => PALIERS.filter((n) => h.xp >= n).length;
+export const niveauSort = (k: SortId) => NIVEAU_SORTS[sortsDe(SORTS[k].qui).indexOf(k)];
+export const connus = (h: Heros) => sortsDe(h.id).filter((k) => niveauHeros(h) >= niveauSort(k));
+// Ce qu'un héros gagne à un niveau, et ce qui l'attend ensuite.
+export function gain(id: HerosId, n: number): { k: SortId | HerosId | 'talent' | 'action'; nom: string; texte: string } {
+  const s = NIVEAU_SORTS.indexOf(n), k = sortsDe(id)[s];
+  if (k) return { k, nom: SORTS[k].nom, texte: SORTS[k].texte };
+  if (n === NIVEAU_TALENT) return { k: 'talent', nom: 'Talent', texte: `Un talent à choisir : ${HEROS[id].talents.map((t) => TALENTS[t].nom).join(' ou ')}.` };
+  if (n === NIVEAU_ECLAT) return { k: id, nom: HEROS[id].eclat.nom, texte: HEROS[id].eclat.texte };
+  return { k: 'action', nom: '4e action', texte: 'Une action de plus à chaque tour.' };
+}
+export const prix = (k: SortId) => { const { cout, repos, qui } = SORTS[k]; return cout ? `1 action et ${cout} ${qui === 'soline' ? 'braise' : 'ombre'}${cout > 1 ? 's' : ''}.` : `1 action, puis ${repos} tours de repos.`; };
+export const suivant = (h: Heros) => { const n = niveauHeros(h) + 1; return n > PALIERS.length ? null : { niveau: n, manque: PALIERS[n - 1] - h.xp, part: (h.xp - PALIERS[n - 2]) / (PALIERS[n - 1] - PALIERS[n - 2]), ...gain(h.id, n) }; };
+export const aEclat = (h: Heros) => niveauHeros(h) >= NIVEAU_ECLAT;
 export const mage = (id: HerosId) => id === 'soline' || id === 'anselme';
 export const TALENTS: Record<Talent, { nom: string; texte: string }> = {
   plancher: { nom: 'Pied au plancher', texte: 'Avance d’une case de plus par action.' },
@@ -79,8 +109,8 @@ export const TALENTS: Record<Talent, { nom: string; texte: string }> = {
   oeil: { nom: 'Œil de lynx', texte: '+1 pour toucher sur tous ses tirs.' },
   rebond: { nom: 'Ricochet', texte: 'Les dégâts en trop d’un tir passent à un zombie voisin de la cible.' },
   duree: { nom: 'Câblage propre', texte: 'Ses lampadaires tiennent 2 tours de plus.' },
-  tension: { nom: 'Haute tension', texte: '+1 dégât par touche contre les zombies éclairés.' },
-  fournil: { nom: 'Bras de fournil', texte: '+1 dégât par touche au contact.' },
+  tension: { nom: 'Haute tension', texte: '+1 dégât contre les zombies éclairés, avec ses attaques comme avec ses compétences.' },
+  fournil: { nom: 'Bras de fournil', texte: '+1 dégât au contact, avec ses attaques comme avec ses compétences.' },
   foyer: { nom: 'Foyer', texte: 'Une braise de plus par tour, et deux de plus en réserve.' },
   ardeur: { nom: 'Ardeur', texte: '+2 dégâts sur Trait de braise.' },
   passage: { nom: 'Passage', texte: 'Pas d’ombre ne coûte plus d’action.' },
@@ -90,13 +120,13 @@ export const TALENTS: Record<Talent, { nom: string; texte: string }> = {
 export const ORDRE: HerosId[] = ['nadia', 'marcel', 'ines', 'tiago', 'soline', 'anselme'];
 
 export type Sorte = 'trainard' | 'cavaleur' | 'souffleur' | 'vigile' | 'murmure' | 'passeur';
-export const ZOMBIES: Record<Sorte, { nom: string; dur: number; pas: number; mal: number; cran: number; texte: string }> = {
-  trainard: { nom: 'Traînard', dur: 4, pas: 2, mal: 1, cran: 1, texte: 'Lent, mais jamais seul.' },
-  cavaleur: { nom: 'Cavaleur', dur: 3, pas: 4, mal: 1, cran: 1, texte: 'Fragile et très rapide.' },
-  vigile: { nom: 'Vigile', dur: 6, pas: 2, mal: 1, cran: 2, texte: 'Casqué et protégé. La lumière ne l’affaiblit pas.' },
-  murmure: { nom: 'Murmurante', dur: 4, pas: 2, mal: 1, cran: 2, texte: 'Sorcière. Maudit un héros en vue (une action de moins) ou appelle un Traînard par l’entrée la plus proche. La lumière la fait taire.' },
-  passeur: { nom: 'Passeur', dur: 5, pas: 2, mal: 1, cran: 2, texte: 'Sorcier. Surgit du noir juste à côté de sa proie. Impossible si l’endroit est éclairé.' },
-  souffleur: { nom: 'Souffleur', dur: 9, pas: 2, mal: 2, cran: 3, texte: 'Énorme. Il éteint les lampadaires et frappe pour 2.' },
+export const ZOMBIES: Record<Sorte, { nom: string; dur: number; pas: number; mal: number; xp: number; texte: string }> = {
+  trainard: { nom: 'Traînard', dur: 4, pas: 2, mal: 1, xp: 1, texte: 'Lent, mais jamais seul.' },
+  cavaleur: { nom: 'Cavaleur', dur: 3, pas: 4, mal: 1, xp: 1, texte: 'Fragile et très rapide.' },
+  vigile: { nom: 'Vigile', dur: 6, pas: 2, mal: 1, xp: 2, texte: 'Casqué et protégé. La lumière ne l’affaiblit pas.' },
+  murmure: { nom: 'Murmurante', dur: 4, pas: 2, mal: 1, xp: 2, texte: 'Sorcière. Maudit un héros en vue (une action de moins) ou appelle un Traînard par l’entrée la plus proche. La lumière la fait taire.' },
+  passeur: { nom: 'Passeur', dur: 5, pas: 2, mal: 1, xp: 2, texte: 'Sorcier. Surgit du noir juste à côté de sa proie. Impossible si l’endroit est éclairé.' },
+  souffleur: { nom: 'Souffleur', dur: 9, pas: 2, mal: 2, xp: 3, texte: 'Énorme. Il éteint les lampadaires et frappe pour 2.' },
 };
 
 // Armes improvisées, tirées au hasard : une base, un état, et parfois une particularité.
@@ -166,14 +196,14 @@ export const OBJETS: Record<Objet, { nom: string; texte: string; usage: 'garde' 
 
 export type Niveau = 'balade' | 'nuit' | 'cauchemar';
 export const NIVEAUX: Record<Niveau, { nom: string; texte: string; coeurs: number; flux: number; tours: number }> = {
-  balade: { nom: 'Petite nuit', texte: 'Pour découvrir', coeurs: 5, flux: 0.2, tours: 26 },
-  nuit: { nom: 'Nuit noire', texte: 'Le jeu normal', coeurs: 4, flux: 0.4, tours: 23 },
-  cauchemar: { nom: 'Nuit blanche', texte: 'Pour les habitués', coeurs: 3, flux: 0.6, tours: 20 },
+  balade: { nom: 'Petite nuit', texte: 'Pour découvrir', coeurs: 5, flux: 0.16, tours: 26 },
+  nuit: { nom: 'Nuit noire', texte: 'Le jeu normal', coeurs: 4, flux: 0.32, tours: 23 },
+  cauchemar: { nom: 'Nuit blanche', texte: 'Pour les habitués', coeurs: 3, flux: 0.5, tours: 20 },
 };
 
 export interface Case { x: number; y: number }
-export interface Heros extends Case { id: HerosId; joueur: string; pv: number; actions: number; fouille: boolean; eclat: boolean; sac: Objet[]; cran: number; sol: number; monte: boolean; armes: { coup: Arme | null; tir: Arme | null }; trouvee: Arme | null; talent: Talent | null; choix: boolean; vif: boolean; garde: boolean; charge: number; maudit: number }
-export interface Zombie extends Case { id: number; sorte: Sorte; sonne?: boolean; plaie?: number }
+export interface Heros extends Case { id: HerosId; joueur: string; pv: number; actions: number; fouille: boolean; eclat: boolean; sac: Objet[]; xp: number; repos: Partial<Record<SortId, number>>; sol: number; monte: boolean; armes: { coup: Arme | null; tir: Arme | null }; trouvee: Arme | null; talent: Talent | null; choix: boolean; vif: boolean; garde: boolean; charge: number; maudit: number }
+export interface Zombie extends Case { id: number; sorte: Sorte; sonne?: boolean; plaie?: number; par?: HerosId[] }
 export interface Etat {
   niveau: Niveau; tour: number; phase: 'jouer' | 'fin'; gagne: boolean; raison: string; graine: number; suivant: number;
   heros: Heros[]; zombies: Zombie[]; lampes: (Case & { reste: number })[]; feux: (Case & { reste: number })[];
@@ -183,7 +213,7 @@ export type Fait =
   | { t: 'marche'; qui: HerosId; chemin: Case[] } | { t: 'coup' | 'tir'; qui: HerosId; cibles: number[]; vers: Case }
   | { t: 'jet'; qui: HerosId; id: number; arme: string; des: number[]; toucher: number; critique: number; degats: number; reste: number; vers: Case } | { t: 'blesse'; id: number; degats: number }
   | { t: 'revele'; zone: string } | { t: 'mort'; id: number } | { t: 'trouve'; qui: HerosId; objet: Objet; caisse: number } | { t: 'lumiere' } | { t: 'boum'; vers: Case }
-  | { t: 'pose'; nombre: number } | { t: 'courant' } | { t: 'soin'; qui: HerosId } | { t: 'monte'; qui: HerosId } | { t: 'cran'; qui: HerosId; niveau: number }
+  | { t: 'pose'; nombre: number } | { t: 'courant' } | { t: 'soin'; qui: HerosId } | { t: 'monte'; qui: HerosId } | { t: 'niveau'; qui: HerosId; niveau: number } | { t: 'skill'; qui: HerosId; id: SortId; vers: Case }
   | { t: 'avance'; id: number; chemin: Case[] } | { t: 'mord'; id: number; qui?: HerosId; vers?: Case; mal: number } | { t: 'tombe'; qui: HerosId }
   | { t: 'magie'; qui?: HerosId; id?: number; nom: string; vers: Case; sombre: boolean } | { t: 'saut'; qui?: HerosId; id?: number; vers: Case } | { t: 'maudit'; qui: HerosId }
   | { t: 'eclat'; qui: HerosId; nom: string } | { t: 'pousse'; id: number; chemin: Case[] } | { t: 'sonne'; id: number } | { t: 'arme'; qui: HerosId; caisse: number } | { t: 'butin' } | { t: 'vague'; des: [number, number]; nom: string; texte: string } | { t: 'noir' }
@@ -244,7 +274,6 @@ export function eclaire(e: Etat, c: Case) {
 }
 // Ce qu'il reste à lui enlever : les blessures s'additionnent d'une attaque à l'autre.
 export const resistance = (e: Etat, b: Zombie) => Math.max(1, ZOMBIES[b.sorte].dur - (b.plaie ?? 0) - (b.sorte !== 'vigile' && eclaire(e, b) ? 2 : 0));
-export const CRAN_TALENT = 5, CRAN_ACTION = 8;
 // L'intérieur d'une maison reste dans le noir tant qu'aucun héros n'y est entré ; ensuite, toute l'équipe le voit.
 export const cache = (e: Etat, c: Case) => interieur(c.x, c.y) && !e.vus.includes(zone(c.x, c.y));
 // Un zombie caché ne se voit pas et ne se vise pas, sauf s'il touche un héros.
@@ -253,9 +282,8 @@ function decouvrir(e: Etat, h: Heros, faits: Fait[]) {
   if (!cache(e, h)) return;
   e.vus.push(zone(h.x, h.y)); faits.push({ t: 'revele', zone: zone(h.x, h.y) });
 }
-export const niveauHeros = (h: Heros) => (h.cran >= CRAN_ACTION ? 3 : h.cran >= CRAN_TALENT ? 2 : 1);
 export const ACTIONS = 3;
-export const nbActions = (h: Heros) => ACTIONS + (niveauHeros(h) === 3 ? 1 : 0);
+export const nbActions = (h: Heros) => ACTIONS + (niveauHeros(h) >= NIVEAU_ACTION ? 1 : 0);
 // Le bus n'attend pas toute la nuit : une équipe réduite a un peu plus de temps.
 export const dernierTour = (e: Etat) => NIVEAUX[e.niveau].tours + (4 - e.heros.length) * 2;
 export const chargeMax = (h: Heros) => (h.talent === 'foyer' || h.talent === 'moisson' ? 6 : 4);
@@ -267,7 +295,7 @@ export const trouve = (e: Etat, id: HerosId) => e.heros.find((h) => h.id === id)
 export function nouvellePartie(equipe: { id: HerosId; joueur: string }[], niveau: Niveau, graine: number): Etat {
   const e: Etat = {
     niveau, tour: 1, phase: 'jouer', gagne: false, raison: '', graine, suivant: 1,
-    heros: equipe.map((q, i) => ({ ...q, ...DEPART[i], pv: NIVEAUX[niveau].coeurs, actions: 0, fouille: false, eclat: false, sac: [], cran: 0, sol: 0, monte: false, armes: { coup: null, tir: null }, trouvee: null, talent: null, choix: false, vif: true, garde: true, charge: mage(q.id) ? 2 : 0, maudit: 0 })),
+    heros: equipe.map((q, i) => ({ ...q, ...DEPART[i], pv: NIVEAUX[niveau].coeurs, actions: 0, fouille: false, eclat: false, sac: [], xp: 0, repos: {}, sol: 0, monte: false, armes: { coup: null, tir: null }, trouvee: null, talent: null, choix: false, vif: true, garde: true, charge: 0, maudit: 0 })),
     zombies: [], lampes: LAMPES.map((l, i) => ({ ...l, reste: i === 4 ? 3 : 0 })), feux: [],
     caisses: CAISSES.map((c) => ({ ...c, ouverte: false })), pioche: [], butins: [], vus: [], vague: 3, fusibles: 0, courant: false, annonce: [], tues: 0,
   };
@@ -281,6 +309,7 @@ export function nouvellePartie(equipe: { id: HerosId; joueur: string }[], niveau
 // Une partie commencée avec les anciens dés de tour reprend au début du tour en cours.
 export function mettreAJour(e: Etat): Etat {
   e.vus ??= [...new Set([...e.heros, ...e.caisses.filter((c) => c.ouverte)].filter((c) => interieur(c.x, c.y)).map((c) => zone(c.x, c.y)))];
+  for (const h of e.heros as any[]) { h.repos ??= {}; if (h.xp === undefined) { h.xp = h.cran ?? 0; delete h.cran; if (niveauHeros(h) >= NIVEAU_TALENT && !h.talent) h.choix = true; } } // l'ancien « cran » devient l'expérience
   if (e.phase !== 'fin' && e.heros.some((h) => h.actions === undefined)) { e.phase = 'jouer'; debutTour(e); for (const h of e.heros) delete (h as any).des; }
   return e;
 }
@@ -342,7 +371,8 @@ export function debutTour(e: Etat) {
   for (const h of e.heros) {
     h.actions = actif(h) ? Math.max(1, nbActions(h) - h.maudit) : 0;
     h.vif = h.garde = true; h.fouille = h.eclat = false; h.maudit = 0;
-    if (h.id === 'soline' && actif(h)) charger(h, (eclaire(e, h) ? 2 : 1) + (h.talent === 'foyer' ? 1 : 0));
+    for (const k of Object.keys(h.repos) as SortId[]) if (--h.repos[k]! <= 0) delete h.repos[k];
+    if (h.id === 'soline' && actif(h) && connus(h).length) charger(h, (eclaire(e, h) ? 2 : 1) + (h.talent === 'foyer' ? 1 : 0));
   }
 }
 
@@ -353,10 +383,10 @@ export const allonge = (h: Heros) => (h.id === 'nadia' ? 4 : 3) + (h.talent === 
 export const retenu = (e: Etat, h: Heros) => e.zombies.filter((b) => !b.sonne && touche(h, b)).length;
 export const coutMarche = (e: Etat, h: Heros) => 1 + retenu(e, h);
 // Cases atteignables avec une action, et le chemin pour y aller. On passe à côté des amis, jamais à travers un zombie. On s'arrête au seuil d'une maison inconnue.
-export function portee(e: Etat, h: Heros): Map<number, Case[]> {
+export function portee(e: Etat, h: Heros, loin = allonge(h)): Map<number, Case[]> {
   const vus = new Map<number, Case[]>([[cle(h.x, h.y), []]]);
   let bord: Case[] = [h];
-  for (let d = 0; d < allonge(h); d++) {
+  for (let d = 0; d < loin; d++) {
     const suite: Case[] = [];
     for (const c of bord) if (!cache(e, c)) for (const n of voisines(c)) {
       if (vus.has(cle(n.x, n.y)) || solide(n.x, n.y) || e.zombies.some((b) => meme(b, n))) continue;
@@ -386,28 +416,52 @@ export function attaque(e: Etat, h: Heros, b: Zombie): Attaque | null {
 }
 const depenser = (h: Heros, n: number) => { h.actions -= n; };
 
-function gagnerCran(h: Heros, n: number, faits: Fait[]) {
-  const avant = niveauHeros(h);
-  h.cran += n;
-  if (avant === 1 && niveauHeros(h) > 1) h.choix = true;
-  if (niveauHeros(h) > avant) faits.push({ t: 'cran', qui: h.id, niveau: niveauHeros(h) });
+function apprendre(h: Heros, n: number, faits: Fait[]) {
+  const avant = niveauHeros(h); h.xp += n;
+  for (let k = avant + 1; k <= niveauHeros(h); k++) {
+    if (k === NIVEAU_TALENT) h.choix = true;
+    if (k === NIVEAU_SORTS[0] && mage(h.id)) h.charge = 2; // de quoi essayer le premier sort tout de suite
+    faits.push({ t: 'niveau', qui: h.id, niveau: k });
+  }
 }
 function tuer(e: Etat, h: Heros, b: Zombie, faits: Fait[]) {
   e.zombies = e.zombies.filter((x) => x.id !== b.id);
   e.tues++;
-  for (const x of e.heros) if (x.id === 'anselme' && actif(x) && ecart(x, b) <= 3) charger(x, x.talent === 'moisson' ? 2 : 1);
+  for (const x of e.heros) if (x.id === 'anselme' && actif(x) && connus(x).length && ecart(x, b) <= 3) charger(x, x.talent === 'moisson' ? 2 : 1);
   if (b.sorte === 'souffleur' || hasard(e) < 0.07) { e.butins.push({ x: b.x, y: b.y, arme: tirerArme(e) }); faits.push({ t: 'butin' }); }
   faits.push({ t: 'mort', id: b.id });
-  gagnerCran(h, ZOMBIES[b.sorte].cran, faits);
+  apprendre(h, ZOMBIES[b.sorte].xp, faits);
+  for (const x of e.heros) if (x !== h && b.par?.includes(x.id)) apprendre(x, 1, faits); // ceux qui l'avaient blessé apprennent aussi
 }
 // Enlève des points de résistance ; renvoie les dégâts en trop si le zombie tombe.
 function blesser(e: Etat, h: Heros, b: Zombie, degats: number, faits: Fait[]): number {
   const vie = resistance(e, b);
   if (degats <= 0) return 0;
   if (degats >= vie) { tuer(e, h, b, faits); return degats - vie; }
-  b.plaie = (b.plaie ?? 0) + degats;
+  b.plaie = (b.plaie ?? 0) + degats; if (!b.par?.includes(h.id)) b.par = [...(b.par ?? []), h.id];
   faits.push({ t: 'blesse', id: b.id, degats });
   return 0;
+}
+
+// Les dégâts en trop passent au suivant : autour du héros pour Tiago, autour de la cible sinon.
+function deborder(e: Etat, h: Heros, b: Zombie, surplus: number, faits: Fait[]) {
+  while (surplus > 0) {
+    const voisins = e.zombies.filter((x) => (h.id === 'tiago' && touche(h, x)) || (x !== b && ecart(x, b) < 1.5 && voit(b, x))).sort((x, y) => resistance(e, y) - resistance(e, x));
+    const autre = voisins.find((x) => resistance(e, x) <= surplus) ?? voisins.at(-1);
+    if (!autre) break;
+    surplus = blesser(e, h, autre, surplus, faits);
+  }
+}
+const sonner = (e: Etat, b: Zombie, faits: Fait[]) => { if (e.zombies.includes(b) && !b.sonne) { b.sonne = true; faits.push({ t: 'sonne', id: b.id }); } };
+// Déplace un zombie de n cases au plus, en choisissant à chaque pas la meilleure case selon « note » (plus petit = mieux).
+function pousser(e: Etat, b: Zombie, n: number, note: (c: Case) => number, faits: Fait[]) {
+  const chemin: Case[] = [];
+  while (n-- > 0) {
+    const c = voisines(b).filter((q) => !solide(q.x, q.y) && !occupe(e, q.x, q.y) && note(q) < note(b)).sort((p, q) => note(p) - note(q))[0];
+    if (!c) break;
+    b.x = c.x; b.y = c.y; chemin.push(c);
+  }
+  if (chemin.length) faits.push({ t: 'pousse', id: b.id, chemin });
 }
 
 export function marcher(e: Etat, h: Heros, vers: Case): Fait[] | null {
@@ -445,15 +499,9 @@ export function frapper(e: Etat, h: Heros, b: Zombie): Fait[] | null {
     { t: 'jet', qui: h.id, id: b.id, arme: a.nom, des, toucher: a.toucher, critique: a.des, degats, reste: Math.max(0, vie - degats), vers: { x: b.x, y: b.y } },
     { t: a.genre, qui: h.id, cibles: degats ? [b.id] : [], vers: { x: b.x, y: b.y } },
   ];
-  let surplus = blesser(e, h, b, degats, faits);
+  const surplus = blesser(e, h, b, degats, faits);
   const trait = a.arme?.trait, autour = (x: Zombie) => x !== b && ecart(x, b) < 1.5 && voit(b, x);
-  // les dégâts en trop passent au suivant : autour du héros pour Tiago, autour de la cible sinon
-  if ((h.id === 'tiago' && a.genre === 'coup') || trait === 'tranchante' || (h.talent === 'rebond' && a.genre === 'tir')) while (surplus > 0) {
-    const voisins = e.zombies.filter((x) => (h.id === 'tiago' && touche(h, x)) || autour(x)).sort((x, y) => resistance(e, y) - resistance(e, x));
-    const autre = voisins.find((x) => resistance(e, x) <= surplus) ?? voisins.at(-1);
-    if (!autre) break;
-    surplus = blesser(e, h, autre, surplus, faits);
-  }
+  if ((h.id === 'tiago' && a.genre === 'coup') || trait === 'tranchante' || (h.talent === 'rebond' && a.genre === 'tir')) deborder(e, h, b, surplus, faits);
   if (trait === 'sonnante' && degats) for (const x of e.zombies.filter(autour)) { x.sonne = true; faits.push({ t: 'sonne', id: x.id }); }
   if (trait === 'phosphore') { e.feux.push({ x: b.x, y: b.y, reste: 2 }); faits.push({ t: 'lumiere' }); }
   return faits;
@@ -461,7 +509,7 @@ export function frapper(e: Etat, h: Heros, b: Zombie): Fait[] | null {
 
 // Un coup d'éclat coûte deux actions, une fois par tour.
 export const COUT_ECLAT = 2;
-export const eclatPret = (e: Etat, h: Heros) => actif(h) && e.phase === 'jouer' && h.actions >= COUT_ECLAT && !h.eclat && (mage(h.id) ? h.charge < chargeMax(h) : ciblesEclat(e, h).length > 0);
+export const eclatPret = (e: Etat, h: Heros) => aEclat(h) && actif(h) && e.phase === 'jouer' && h.actions >= COUT_ECLAT && !h.eclat && (mage(h.id) ? h.charge < chargeMax(h) : ciblesEclat(e, h).length > 0);
 export const autourDe = (e: Etat, h: Heros) => e.zombies.filter((b) => ecart(b, h) < 1.5 && voit(h, b) && visible(e, b));
 export function ciblesEclat(e: Etat, h: Heros): Zombie[] {
   if (mage(h.id)) return [];
@@ -484,15 +532,7 @@ export function eclat(e: Etat, h: Heros, cible?: Zombie): Fait[] | null {
   if (h.id === 'marcel') { faits.push({ t: 'tir', qui: h.id, cibles: [cible!.id], vers: { x: cible!.x, y: cible!.y } }); tuer(e, h, cible!, faits); }
   if (h.id === 'tiago') for (const b of cibles) blesser(e, h, b, force, faits);
   if (h.id === 'ines') for (const b of cibles) { b.sonne = true; faits.push({ t: 'sonne', id: b.id }); }
-  if (h.id === 'nadia') for (const b of cibles.sort((p, q) => ecart(q, h) - ecart(p, h))) {
-    const chemin: Case[] = [];
-    for (let i = 0; i < 2; i++) {
-      const n = voisines(b).filter((c) => !solide(c.x, c.y) && !occupe(e, c.x, c.y) && ecart(c, h) > ecart(b, h)).sort((p, q) => ecart(q, h) - ecart(p, h))[0];
-      if (!n) break;
-      b.x = n.x; b.y = n.y; chemin.push(n);
-    }
-    if (chemin.length) faits.push({ t: 'pousse', id: b.id, chemin });
-  }
+  if (h.id === 'nadia') for (const b of cibles.sort((p, q) => ecart(q, h) - ecart(p, h))) pousser(e, b, 2, (c) => -ecart(c, h), faits);
   return faits;
 }
 
@@ -504,13 +544,30 @@ export function ciblesSort(e: Etat, h: Heros, id: SortId): Case[] {
   if (id === 'cercle') return toutes.filter((c) => ecart(c, h) <= 5 && voit(h, c));
   if (id === 'pas') return toutes.filter((c) => ecart(c, h) <= 6 && !solide(c.x, c.y) && !occupe(e, c.x, c.y) && !eclaire(e, c));
   if (id === 'aurore') return e.zombies.filter((b) => ecart(b, h) <= 5 && eclaire(e, b) && resistance(e, b) <= 4);
-  return e.zombies.filter((b) => !b.sonne && ecart(b, h) <= 4);
+  if (id === 'glas') return e.zombies.filter((b) => !b.sonne && ecart(b, h) <= 4);
+  const vus = (loin: number) => e.zombies.filter((b) => ecart(b, h) <= loin && voit(h, b) && visible(e, b));
+  if (id === 'depart') { const m = portee(e, h, 7); m.delete(cle(h.x, h.y)); return [...m.keys()].map((k) => ({ x: k % L, y: Math.floor(k / L) })); }
+  if (id === 'portiere' || id === 'fournee') return e.zombies.filter((b) => touche(h, b));
+  if (id === 'passage-force') return VOISINS.flatMap(([dx, dy]) => {
+    const fin: Case[] = []; let c: Case = h, n = 0;
+    for (let i = 0; i < 5; i++) { const q = { x: c.x + dx, y: c.y + dy }; if (!dedans(q.x, q.y) || mur(c.x, c.y, q.x, q.y) || solide(q.x, q.y) || cache(e, q) || e.heros.some((x) => !x.monte && meme(x, q))) break; if (e.zombies.some((b) => meme(b, q))) n++; else if (n) fin.push(q); c = q; }
+    return fin;
+  });
+  if (id === 'plombee') return vus(6);
+  if (id === 'rafle') return vus(6).filter((b) => b.x === h.x || b.y === h.y);
+  if (id === 'cochonnet') return toutes.filter((c) => ecart(c, h) <= 5 && voit(h, c) && !solide(c.x, c.y) && !cache(e, c) && attires(e, c).length);
+  if (id === 'decharge') return vus(3);
+  if (id === 'arc') return vus(4);
+  if (id === 'derivation') return e.lampes.filter((l) => !allumee(e, l) && ecart(l, h) <= 7 && voit(h, l));
+  if (id === 'farine') return vus(2.3).filter((b) => !b.sonne);
+  return e.heros.filter((x) => actif(x) && (x === h || touche(x, h)) && x.pv < pvMax(e, x)); // pain
 }
+const attires = (e: Etat, c: Case) => e.zombies.filter((b) => ecart(b, c) <= 3 && voit(c, b) && visible(e, b));
 const proieDe = (e: Etat, b: Zombie) => e.zombies.filter((x) => x !== b && touche(x, b) && resistance(e, x) <= resistance(e, b)).sort((x, y) => resistance(e, y) - resistance(e, x))[0];
 export const forceTrait = (h: Heros) => 5 + (h.talent === 'ardeur' ? 2 : 0);
 const coutSort = (h: Heros, id: SortId) => (id === 'pas' && h.talent === 'passage' ? 0 : 1);
 export function peutLancer(e: Etat, h: Heros, id: SortId) {
-  if (!actif(h) || e.phase !== 'jouer' || h.charge < SORTS[id].cout || h.actions < coutSort(h, id)) return false;
+  if (!connus(h).includes(id) || h.repos[id] || !actif(h) || e.phase !== 'jouer' || h.charge < SORTS[id].cout || h.actions < coutSort(h, id)) return false;
   return ciblesSort(e, h, id).length > 0;
 }
 export function lancerSort(e: Etat, h: Heros, id: SortId, vers?: Case): Fait[] | null {
@@ -518,7 +575,9 @@ export function lancerSort(e: Etat, h: Heros, id: SortId, vers?: Case): Fait[] |
   const cibles = ciblesSort(e, h, id), c = vers && cibles.find((q) => meme(q, vers)), b = c && e.zombies.find((q) => meme(q, c));
   if (SORTS[id].cible && !c) return null;
   depenser(h, coutSort(h, id)); h.charge -= SORTS[id].cout;
-  const ou = c ? { x: c.x, y: c.y } : { x: h.x, y: h.y }, faits: Fait[] = [{ t: 'magie', qui: h.id, nom: SORTS[id].nom, vers: ou, sombre: h.id === 'anselme' }];
+  const ou = c ? { x: c.x, y: c.y } : { x: h.x, y: h.y };
+  if (!mage(h.id)) { h.repos[id] = SORTS[id].repos; const faits: Fait[] = [{ t: 'skill', qui: h.id, id, vers: ou }]; metier(e, h, id, ou, b, cibles, faits); return faits; }
+  const faits: Fait[] = [{ t: 'magie', qui: h.id, nom: SORTS[id].nom, vers: ou, sombre: h.id === 'anselme' }];
   if (id === 'trait') blesser(e, h, b!, forceTrait(h), faits);
   if (id === 'cercle') { e.feux.push({ ...ou, reste: 3 }); faits.push({ t: 'lumiere' }); }
   if (id === 'aurore') for (const x of cibles as Zombie[]) tuer(e, h, x, faits);
@@ -528,6 +587,35 @@ export function lancerSort(e: Etat, h: Heros, id: SortId, vers?: Case): Fait[] |
   return faits;
 }
 
+// Les compétences de ceux qui n'ont pas de magie.
+function metier(e: Etat, h: Heros, id: SortId, ou: Case, b: Zombie | undefined, cibles: Case[], faits: Fait[]) {
+  const loinDe = (c: Case) => -ecart(c, h), plus = h.id === 'tiago' && h.talent === 'fournil' ? 1 : h.id === 'ines' && h.talent === 'tension' ? 1 : 0;
+  const arrive = (chemin: Case[]) => { h.x = ou.x; h.y = ou.y; faits.push({ t: 'marche', qui: h.id, chemin }); };
+  const surPlace = () => { decouvrir(e, h, faits); ramasser(e, h, faits); monter(e, h, faits); };
+  if (id === 'depart') { arrive(portee(e, h, 7).get(cle(ou.x, ou.y))!); surPlace(); }
+  if (id === 'portiere') { blesser(e, h, b!, 4, faits); if (e.zombies.includes(b!)) pousser(e, b!, 2, loinDe, faits); sonner(e, b!, faits); }
+  if (id === 'passage-force') {
+    const dx = Math.sign(ou.x - h.x), dy = Math.sign(ou.y - h.y), n = Math.abs(ou.x - h.x) + Math.abs(ou.y - h.y), chemin = Array.from({ length: n }, (_, i) => ({ x: h.x + dx * (i + 1), y: h.y + dy * (i + 1) }));
+    const heurtes = e.zombies.filter((z) => chemin.some((c) => meme(c, z))); arrive(chemin); for (const z of heurtes) blesser(e, h, z, 5, faits); surPlace();
+  }
+  if (id === 'plombee') { blesser(e, h, b!, 3, faits); sonner(e, b!, faits); }
+  if (id === 'rafle') {
+    const dx = Math.sign(ou.x - h.x), dy = Math.sign(ou.y - h.y);
+    for (const z of e.zombies.filter((q) => (dx ? q.y === h.y && Math.sign(q.x - h.x) === dx : q.x === h.x && Math.sign(q.y - h.y) === dy) && ecart(q, h) <= 6 && voit(h, q) && visible(e, q)).sort((p, q) => ecart(p, h) - ecart(q, h))) blesser(e, h, z, 4, faits);
+  }
+  if (id === 'cochonnet') for (const z of attires(e, ou).sort((p, q) => ecart(p, ou) - ecart(q, ou))) { pousser(e, z, 2, (c) => ecart(c, ou), faits); sonner(e, z, faits); }
+  if (id === 'decharge') { blesser(e, h, b!, 3 + plus * (eclaire(e, b!) ? 1 : 0), faits); sonner(e, b!, faits); }
+  if (id === 'derivation') rallumer(e, h, e.lampes.findIndex((l) => meme(l, ou)), faits);
+  if (id === 'arc') {
+    const suite = e.zombies.filter((z) => z !== b && ecart(z, b!) <= 2.5 && voit(b!, z) && visible(e, z)).sort((p, q) => ecart(p, b!) - ecart(q, b!)).slice(0, 2);
+    [b!, ...suite].forEach((z, i) => blesser(e, h, z, (i ? 4 : 5) + plus * (eclaire(e, z) ? 1 : 0), faits));
+  }
+  if (id === 'fournee') deborder(e, h, b!, blesser(e, h, b!, 7 + plus, faits), faits);
+  if (id === 'farine') for (const z of cibles as Zombie[]) sonner(e, z, faits);
+  if (id === 'pain') for (const x of cibles as Heros[]) { x.pv = Math.min(pvMax(e, x), x.pv + 1); faits.push({ t: 'soin', qui: x.id }); }
+}
+
+const rallumer = (e: Etat, h: Heros, i: number, faits: Fait[]) => { e.lampes[i].reste = h.talent === 'duree' ? 5 : 3; faits.push({ t: 'lumiere' }); };
 export type Geste = { genre: 'fouiller' | 'allumer' | 'poser' | 'relever'; index: number; cout: number; ou: Case };
 // Ce que le héros peut faire de là où il se tient.
 export function gestes(e: Etat, h: Heros): Geste[] {
@@ -553,11 +641,8 @@ export function agir(e: Etat, h: Heros, g: Geste): Fait[] | null {
     if (objet === 'arme') { h.trouvee = tirerArme(e); faits.push({ t: 'arme', qui: h.id, caisse: g.index }); return faits; }
     h.sac.push(objet);
     faits.push({ t: 'trouve', qui: h.id, objet, caisse: g.index });
-    if (objet === 'fusible') gagnerCran(h, 1, faits);
   } else if (g.genre === 'allumer') {
-    e.lampes[g.index].reste = h.talent === 'duree' ? 5 : 3;
-    faits.push({ t: 'lumiere' });
-    gagnerCran(h, 1, faits);
+    rallumer(e, h, g.index, faits);
   } else if (g.genre === 'relever') {
     const x = e.heros[g.index];
     x.sol = 0; x.pv = 2;

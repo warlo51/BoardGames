@@ -50,6 +50,34 @@ if (isMainThread) {
     const dedans = [...R.portee(e, h).keys()].filter((k) => R.zone(k % R.L, Math.floor(k / R.L)) === 'b'); assert.deepEqual(dedans, [2 * R.L + 6], 'on s’arrête sur le seuil');
     const f = R.marcher(e, h, { x: 6, y: 2 })!; assert(f.some((x) => x.t === 'revele') && e.vus.includes('b') && R.visible(e, b) && !R.cache(e, { x: 8, y: 1 }) && R.cache(e, { x: 1, y: 1 }));
   }
+  { // niveaux : rien au départ, une chose à chaque niveau, l'expérience vient des zombies
+    const e = R.nouvellePartie(R.ORDRE.slice(0, 4).map((id) => ({ id, joueur: '' })), 'nuit', 5); assert(e.heros.every((h) => R.niveauHeros(h) === 1 && !R.connus(h).length && !R.aEclat(h) && h.actions === 3 && !h.talent && !h.choix));
+    for (const id of R.ORDRE) assert.equal(R.sortsDe(id).length, 3);
+    const { e: f, h, b } = arene(6, 'trainard'); b.plaie = 3; b.par = ['tiago']; let faits: R.Fait[] = []; for (let i = 0; i < 40 && !faits.some((x) => x.t === 'mort'); i++) { h.actions = 3; faits = R.frapper(f, h, b) ?? []; }
+    assert(h.xp === 1 && f.heros[1].xp === 1 && faits.filter((x) => x.t === 'niveau').length === 2); assert.deepEqual(R.connus(h), ['depart']);
+    const vieux: any = JSON.parse(JSON.stringify(e)); for (const x of vieux.heros) { x.cran = 5; delete x.xp; delete x.repos; } R.mettreAJour(vieux); assert(vieux.heros.every((x: any) => x.xp === 5 && x.repos && x.choix && !('cran' in x)));
+  }
+  { // chaque compétence des non-mages : effet, repos, retour
+    const monte = (id: R.HerosId, k: R.SortId, zs: [number, number, R.Sorte?][], vers: R.Case, amis: [number, number][] = []) => {
+      const e = R.nouvellePartie([id, ...R.ORDRE.filter((x) => x !== id).slice(0, 1)].map((q) => ({ id: q, joueur: '' })), 'nuit', 9), h = e.heros[0]; e.lampes.forEach((l) => { l.reste = 0; });
+      Object.assign(h, { x: 8, y: 8, xp: 20, actions: 3, pv: 2 }); Object.assign(e.heros[1], { x: amis[0]?.[0] ?? 15, y: amis[0]?.[1] ?? 9, pv: 2 }); e.zombies = zs.map(([x, y, sorte = 'souffleur'], i) => ({ id: 800 + i, sorte, x, y }));
+      const f = R.lancerSort(e, h, k, vers); assert(f, `${k} refusé`); assert.equal(h.actions, 2, k); assert.equal(h.repos[k], R.SORTS[k].repos); assert(!R.peutLancer(e, h, k), `${k} doit se recharger`);
+      for (let i = 0; i < R.SORTS[k].repos; i++) { assert(h.repos[k]); R.debutTour(e); } assert(!h.repos[k], `${k} rechargé`); return { e, h, f };
+    };
+    const plaies = (e: R.Etat) => e.zombies.map((b) => b.plaie ?? 0);
+    { const { h } = monte('nadia', 'depart', [[9, 8]], { x: 2, y: 8 }); assert.equal(h.x, 2); }
+    { const { e } = monte('nadia', 'portiere', [[9, 8]], { x: 9, y: 8 }); assert(e.zombies[0].x === 11 && e.zombies[0].sonne && plaies(e)[0] === 4); }
+    { const { e, h } = monte('nadia', 'passage-force', [[9, 8], [10, 8], [9, 9]], { x: 11, y: 8 }); assert.equal(h.x, 11); assert.deepEqual(plaies(e), [5, 5, 0]); }
+    { const { e } = monte('marcel', 'plombee', [[12, 8]], { x: 12, y: 8 }); assert(plaies(e)[0] === 3 && e.zombies[0].sonne); }
+    { const { e } = monte('marcel', 'rafle', [[10, 8], [13, 8], [6, 8]], { x: 10, y: 8 }); assert.deepEqual(plaies(e), [4, 4, 0]); }
+    { const { e } = monte('marcel', 'cochonnet', [[13, 8], [10, 8]], { x: 11, y: 8 }); assert(e.zombies.every((b) => b.sonne && Math.hypot(b.x - 11, b.y - 8) <= 1)); }
+    { const { e } = monte('ines', 'decharge', [[11, 8]], { x: 11, y: 8 }); assert(plaies(e)[0] === 3 && e.zombies[0].sonne); }
+    { const { e } = monte('ines', 'derivation', [], { x: 4, y: 8 }); assert(e.lampes[3].reste === 3); }
+    { const { e } = monte('ines', 'arc', [[11, 8], [12, 8], [12, 9], [14, 9]], { x: 11, y: 8 }); assert.deepEqual(plaies(e), [5, 4, 4, 0]); }
+    { const { e } = monte('tiago', 'fournee', [[9, 8, 'trainard'], [8, 9]], { x: 9, y: 8 }); assert(e.zombies.length === 1 && plaies(e)[0] === 3); }
+    { const { e } = monte('tiago', 'farine', [[9, 9], [7, 8], [12, 8]], { x: 8, y: 8 }); assert.deepEqual(e.zombies.map((b) => !!b.sonne), [true, true, false]); }
+    { const { e } = monte('tiago', 'pain', [], { x: 8, y: 8 }, [[8, 9]]); assert(e.heros.every((h) => h.pv === 3)); }
+  }
   for (const base of Object.keys(R.ARMES) as R.ArmeId[]) for (const trait of [null, ...Object.keys(R.TRAITS)] as (R.Trait | null)[]) {
     const m = ([0, 1, 2] as const).map((rang) => R.chances(R.statsArme({ base, rang, trait })).moyenne); assert(m[0] < m[1] && m[1] < m[2], `${base} : un meilleur état doit être meilleur`);
   }
@@ -67,6 +95,14 @@ function jouer(e: R.Etat, maladresse = 0) {
       if (h.trouvee) { const g = R.ARMES[h.trouvee.base].genre, a = h.armes[g]; const m = (x: R.Stats) => R.chances(x).moyenne; R.prendreArme(e, h, (!a && g === 'tir' && h.id !== 'marcel') || m(R.statsArme(h.trouvee)) > m(a ? R.statsArme(a) : R.MAINS[h.id])); assert(!h.trouvee); }
       if (h.choix) { R.choisirTalent(e, h, R.HEROS[h.id].talents[e.graine & 1]); assert(h.talent && !h.choix); }
       const viser = R.ciblesEclat(e, h); if (viser.length >= (h.id === 'marcel' ? 1 : 3) && R.eclat(e, h, [...viser].sort((a, b) => R.resistance(e, b) - R.resistance(e, a))[0])) continue;
+      if (!R.mage(h.id)) { // compétences : la plus utile d'abord, sans gâcher
+        const c = (k: R.SortId) => (R.peutLancer(e, h, k) ? R.ciblesSort(e, h, k) : []), z = (k: R.SortId) => (c(k) as R.Zombie[]).sort((a, b) => R.resistance(e, b) - R.resistance(e, a));
+        const joue = (k: R.SortId, ou?: R.Case) => !!R.lancerSort(e, h, k, ou), nb = (x: R.Case, d: number) => e.zombies.filter((b) => Math.hypot(b.x - x.x, b.y - x.y) <= d).length;
+        if (h.id === 'nadia' && (c('passage-force').some((x) => nb(h, 5) > 1 && joue('passage-force', x)) || z('portiere').some((x) => joue('portiere', x)))) continue;
+        if (h.id === 'marcel' && (c('cochonnet').some((x) => nb(x, 3) > 3 && joue('cochonnet', x)) || z('rafle').some((x) => joue('rafle', x)) || z('plombee').some((x) => joue('plombee', x)))) continue;
+        if (h.id === 'ines' && (z('arc').some((x) => joue('arc', x)) || z('decharge').some((x) => joue('decharge', x)) || c('derivation').some((x) => nb(x, 3) > 1 && joue('derivation', x)))) continue;
+        if (h.id === 'tiago' && (c('farine').length > 2 && joue('farine') || z('fournee').some((x) => joue('fournee', x)) || c('pain').some((x) => (x as R.Heros).pv < 3) && joue('pain'))) continue;
+      }
       if (R.mage(h.id) && h.charge < 2 && R.eclat(e, h)) continue;
       if (h.id === 'soline' && (R.ciblesSort(e, h, 'aurore').length > 1 && R.lancerSort(e, h, 'aurore') || R.ciblesSort(e, h, 'trait').some((b) => R.lancerSort(e, h, 'trait', b)))) continue;
       if (h.id === 'anselme' && (R.ciblesSort(e, h, 'glas').length > 3 && R.lancerSort(e, h, 'glas') || R.ciblesSort(e, h, 'emprise').some((b) => R.lancerSort(e, h, 'emprise', b)))) continue;
@@ -110,7 +146,7 @@ if (!isMainThread) {
   const { niveau, n, m } = workerData as Lot;
   const p = Array.from({ length: 200 }, (_, i) => jouer(R.nouvellePartie(ordre(i).slice(0, n).map((id) => ({ id, joueur: '' })), niveau, i * 7919 + n), m));
   const moy = (f: (e: R.Etat) => number) => (p.reduce((t, e) => t + f(e), 0) / p.length).toFixed(1);
-  parentPort!.postMessage({ victoires: pc(p.filter((e) => e.gagne).length, p.length), tours: moy((e) => e.tour), tues: moy((e) => e.tues), tard: pc(p.filter((e) => /tard/.test(e.raison)).length, p.length), heros: p.flatMap((e) => e.heros.map((h) => [h.id, +e.gagne])) });
+  parentPort!.postMessage({ victoires: pc(p.filter((e) => e.gagne).length, p.length), tours: moy((e) => e.tour), tues: moy((e) => e.tues), niveau: moy((e) => e.heros.reduce((t, h) => t + R.niveauHeros(h), 0) / e.heros.length), tard: pc(p.filter((e) => /tard/.test(e.raison)).length, p.length), heros: p.flatMap((e) => e.heros.map((h) => [h.id, +e.gagne])) });
 } else {
   // une partie du calcul par cœur de l'ordinateur
   const { availableParallelism } = await import('node:os');
@@ -122,7 +158,7 @@ if (!isMainThread) {
   for (const niveau of ['balade', 'nuit', 'cauchemar']) for (const n of [2, 3, 4]) {
     const [bon, moyen] = [0, 0.35].map((m) => bilans.get(`${niveau}${n}${m}`));
     for (const [id, g] of [...bon.heros, ...moyen.heros]) (parHeros[id] ??= []).push(g);
-    console.log(niveau, `${n} héros : bon joueur ${bon.victoires} %, maladroit ${moyen.victoires} %, tours ${moyen.tours}, tués ${moyen.tues}, trop tard ${moyen.tard} %`);
+    console.log(niveau, `${n} héros : bon joueur ${bon.victoires} %, maladroit ${moyen.victoires} %, tours ${moyen.tours}, tués ${moyen.tues}, niveau moyen ${bon.niveau} / ${moyen.niveau}, trop tard ${moyen.tard} %`);
   }
   console.log('victoires par héros', Object.entries(parHeros).map(([k, v]) => `${k} ${pc(v.reduce((a, b) => a + b, 0), v.length)} %`).join(', '));
 }

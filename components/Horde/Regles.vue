@@ -18,7 +18,8 @@
       <dt><i>1</i>Rallumer</dt><dd>À côté d’un lampadaire éteint. Il tient 3 tours.</dd>
       <dt><i>1</i>Relever</dt><dd>À côté d’un ami à terre. Au bout de 3 tours sans aide, la partie est perdue.</dd>
       <dt><i>1</i>Poser les fusibles</dt><dd>À côté du transformateur.</dd>
-      <dt><i>2</i>Coup d’éclat</dt><dd>Le pouvoir propre à chaque héros, une fois par tour.</dd>
+      <dt><i>1</i>Compétence</dt><dd>À débloquer en gagnant des niveaux.</dd>
+      <dt><i>2</i>Coup d’éclat</dt><dd>Le grand pouvoir de chaque héros, une fois par tour, à partir du niveau 5.</dd>
     </dl>
     <p>Utiliser un objet du sac ne coûte rien.</p>
 
@@ -30,9 +31,11 @@
     </ol>
     <p>Le nombre au-dessus d’un zombie est sa résistance restante. Ses blessures restent d’une attaque à l’autre, et entre héros.</p>
 
-    <h3>Coups d’éclat et magie</h3>
-    <p>La magie et les coups d’éclat ne ratent jamais. Chaque héros a un <b>coup d’éclat</b> qui coûte 2 actions. Soline et Anselme lancent aussi des <b>sorts</b> : une action, plus des braises ou des ombres.</p>
-    <ul class="sorts"><li v-for="id in ORDRE" :key="id"><img :src="imgPouvoir(id, true)" alt="" loading="lazy"><p><b>{{ HEROS[id].eclat.nom }}</b> ({{ HEROS[id].nom }}). {{ HEROS[id].eclat.texte }}</p></li><li v-for="(s, k) in SORTS" :key="k"><img :src="imgPouvoir(k, true)" alt="" loading="lazy"><p><b>{{ s.nom }}</b> ({{ HEROS[s.qui].nom }}, {{ s.cout }}). {{ s.texte }}</p></li></ul>
+    <h3>L’expérience et les niveaux</h3>
+    <p>Au départ, un héros n’a que son arme et son don. Celui qui élimine un zombie gagne son <b>expérience</b> : 1 pour un zombie ordinaire, 2 ou 3 pour les plus coriaces. Les amis qui l’avaient blessé avant gagnent 1.</p>
+    <p>Niveaux 2, 4 et 6 : une <b>compétence</b>. Niveau 3 : un <b>talent</b> au choix. Niveau 5 : le <b>coup d’éclat</b>. Niveau 7 : une <b>4e action</b> à chaque tour.</p>
+    <p>Une compétence coûte 1 action et ne rate jamais. Elle a ensuite besoin de quelques tours de repos. Celles de Soline et d’Anselme se paient plutôt en braises ou en ombres.</p>
+    <template v-for="id in ORDRE" :key="id"><h4>{{ HEROS[id].nom }}</h4><ul class="sorts"><li v-for="n in [2, 4, 5, 6]" :key="n"><HordePouvoir :k="gain(id, n).k" :couleur="HEROS[id].couleur" mini /><p><b>{{ gain(id, n).nom }}</b>, niveau {{ n }}. {{ gain(id, n).texte }}</p></li></ul></template>
 
     <h3>Les maisons</h3>
     <p>L’intérieur d’une maison est dans le noir : caisses et zombies y sont invisibles. Dès qu’un héros passe la porte, il s’arrête sur le seuil et l’intérieur est révélé à toute l’équipe, pour le reste de la partie.</p>
@@ -54,33 +57,32 @@
 
     <h3>Les zombies</h3>
     <ul class="bestiaire">
-      <li v-for="(b, k) in ZOMBIES" :key="k"><img :src="imgZombie(k)" alt="" loading="lazy"><div><b>{{ b.nom }}</b><span>Résistance {{ b.dur }}, {{ b.pas }} cases, {{ b.mal }} cœur{{ b.mal > 1 ? 's' : '' }}</span><span>{{ b.texte }}</span></div></li>
+      <li v-for="(b, k) in ZOMBIES" :key="k"><img :src="imgZombie(k)" alt="" loading="lazy"><div><b>{{ b.nom }}</b><span>Résistance {{ b.dur }}, expérience {{ b.xp }}, {{ b.pas }} cases, {{ b.mal }} cœur{{ b.mal > 1 ? 's' : '' }}</span><span>{{ b.texte }}</span></div></li>
     </ul>
     <p>Un zombie qui te rejoint ne mord qu’au tour suivant, sauf le Cavaleur, qui mord tout de suite.</p>
-
-    <h3>Le cran</h3>
-    <p>Chaque zombie éliminé, fusible trouvé ou lampadaire rallumé donne du cran. À 5, tu choisis un talent. À 8, tu gagnes une 4e action.</p>
 
     <h3>Se déplacer sur le plateau</h3>
     <p>Un doigt pour glisser, deux doigts pour tourner et zoomer. À la souris : clic gauche, clic droit et molette.</p>
   </div>
 </template>
 <script setup lang="ts">
+import HordePouvoir from '@/components/Horde/Pouvoir.vue';
 import HordeStats from '@/components/Horde/Stats.vue';
-import { ARMES, BOUCHES, HEROS, ORDRE, SORTS, TRAITS, VAGUES, ZOMBIES } from '@/utils/horde/regles';
-import { imgArme, imgPouvoir, imgVague, imgZombie } from '@/utils/horde/images';
+import { ARMES, BOUCHES, HEROS, ORDRE, TRAITS, VAGUES, ZOMBIES, gain } from '@/utils/horde/regles';
+import { imgArme, imgVague, imgZombie } from '@/utils/horde/images';
 </script>
 <style scoped>
 .regles { display: grid; gap: 10px; }
 h2 { font: 600 30px/1 var(--plaque); }
 h3 { font: 600 21px/1.1 var(--plaque); margin-top: 12px; color: var(--jaune); }
+h4 { font: 600 20px/1 var(--plaque); margin-top: 6px; }
 ol { list-style: decimal; padding-left: 22px; display: grid; gap: 6px; }
 dl { display: grid; gap: 4px; }
 dt { font-weight: 700; display: flex; gap: 10px; align-items: center; margin-top: 6px; }
 dt i { font: 600 18px/30px var(--plaque); width: 34px; height: 30px; text-align: center; border-radius: 7px; background: var(--os); color: #120d08; }
 dd { padding-left: 44px; }
 .sorts, .vagues { display: grid; gap: 8px; font-size: 16px; line-height: 1.3; }
-.sorts li { display: grid; grid-template-columns: 60px 1fr; gap: 12px; align-items: center; } .sorts img { width: 60px; height: 60px; border-radius: 4px; }
+.sorts li { display: grid; grid-template-columns: 60px 1fr; gap: 12px; align-items: center; } .sorts li > :first-child { width: 60px; height: 60px; border-radius: 4px; overflow: hidden; } .sorts img { width: 60px; height: 60px; border-radius: 4px; }
 .vagues { grid-template-columns: 1fr 1fr; gap: 12px; } .vagues img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; margin-bottom: 4px; filter: brightness(1.35); }
 .armes { display: grid; gap: 10px; } .armes li { display: grid; grid-template-columns: 76px 1fr; column-gap: 12px; align-items: center; } .armes img { grid-row: span 2; width: 76px; height: 76px; border-radius: 4px; } .armes b { font: 600 22px/1 var(--plaque); }
 .traits { display: grid; gap: 4px; font-size: 16px; line-height: 1.3; } .traits b { font-weight: 600; }

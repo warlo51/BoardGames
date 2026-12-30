@@ -17,7 +17,7 @@
         <ul class="equipe">
           <li v-for="id in ORDRE" :key="id" :class="{ pris: choix[id].pris }" :style="{ '--c': HEROS[id].couleur }">
             <button :aria-pressed="choix[id].pris" @click="basculer(id)">
-              <img :src="I.imgHeros(id)" alt=""><b>{{ HEROS[id].nom }}</b><span>{{ HEROS[id].metier }}</span><em>{{ HEROS[id].don }}</em><em class="fort"><strong>{{ HEROS[id].eclat.nom }}</strong>{{ HEROS[id].eclat.texte }}</em>
+              <img :src="I.imgHeros(id)" alt=""><b>{{ HEROS[id].nom }}</b><span>{{ HEROS[id].metier }}</span><em>{{ HEROS[id].don }}</em><em class="fort"><strong>À débloquer</strong>{{ [...R.sortsDe(id).map((k) => R.SORTS[k].nom), HEROS[id].eclat.nom].join(', ') }}</em>
             </button>
             <input v-if="choix[id].pris" v-model="choix[id].joueur" maxlength="12" :aria-label="`Qui joue ${HEROS[id].nom} ?`" placeholder="Qui joue ?">
           </li>
@@ -42,7 +42,7 @@
       </header>
 
       <p v-if="!annonce && !jet" class="vague" :class="{ proche: etat.vague === 1 }">{{ etat.vague === 1 ? 'Vague à la fin de ce tour' : `Vague dans ${etat.vague} tours` }}</p>
-      <div v-if="annonce?.nom" :key="annonce.nom" class="annonce" :class="{ pouvoir: annonce.pouvoir }" role="status"><img v-if="annonce.image" :src="annonce.image" alt=""><small v-if="annonce.des[0]">{{ annonce.des[0] }} + {{ annonce.des[1] }}<template v-if="bonusNuit"> + {{ bonusNuit }} (la nuit avance)</template></small><b>{{ annonce.nom }}</b><span>{{ annonce.texte }}</span></div>
+      <div v-if="annonce?.nom" :key="annonce.nom" class="annonce" :class="{ pouvoir: annonce.pouvoir }" role="status"><HordePouvoir v-if="annonce.k" class="fond" :k="annonce.k" :couleur="couleurDe(annonce.k)" /><img v-else-if="annonce.image" :src="annonce.image" alt=""><small v-if="annonce.des[0]">{{ annonce.des[0] }} + {{ annonce.des[1] }}<template v-if="bonusNuit"> + {{ bonusNuit }} (la nuit avance)</template></small><b>{{ annonce.nom }}</b><span>{{ annonce.texte }}</span></div>
       <p v-if="message" class="message" :class="{ illustre: vignette }" role="status"><img v-if="vignette" :src="vignette" alt="">{{ message }}</p>
 
       <div v-if="jet" :key="jet.cle" class="jet" :class="{ rate: !jet.degats }" role="status">
@@ -56,14 +56,15 @@
         <p v-if="alerte" class="alerte">{{ alerte }}</p>
         <ul class="equipiers">
           <li v-for="h in etat.heros" :key="h.id" :class="{ actif: h.id === choisi }"><button :class="{ sol: h.sol, monte: h.monte }" :style="{ '--c': HEROS[h.id].couleur }" :disabled="occupe" :aria-label="h.id === choisi ? `Fiche de ${HEROS[h.id].nom}` : undefined" @click="h.id === choisi ? (fiche = true) : choisir(h.id)">
-            <span class="visage"><img :src="I.visageHeros(h.id)" alt=""><u v-if="h.id === choisi" aria-hidden="true">i</u><em v-else-if="etat.phase === 'jouer' && h.actions">{{ h.actions }}</em><em v-if="h.sol && !h.monte && h.id !== choisi" class="delai">{{ h.sol - 1 }}</em></span>
+            <span class="visage"><img :src="I.visageHeros(h.id)" alt=""><u v-if="h.id === choisi" aria-hidden="true">i</u><i v-if="h.id === choisi" class="niv" :aria-label="`niveau ${R.niveauHeros(h)}`">niv. {{ R.niveauHeros(h) }}</i><em v-else-if="etat.phase === 'jouer' && h.actions">{{ h.actions }}</em><em v-if="h.sol && !h.monte && h.id !== choisi" class="delai">{{ h.sol - 1 }}</em></span>
             <span class="qui"><b>{{ h.joueur || HEROS[h.id].nom }}</b>
               <i v-if="h.monte">à bord</i><i v-else-if="h.sol" :aria-label="`à terre, encore ${h.sol - 1} tours pour le relever`">à terre</i><i v-else class="coeurs" :aria-label="`${h.pv} cœurs`"><s v-for="n in pvMax(etat, h)" :key="n" :class="{ vide: n > h.pv }" /></i>
               <template v-if="h.id === choisi && R.actif(h)">
                 <i class="points" :aria-label="`${h.actions} actions`"><s v-for="n in Math.max(R.nbActions(h), h.actions)" :key="n" :class="{ vide: n > h.actions }" /><span>{{ h.actions > 1 ? 'actions' : 'action' }}</span></i>
-                <i v-if="R.mage(h.id)" class="charge" :class="h.id" :aria-label="`${h.charge} ${h.id === 'soline' ? 'braises' : 'ombres'}`"><s v-for="n in R.chargeMax(h)" :key="n" :class="{ vide: n > h.charge }" /></i>
+                <i v-if="R.mage(h.id) && R.connus(h).length" class="charge" :class="h.id" :aria-label="`${h.charge} ${h.id === 'soline' ? 'braises' : 'ombres'}`"><s v-for="n in R.chargeMax(h)" :key="n" :class="{ vide: n > h.charge }" /></i>
               </template>
             </span>
+            <span v-if="h.id === choisi && R.suivant(h)" class="xp" role="img" :aria-label="`Niveau suivant : encore ${R.suivant(h)!.manque} d’expérience`"><s :style="{ width: `${R.suivant(h)!.part * 100}%` }" /></span>
           </button></li>
         </ul>
 
@@ -75,8 +76,9 @@
           <p v-else-if="!R.actif(heros)" class="absent">{{ heros.monte ? 'À l’abri dans le bus.' : `À terre : un ami a ${heros.sol - 1} tour${heros.sol > 2 ? 's' : ''} pour venir le relever.` }}</p>
           <div v-else class="cases">
             <button v-for="g in actions" :key="g.genre + g.index" class="case geste" :disabled="occupe || !peut(g)" @click="faire(g)"><span class="vue"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONES[g.genre]" /></svg></span><b>{{ NOMS[g.genre] }}</b><i v-if="!g.cout">gratuit</i></button>
-            <button v-for="k in R.sortsDe(heros.id)" :key="k" class="case" :class="[heros.id, { vise: visee === k }]" :title="R.SORTS[k].texte" :disabled="occupe || !R.peutLancer(etat, heros, k)" @click="sort(k)"><span class="vue"><img :src="I.imgPouvoir(k, true)" alt=""></span><b>{{ R.SORTS[k].nom }}</b><i class="cout" :aria-label="`${R.SORTS[k].cout} ${heros.id === 'soline' ? 'braises' : 'ombres'}`"><s v-for="n in R.SORTS[k].cout" :key="n" /></i></button>
-            <button class="case eclat" :class="{ vise: visee === 'eclat' }" :title="HEROS[heros.id].eclat.texte" :disabled="occupe || !eclatPret" @click="faireEclat()"><span class="vue"><img :src="I.imgPouvoir(heros.id, true)" alt=""></span><b>{{ HEROS[heros.id].eclat.nom }}</b><i>2 actions</i></button>
+            <button v-for="k in R.connus(heros)" :key="k" class="case" :class="[heros.id, { vise: visee === k }]" :title="R.SORTS[k].texte" :disabled="occupe || !R.peutLancer(etat, heros, k)" @click="sort(k)"><span class="vue"><HordePouvoir :k="k" :couleur="HEROS[heros.id].couleur" mini /></span><b>{{ R.SORTS[k].nom }}</b><i v-if="heros.repos[k]">{{ heros.repos[k] }} tour{{ heros.repos[k]! > 1 ? 's' : '' }}</i><i v-else-if="R.SORTS[k].cout" class="cout" :aria-label="`${R.SORTS[k].cout} ${heros.id === 'soline' ? 'braises' : 'ombres'}`"><s v-for="n in R.SORTS[k].cout" :key="n" /></i></button>
+            <button v-if="R.aEclat(heros)" class="case eclat" :class="{ vise: visee === 'eclat' }" :title="HEROS[heros.id].eclat.texte" :disabled="occupe || !eclatPret" @click="faireEclat()"><span class="vue"><img :src="I.imgPouvoir(heros.id, true)" alt=""></span><b>{{ HEROS[heros.id].eclat.nom }}</b><i>2 actions</i></button>
+            <button v-if="prochain" class="case verrou" :aria-label="`${prochain.nom}, au niveau ${prochain.niveau}`" @click="dire(`Niveau ${prochain.niveau}, encore ${prochain.manque} d’expérience. ${prochain.nom} : ${prochain.texte}`, 6000)"><span class="vue"><HordePouvoir :k="prochain.k" :couleur="HEROS[heros.id].couleur" mini /></span><b>{{ prochain.nom }}</b><i>niv. {{ prochain.niveau }}</i></button>
             <button v-for="a in armesDe(heros)" :key="R.nomArme(a)" class="case arme" :class="`rang${a.rang}`" :title="decrire(a)" @click="dire(decrire(a), 5000, I.imgArme(a.base, true))"><span class="vue"><img :src="I.imgArme(a.base, true)" alt=""></span><b>{{ R.ARMES[a.base].nom }}</b><i>{{ R.statsArme(a).jets }}×{{ R.statsArme(a).degats }}</i></button>
             <button v-for="[o, n] in sacDe(heros)" :key="o" class="case objet" :class="{ vise: visee === 'petard' && o === 'petard' }" :title="OBJETS[o].texte" :disabled="occupe" @click="prendreObjet(o)"><span class="vue"><img :src="I.imgObjet(o, true)" alt=""></span><b>{{ OBJETS[o].nom }}</b><i v-if="n > 1">×{{ n }}</i></button>
           </div>
@@ -102,10 +104,19 @@
           <button class="gros jaune" @click="trancher(true)">Prendre</button><button class="gros discret" @click="trancher(false)">Laisser au sol</button>
         </div>
       </div>
-      <div v-else-if="talent && !occupe && !trouvaille" class="voile">
+      <div v-else-if="talent && !(nouveaute && nouveaute.niveau < R.NIVEAU_TALENT) && !occupe && !trouvaille" class="voile">
         <div class="carte butin" role="dialog" aria-modal="true" aria-label="Nouveau talent">
-          <img class="portrait" :src="I.imgHeros(talent.id)" alt=""><b>{{ HEROS[talent.id].nom }} s’endurcit</b><p>Choisis un talent, pour toute la partie.</p>
+          <img class="portrait" :src="I.imgHeros(talent.id)" alt=""><small>Niveau {{ R.NIVEAU_TALENT }}</small><b>{{ HEROS[talent.id].nom }} s’endurcit</b><p>Choisis un talent, pour toute la partie.</p>
           <button v-for="t in HEROS[talent.id].talents" :key="t" class="fiche" @click="apprendre(t)"><b>{{ R.TALENTS[t].nom }}</b><p>{{ R.TALENTS[t].texte }}</p></button>
+        </div>
+      </div>
+
+      <div v-else-if="nouveaute && !occupe && !trouvaille && etat.phase !== 'fin'" class="voile" @click="nouveautes.shift()">
+        <div class="carte butin" role="dialog" aria-modal="true" aria-label="Niveau gagné">
+          <small>{{ HEROS[nouveaute.qui].nom }} passe au niveau {{ nouveaute.niveau }}</small>
+          <div class="gain"><HordePouvoir :k="nouveaute.k" :couleur="HEROS[nouveaute.qui].couleur" /></div>
+          <b>{{ nouveaute.nom }}</b><p>{{ nouveaute.texte }}</p><p v-if="nouveaute.prix" class="prix">{{ nouveaute.prix }}</p>
+          <button class="gros jaune">Continuer</button>
         </div>
       </div>
 
@@ -116,7 +127,7 @@
           <div class="bilan">
           <p class="raison">{{ etat.raison }}</p>
           <p>{{ etat.tour }} tour{{ etat.tour > 1 ? 's' : '' }}, {{ etat.tues }} zombie{{ etat.tues > 1 ? 's' : '' }} éliminé{{ etat.tues > 1 ? 's' : '' }}, {{ etat.fusibles }} fusible{{ etat.fusibles > 1 ? 's' : '' }} posé{{ etat.fusibles > 1 ? 's' : '' }}.</p>
-          <ul><li v-for="h in etat.heros" :key="h.id"><img :src="I.visageHeros(h.id)" alt=""><b>{{ h.joueur || HEROS[h.id].nom }}</b><span>{{ h.cran }} de cran</span></li></ul>
+          <ul><li v-for="h in etat.heros" :key="h.id"><img :src="I.visageHeros(h.id)" alt=""><b>{{ h.joueur || HEROS[h.id].nom }}</b><span>niveau {{ R.niveauHeros(h) }}</span></li></ul>
           <button class="gros jaune" @click="commencer">Rejouer</button><button class="gros discret" @click="quitter">Changer d’équipe</button>
           </div>
         </div>
@@ -142,8 +153,10 @@ import * as R from '@/utils/horde/regles';
 import type { Arme, Zombie, Case, Etat, Fait, Geste, Heros, HerosId, Niveau, Objet, SortId, Talent } from '@/utils/horde/regles';
 import type { Scene, Tape } from '@/utils/horde/scene';
 import { creerSons } from '@/utils/horde/sons';
+import { DESSINS } from '@/utils/horde/icones';
 import * as I from '@/utils/horde/images';
 import HordeFiche from '@/components/Horde/Fiche.vue';
+import HordePouvoir from '@/components/Horde/Pouvoir.vue';
 import HordeStats from '@/components/Horde/Stats.vue';
 import HordeDe from '@/components/Horde/De.vue';
 import HordeRegles from '@/components/Horde/Regles.vue';
@@ -163,7 +176,7 @@ const ecran = ref<'accueil' | 'jeu'>('accueil'), pret = ref(false), panne = ref(
 const etat = ref<Etat | null>(null), sauvegarde = ref<Etat | null>(null);
 const choix = reactive(Object.fromEntries(ORDRE.map((id) => [id, { pris: ['nadia', 'tiago', 'soline', 'anselme'].includes(id), joueur: '' }])) as Record<HerosId, { pris: boolean; joueur: string }>);
 const niveau = ref<Niveau>('balade'), choisi = ref<HerosId>('nadia'), passe = ref<string[]>([]);
-const occupe = ref(false), horde = ref(false), visee = ref<null | 'petard' | 'eclat' | SortId>(null), annonce = ref<{ des: [number, number]; nom: string; texte: string; image?: string; pouvoir?: boolean } | null>(null), fiche = ref(false), vignette = ref(''), menu = ref(false), regles = ref(false), muet = ref(false), vite = ref(false), message = ref(''), trouvaille = ref<Objet | null>(null);
+const occupe = ref(false), horde = ref(false), visee = ref<null | 'petard' | 'eclat' | SortId>(null), annonce = ref<{ des: [number, number]; nom: string; texte: string; image?: string; k?: HerosId | SortId; pouvoir?: boolean } | null>(null), fiche = ref(false), vignette = ref(''), menu = ref(false), regles = ref(false), muet = ref(false), vite = ref(false), message = ref(''), trouvaille = ref<Objet | null>(null);
 let scene: Scene | undefined, minuterie: ReturnType<typeof setTimeout> | undefined;
 const sons = creerSons();
 
@@ -192,6 +205,11 @@ const arme = computed(() => { const h = etat.value?.heros.find((x) => x.trouvee)
   const actuelle = ancienne ? { nom: R.nomArme(ancienne), s: R.statsArme(ancienne) } : genre === 'coup' || h.id === 'marcel' ? { nom: HEROS[h.id].arme, s: genre === 'coup' && h.id === 'marcel' ? { ...R.MAINS[h.id], loin: 1 } : R.MAINS[h.id] } : null;
   return { h, a, ancienne, actuelle };
 });
+const prochain = computed(() => (heros.value ? R.suivant(heros.value) : null));
+const couleurDe = (k: HerosId | SortId) => HEROS[k in HEROS ? (k as HerosId) : R.SORTS[k as SortId].qui].couleur;
+// Les niveaux gagnés pendant une action, montrés un par un ensuite. Le talent a sa propre fenêtre.
+const nouveautes = ref<{ qui: HerosId; niveau: number }[]>([]);
+const nouveaute = computed(() => { const n = nouveautes.value[0]; if (!n) return null; const g = R.gain(n.qui, n.niveau); return { ...n, ...g, prix: g.k in R.SORTS ? R.prix(g.k as SortId) : g.k in HEROS ? '2 actions, une fois par tour.' : '' }; });
 const talent = computed(() => (etat.value?.phase === 'fin' ? undefined : etat.value?.heros.find((x) => x.choix)));
 const eclatPret = computed(() => !!etat.value && !!heros.value && R.eclatPret(etat.value, heros.value));
 const retenu = computed(() => (etat.value && heros.value ? R.retenu(etat.value, heros.value) : 0));
@@ -238,7 +256,7 @@ async function executer(avant: string, faits: Fait[] | null, refus: string, irre
   occupe.value = false;
   for (const f of faits) {
     if (f.t === 'trouve') trouvaille.value = f.objet;
-    if (f.t === 'cran' && f.niveau === 3) dire(`${HEROS[f.qui].nom} n’a plus peur : une action de plus à chaque tour.`, 5000);
+    if (f.t === 'niveau' && f.niveau !== R.NIVEAU_TALENT) nouveautes.value.push({ qui: f.qui, niveau: f.niveau });
     if (f.t === 'courant') dire('Le courant est revenu. Tout le monde au bus !', 5000);
   }
   garder();
@@ -265,7 +283,7 @@ async function taper(t: Tape) {
     const a = photo(), v = visee.value, b = e.zombies.find((x) => x.x === t.ou.x && x.y === t.ou.y);
     if (v === 'petard') return executer(a, R.utiliser(e, h, 'petard', t.ou), 'Trop loin, ou caché derrière un mur.', true);
     if (v === 'eclat') return executer(a, R.eclat(e, h, b), 'Touche un zombie en vue.', true);
-    return executer(a, R.lancerSort(e, h, v, t.ou), 'Touche une case orange.', true);
+    return executer(a, R.lancerSort(e, h, v, t.ou), 'Touche une case orange.', v !== 'depart' && v !== 'derivation');
   }
   if (t.quoi === 'heros') { const g = actions.value.find((x) => x.genre === 'relever' && e.heros[x.index].id === t.id); return g ? faire(g) : choisir(t.id); }
   if (t.quoi === 'geste') { const g = actions.value.find((x) => x.ou.x === t.ou.x && x.ou.y === t.ou.y); return g && faire(g); }
@@ -293,7 +311,7 @@ async function attaquer() {
 function renoncer() { visee.value = null; message.value = ''; reperer(); }
 async function sort(k: SortId) {
   const e = etat.value!, h = heros.value!;
-  if (R.SORTS[k].cible) { visee.value = visee.value === k ? null : k; if (visee.value) dire(R.SORTS[k].texte, 6000, I.imgPouvoir(k, true)); return reperer(); }
+  if (R.SORTS[k].cible) { visee.value = visee.value === k ? null : k; if (visee.value) dire(R.SORTS[k].texte, 6000, DESSINS[k] ? '' : I.imgPouvoir(k, true)); return reperer(); }
   await executer(photo(), R.lancerSort(e, h, k), 'Pas maintenant.', true);
 }
 async function faireEclat() {
@@ -349,7 +367,7 @@ function commencer() {
 function reprendre() { sons.reveiller(); entrer(sauvegarde.value!); }
 async function entrer(e: Etat) {
   etat.value = e; ecran.value = 'jeu'; choisi.value = (e.heros.find((h) => h.actions) ?? e.heros.find(R.actif) ?? e.heros[0]).id;
-  passe.value = []; visee.value = null; proie.value = null; jet.value = null; trouvaille.value = null; message.value = ''; sons.tension = 0;
+  passe.value = []; nouveautes.value = []; visee.value = null; proie.value = null; jet.value = null; trouvaille.value = null; message.value = ''; sons.tension = 0;
   scene!.accorder(toRaw(e)); reperer(); await nextTick(); mesurer(); scene!.cadrer(heros.value!);
   if (e.tour === 1) dire('Trois actions par héros. Touche une case claire pour avancer.', 6000);
   void I.precharger(e.heros.map((h) => h.id));
@@ -376,7 +394,7 @@ onMounted(async () => {
   try {
     const { creerScene } = await import('@/utils/horde/scene');
     if (!toile.value) return;
-    scene = creerScene(toile.value, { tape: taper, son: sons.jouer, jet: (j) => { clearTimeout(finJet); message.value = ''; jet.value = { ...j, cle: Date.now() }; }, annonce: (a) => { annonce.value = a && { ...a, image: a.pouvoir ? I.imgPouvoir(a.pouvoir) : I.imgVague(a.nom), pouvoir: !!a.pouvoir }; } });
+    scene = creerScene(toile.value, { tape: taper, son: sons.jouer, jet: (j) => { clearTimeout(finJet); message.value = ''; jet.value = { ...j, cle: Date.now() }; }, annonce: (a) => { annonce.value = a && { ...a, image: a.pouvoir ? '' : I.imgVague(a.nom), k: a.pouvoir, pouvoir: !!a.pouvoir }; } });
   } catch (e) { console.error(e); panne.value = 'Ce navigateur n’arrive pas à afficher la 3D. Essaie avec Chrome ou Safari à jour.'; return; }
   scene.accorder(R.nouvellePartie((['nadia', 'marcel', 'soline', 'anselme'] as HerosId[]).map((id) => ({ id, joueur: '' })), 'nuit', 4));
   veilleur = new ResizeObserver(mesurer);
@@ -468,6 +486,11 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .points span { display: none; } .points { display: flex; gap: 4px; align-items: center; } .points s { width: 13px; height: 14px; border-radius: 3px; background: var(--os); } .points s.vide { background: #3a4248; } .points span { margin-left: 2px; }
 .charge { display: flex; gap: 3px; } .charge s { width: 9px; height: 9px; transform: rotate(45deg) scale(.85); background: #ff8a35; } .charge.anselme s { background: #79c98a; } .charge s.vide { background: #3a4248; }
 
+.actif button { position: relative; overflow: hidden; } .niv { position: absolute; inset: auto 0 3px; padding: 3px 0; background: #0b0d0fd0; color: var(--jaune); font: 600 15px/1 var(--plaque); text-align: center; }
+.xp { position: absolute; inset: auto 0 0; height: 4px; background: #0b0d0f; } .xp s { display: block; height: 100%; background: var(--jaune); transition: width .4s; }
+.verrou { background: #12171a; color: #a9b3ba; } .verrou .vue { filter: grayscale(1) brightness(.55); } .verrou i { color: var(--jaune); }
+@media (max-width: 999px) { .case:has(> i:not(.cout)) :deep(.dessin) { justify-items: start; padding-left: 3px; } .case:has(> i:not(.cout)) :deep(svg) { width: 45%; } }
+.gain { width: 170px; height: 170px; margin: 0 auto; border-radius: 6px; overflow: hidden; } .gain img { width: 100%; height: 100%; object-fit: cover; } .prix { color: var(--jaune); font-size: 16px; }
 .tiroir { display: grid; gap: 8px; min-width: 0; }
 .cases { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .case { position: relative; display: grid; grid-template-rows: 38px 1fr; height: 70px; background: #1d2428; border-radius: 4px; overflow: hidden; text-align: center; }
@@ -488,7 +511,7 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .annonce img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; filter: brightness(1.25); mask: linear-gradient(#0000, #000 12% 80%, #0000), linear-gradient(90deg, #0000, #000 12% 88%, #0000); mask-composite: intersect; }
 .annonce b { font: 600 clamp(44px, 13vw, 76px)/.95 var(--plaque); color: #ee6248; } .annonce small { font: 600 24px/1 var(--plaque); } .annonce span { font-size: 18px; }
 .annonce b, .annonce small, .annonce span { text-shadow: 0 0 6px #000, 0 1px 14px #000, 0 0 30px #000; }
-.annonce.pouvoir { width: min(68vw, 300px, 56vh); aspect-ratio: 1; padding: 12px; background: #0b0d0f; border-radius: 6px; box-shadow: 0 10px 40px #000; } .annonce.pouvoir img { z-index: 0; filter: none; border-radius: 6px; -webkit-mask: linear-gradient(#000 60%, #0003); mask: linear-gradient(#000 60%, #0003); } .annonce.pouvoir > :not(img) { position: relative; }
+.annonce.pouvoir { width: min(68vw, 300px, 56vh); aspect-ratio: 1; padding: 12px; background: #0b0d0f; border-radius: 6px; box-shadow: 0 10px 40px #000; } .annonce.pouvoir img { z-index: 0; filter: none; border-radius: 6px; -webkit-mask: linear-gradient(#000 60%, #0003); mask: linear-gradient(#000 60%, #0003); } .annonce.pouvoir > :not(img, .fond) { position: relative; } .annonce.pouvoir > span.fond { position: absolute; inset: 0; border-radius: 6px; padding-bottom: 60px; }
 .annonce.pouvoir b { font-size: 38px; color: var(--os); }
 @keyframes paraitre { from { opacity: 0; } }
 @media (max-width: 560px) { .annonce:not(.pouvoir) img { mask: linear-gradient(#0000, #000 12% 80%, #0000); } .annonce:not(.pouvoir) { aspect-ratio: auto; height: clamp(200px, 100dvh - 420px, 87vw); } }

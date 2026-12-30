@@ -15,12 +15,15 @@ Version 2 publiée le 30/12/2026 sous le nom « Rue des Blêmes ». Renommé « 
 
 De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un même écran, téléphone ou ordinateur. But : trouver 3 fusibles, les poser dans le transformateur, puis monter tous ensemble dans le dernier bus avant la limite de tours.
 
-- **Actions** : 3 par héros et par tour (4 à partir de 8 de cran), sans aucun dé en début de tour, à la demande de l'utilisateur (30/12/2026, principe de Zombicide). Avancer de 3 cases, attaquer, fouiller, rallumer, relever, poser : 1 action. Fouiller : une fois par tour et sans zombie au contact. S'éloigner d'un zombie au contact : 1 action de plus par zombie non sonné. Coup d'éclat : 2 actions, une fois par tour. Objets gratuits. Une ancienne sauvegarde à dés est convertie par `mettreAJour`.
+- **Actions** : 3 par héros et par tour (4 au niveau 7), sans aucun dé en début de tour, à la demande de l'utilisateur (30/12/2026, principe de Zombicide). Avancer de 3 cases, attaquer, fouiller, rallumer, relever, poser : 1 action. Fouiller : une fois par tour et sans zombie au contact. S'éloigner d'un zombie au contact : 1 action de plus par zombie non sonné. Compétence : 1 action. Coup d'éclat : 2 actions, une fois par tour. Objets gratuits. Une ancienne sauvegarde à dés est convertie par `mettreAJour`.
 - **Dés** : seulement pour attaquer, et pour tirer les vagues.
 - **Attaque** : une action, puis les dés de l'arme. Chaque dé qui atteint « Toucher » inflige les dégâts, un dé critique (6, parfois 5) inflige les dégâts critiques, aucun dé réussi est un échec. Les blessures s'additionnent (`plaie`). Magie, coups d'éclat et bouteille de gaz ne ratent jamais.
 - **Viser** : un premier appui sur un zombie montre les chances exactes de toucher, de critique et d'éliminer ; un second appui ou « Attaquer » lance les dés.
 - **Lumière** : un zombie éclairé perd 2 de résistance (sauf le Vigile), et la magie des zombies est bloquée.
-- **Héros** : Nadia, Marcel, Inès, Tiago, Soline (feu, braises), Anselme (ombres). Chacun a un don, un coup d'éclat, et un talent parmi deux à 5 de cran.
+- **Héros** : Nadia, Marcel, Inès, Tiago, Soline (feu, braises), Anselme (ombres). Au départ, chacun n'a que son arme et son don ; le reste se débloque par niveaux.
+- **Expérience et niveaux** (demande de l'utilisateur, 31/12/2026) : seuls les zombies éliminés donnent de l'expérience (1 à 3 selon la sorte, champ `xp` de `ZOMBIES`), à celui qui achève ; les amis qui avaient blessé le zombie (`par`) gagnent 1. Seuils : `PALIERS` (1, 3, 4, 6, 8, 10). Niveaux 2, 4, 6 : une compétence ; 3 : un talent parmi deux ; 5 : le coup d'éclat ; 7 : une 4e action. `gain(id, niveau)` et `suivant(h)` décrivent ces étapes pour l'interface.
+- **Compétences** : trois par héros, dans `SORTS` (l'ordre du tableau est l'ordre de déblocage). Les mages paient en braises ou en ombres (`cout`) et commencent à en gagner au niveau 2 ; les autres attendent quelques tours (`repos`, décompté dans `debutTour`). Elles ne ratent jamais. Effets des non-mages : `metier()`. Animations : fait `skill` dans `scene.ts`.
+- **Anciennes sauvegardes** : `mettreAJour` change le « cran » en expérience.
 - **Zombies** : Traînard, Cavaleur, Vigile, Souffleur, Murmurante (maudit, appelle un Traînard), Passeur (surgit du noir).
 - **Armes au hasard** : base (dés, toucher, dégâts, critique, portée) × état (solide : +1 dégât ; d'exception : +1 dégât, +2 critique, touche plus facilement) × particularité éventuelle. Tables `ARMES` et `MAINS` (arme de départ de chaque héros).
 - **Maisons dans le noir** : à la demande de l'utilisateur (30/12/2026), l'intérieur d'une boutique est caché (caisses, zombies, armes au sol) jusqu'à ce qu'un héros y entre ; il est alors révélé à tous pour la partie (`vus`, `cache`, `visible`, fait `revele`). On s'arrête sur le seuil d'une maison inconnue. Un zombie caché ne se vise pas, sauf au contact.
@@ -45,7 +48,7 @@ De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un mê
 
 Dans `figurines.ts`, une couleur qui commence par `!` rend la pièce lumineuse. En développement, `window.horde` donne accès à l'état et à la scène.
 
-Taux de victoire simulés avec 4 héros (bon joueur / joueur maladroit) : Petite nuit 100 / 73 %, Nuit noire 97 / 30 %, Nuit blanche 72 / 4 %.
+Taux de victoire simulés avec 4 héros (bon joueur / joueur maladroit) : Petite nuit 98 / 63 %, Nuit noire 89 / 18 %, Nuit blanche 59 / 5 %. En fin de partie, les héros sont en moyenne au niveau 4 ou 5. Pour compenser les débuts sans pouvoir, le `flux` de zombies a été baissé d'environ 20 %.
 
 ## Direction artistique
 
@@ -62,7 +65,7 @@ Les 48 illustrations générées par l'utilisateur sont dans `public/horde/img/`
 | Numéros | Fichiers | Où |
 | --- | --- | --- |
 | 01, 02 | `accueil` (téléphone), `accueil-large` (à partir de 900 px) | Fond de l'accueil |
-| 03-08 | `heros/<id>`, `<id>-visage` | Choix d'équipe, onglets, fiche du héros, talent, fin |
+| 03-08 | `heros/<id>`, `<id>-visage` | Choix d'équipe, portraits, fiche du héros, talent, fin |
 | 09-14 | `zombies/<sorte>`, `<sorte>-visage` | Règles, message quand on touche un zombie |
 | 15-20 | `vagues/<nom>` | Annonce de vague, règles |
 | 21-28 | `armes/<id>`, `<id>-mini` | Arme trouvée, boutons, règles, fiche |
@@ -74,7 +77,8 @@ Les 02, 14, 17 et 46 ont été refaites le 30/12/2026 ; l'utilisateur garde la 4
 
 Adresses dans `utils/horde/images.ts`. Tailles : fiches 600 px de large, cartes 560, vagues 1280, `-visage` 168, `-mini` 128 (recadrés serrés, un peu éclaircis). En cours de partie, les grandes images se chargent une par une en arrière-plan. Cache d'un jour : pour remplacer une image tout de suite, changer son nom. Le plateau et les figurines restent en 3D ; la ville n'est plus dessinée derrière l'accueil.
 
-La fiche d'un héros (`components/Horde/Fiche.vue`) s'ouvre en touchant son onglet quand il est déjà choisi.
+Les 12 compétences des héros sans magie n'ont pas encore d'illustration : `utils/horde/icones.ts` contient leurs dessins au trait, affichés par `components/Horde/Pouvoir.vue`. Pour en illustrer une : ajouter `pouvoirs/<id>.webp` et `-mini`, puis retirer son dessin.
+La fiche d'un héros (`components/Horde/Fiche.vue`) s'ouvre en touchant son portrait quand il est déjà choisi.
 
 ## Rendu 3D
 

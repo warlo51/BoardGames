@@ -81,7 +81,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   const halo = image('halo', 128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, '#ffd9a0cc'); r.addColorStop(0.3, '#e88a3a48'); r.addColorStop(1, '#c8601a00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   const haloBlanc = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 1, 32, 32, 32); r.addColorStop(0, '#ffffff'); r.addColorStop(0.16, '#ffffff90'); r.addColorStop(0.45, '#ffffff22'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; };
   const brume = image('brume', 256, 128, (g) => { for (let i = 0; i < 9; i++) { const x = 50 + ((i * 47) % 156), y = 50 + ((i * 29) % 34), r = g.createRadialGradient(x, y, 2, x, y, 46); r.addColorStop(0, '#8d9aa640'); r.addColorStop(1, '#8d9aa600'); g.fillStyle = r; g.fillRect(0, 0, 256, 128); } });
-  const perte = (t: string) => image(`p${t}`, 160, 96, (g) => { g.font = '600 88px "Saira Extra Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#050607'; g.lineJoin = 'round'; g.strokeText(t, 80, 52); g.fillStyle = '#d23a2c'; g.fillText(t, 80, 52); });
+  const perte = (t: string, or = t.startsWith('Niv')) => image(`p${t}`, 160, 96, (g) => { g.font = `600 ${or ? 62 : 88}px "Saira Extra Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#050607'; g.lineJoin = 'round'; g.strokeText(t, 80, 52); g.fillStyle = or ? '#f5b32c' : '#d23a2c'; g.fillText(t, 80, 52); });
   const tache = image('tache', 128, 128, (g) => { for (let i = 0; i < 26; i++) { const a = i * 2.4, d = (i * 7) % 52; g.fillStyle = '#4a0d0a'; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, Math.max(2, 20 - d * 0.36), 0, 7); g.fill(); } });
   // une lanterne : verre lumineux, halo serré, grand halo dans la brume et cône de lumière où tombe la pluie
   const globe = new THREE.CylinderGeometry(0.1, 0.068, 0.24, 8), cone = new THREE.CylinderGeometry(0.1, 1.15, 1.55, 28, 1, true).translate(0, -0.78, 0), lueurLarge = image('lueur', 256, 256, (g) => { const r = g.createRadialGradient(128, 128, 2, 128, 128, 128); r.addColorStop(0, '#ffc98070'); r.addColorStop(0.12, '#f0a05030'); r.addColorStop(0.4, '#c8702a14'); r.addColorStop(1, '#a0501800'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
@@ -331,7 +331,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   async function jouer(faits: Fait[], apres: Etat) {
     marquer({ cases: [], cibles: new Map(), gestes: [], heros: marques.heros, visee: false });
     const attentes: Promise<unknown>[] = [];
-    let sorties = false, crit = false;
+    let sorties = false, crit = false, arc: THREE.Vector3 | null = null; // arc : d'où part le prochain bond de l'arc d'Inès
     for (const f of faits) {
       if (f.t === 'marche') await saute(pionsH.get(f.qui)!, f.chemin, 0.2);
       else if (f.t === 'revele') { // la maison s'ouvre aux yeux de toute l'équipe
@@ -344,6 +344,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
         crit = f.des.some((d) => d >= f.critique); tourner(pionsH.get(f.qui)!.g, f.vers); options.son('des'); options.jet(f); await attendre(1);
       } else if (f.t === 'blesse') {
         const p = pionsB.get(f.id); if (!p) continue; const x = p.g.position.x; p.figure?.joue('touche', 0.5);
+        if (arc) { const z = p.g.position.clone().setY(0.75); if (arc.distanceTo(z) > 0.5) await projectile(arc, z, '#9fdcff', 0.5, 0.6); fx.foudre(z, 2); options.son('tir'); arc = z; }
         chiffre(`-${f.degats}`, p.g.position.clone().setY(1.2)); eparpille(p.g.position.clone().setY(0.8), '#5c120d', 6); badges();
         await anime(0.22, (t) => { p.g.position.x = x + Math.sin(t * 25) * 0.07 * (1 - t); }); p.g.position.x = x;
       } else if ((f.t === 'coup' || f.t === 'tir') && !f.cibles.length) { // raté
@@ -367,6 +368,23 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
         if (sort) { options.annonce({ des: [0, 0], nom: f.nom, texte: HEROS[f.qui!].nom, pouvoir: sort }); await attendre(0.9); options.annonce(null); } else await attendre(0.28);
         if (fig) { fig.joue('magie', 0.8); await attendre(0.44); }
         const z = new THREE.Vector3(wx(f.vers.x), 0.5, wz(f.vers.y)); if (z.distanceTo(g.position) > 0.8) await projectile(g.position.clone().setY(1), z, col, 0.8, 0.8, genre); rune(z.x, z.z, col, 1.9); (genre === 'flamme' ? fx.feu : genre === 'ombre' ? fx.noir : fx.gel)(z.clone().setY(0.25)); secousse = 0.08; await attendre(0.12);
+      } else if (f.t === 'niveau') {
+        const p = pionsH.get(f.qui)!; if (!p.g.visible) continue; const x = p.g.position; await Promise.all(attentes.splice(0)); options.son('lumiere'); rune(x.x, x.z, '#f5b32c', 3, 1.1); fx.etincelles(new THREE.Vector3(x.x, 0.9, x.z), 2.6); chiffre(`Niv. ${f.niveau}`, x.clone().setY(1.5)); p.figure?.joue('signe', 0.9); await attendre(0.7);
+      } else if (f.t === 'skill') { // les compétences des héros sans magie
+        const p = pionsH.get(f.qui)!, g = p.g, z = new THREE.Vector3(wx(f.vers.x), 0.75, wz(f.vers.y)), main = () => g.position.clone().setY(0.95), col = HEROS[f.qui].couleur;
+        if (z.distanceTo(main()) > 0.5) tourner(g, f.vers); rune(g.position.x, g.position.z, col, 1.8);
+        options.annonce({ des: [0, 0], nom: SORTS[f.id].nom, texte: HEROS[f.qui].nom, pouvoir: f.id }); await attendre(0.8); options.annonce(null);
+        const lance = async (cible: THREE.Vector3, haut: number, genre: 'boule' | '' = 'boule', c = '#f3ead8') => { if (p.figure) { p.figure.joue('frappe', 0.72); await attendre(0.42); } options.son('tir'); await projectile(main(), cible, c, haut, 0.7, genre); };
+        if (f.id === 'depart' || f.id === 'passage-force') { options.son('souffle'); fx.poussiere(g.position.clone()); fx.etincelles(g.position.clone().setY(0.3), 1.6); if (f.id === 'passage-force') secousse = 0.14; }
+        else if (f.id === 'portiere' || f.id === 'fournee') { await fente(p, f.vers, 0.6); options.son('boum'); fx.impact(z, true); if (f.id === 'fournee') fx.feu(z.clone().setY(0.35)); secousse = 0.28; }
+        else if (f.id === 'plombee') { await lance(z, 0.55); fx.impact(z, true); options.son('boum'); secousse = 0.2; }
+        else if (f.id === 'rafle') { const d = z.clone().sub(g.position).setY(0).normalize().multiplyScalar(6); await lance(g.position.clone().add(d).setY(0.12), 0); fx.poussiere(z.clone().setY(0)); options.son('coup'); secousse = 0.16; }
+        else if (f.id === 'cochonnet') { await lance(z.clone().setY(0.1), 1.1); options.son('des'); rune(z.x, z.z, '#f5b32c', 5, 0.9); }
+        else if (f.id === 'decharge') { await lance(z, 0.15, '', '#9fdcff'); fx.foudre(z, 2); secousse = 0.14; }
+        else if (f.id === 'arc') { p.figure?.joue('signe', 0.9); fx.foudre(main(), 1.3); await attendre(0.35); arc = main(); secousse = 0.16; }
+        else if (f.id === 'derivation') { p.figure?.joue('signe', 0.9); await attendre(0.35); await projectile(main(), z.clone().setY(1.6), '#9fdcff', 0.6, 0.6); fx.foudre(z.clone().setY(1), 1.6); }
+        else if (f.id === 'farine') { p.figure?.joue('signe', 0.9); options.son('souffle'); for (let i = 0; i < 7; i++) void fx.bouffee('fumee', new THREE.Vector3(g.position.x + Math.cos(i * 0.9) * (i ? 1.3 : 0), 0.7, g.position.z + Math.sin(i * 0.9) * (i ? 1.3 : 0)), { taille: 0.9, vers: 2.8, duree: 1.3, monte: 0.3, couleur: '#fff4e0', force: 0.75 }); await attendre(0.45); }
+        else { p.figure?.joue('signe', 0.9); fx.etincelles(main(), 2); rune(g.position.x, g.position.z, '#f5b32c', 3, 0.9); await attendre(0.3); }
       } else if (f.t === 'saut') {
         const p = f.qui ? pionsH.get(f.qui) : pionsB.get(f.id!); if (!p) continue; const g = p.g, col = f.qui ? OMBRE : '#a889e0'; options.son('souffle'); rune(g.position.x, g.position.z, col, 1.3, 0.6); const nuee = () => f.qui ? fx.noir(g.position.clone().setY(0.2)) : void fx.bouffee('fumee', g.position.clone().setY(0.6), { taille: 0.8, vers: 2, duree: 0.8, monte: 0.4, couleur: '#a889e0', force: 0.7 }); nuee();
         await anime(0.24, (t) => { g.scale.set(1 - t, 1 + t * 0.7, 1 - t); }); g.position.set(wx(f.vers.x), 0, wz(f.vers.y)); rune(g.position.x, g.position.z, col, 1.5, 0.7); nuee(); await anime(0.28, (t) => { g.scale.set(t, 1.7 - t * 0.7, t); }); g.scale.setScalar(1);

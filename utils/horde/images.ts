@@ -1,5 +1,6 @@
 // Horde : adresses des illustrations (public/horde/img). « mini » et « visage » sont des recadrages serrés pour les boutons.
 import { ARMES, OBJETS, sortsDe } from './regles';
+import { DESSINS } from './icones';
 import type { ArmeId, HerosId, Objet, Sorte, SortId } from './regles';
 
 const lien = (p: string) => `/horde/img/${p}.webp`;
@@ -20,7 +21,7 @@ const deja = new Set<string>();
 export async function precharger(equipe: HerosId[]) {
   if ((navigator as any).connection?.saveData) return;
   const liste = [
-    ...equipe.flatMap((id) => [id, ...sortsDe(id)]).map((k) => imgPouvoir(k)), ...Object.keys(VAGUE).map(imgVague),
+    ...equipe.flatMap((id) => [id, ...sortsDe(id)]).filter((k) => !DESSINS[k]).map((k) => imgPouvoir(k)), ...Object.keys(VAGUE).map(imgVague),
     ...(Object.keys(OBJETS) as Objet[]).map((o) => imgObjet(o)), ...(Object.keys(ARMES) as ArmeId[]).map((a) => imgArme(a)), VICTOIRE, DEFAITE,
   ];
   for (const src of liste) {
