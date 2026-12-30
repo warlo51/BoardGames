@@ -74,7 +74,7 @@ def nor(o):
 def gonfle(o, d): pose(o, pts(o) + nor(o) * (d if np.isscalar(d) else np.asarray(d)[:, None])); return o
 def lisse(o, n=5, f=0.5): return mod(o, 'SMOOTH', iterations=n, factor=f)
 def remaille(o, t): return mod(o, 'REMESH', mode='VOXEL', voxel_size=t)
-def subdiv(o, n=1): return mod(o, 'SUBSURF', levels=n)
+def subdiv(o, n=1): return mod(o, 'SUBSURF', levels=n) if n else o
 def joindre(nom, *os):
     actif(os[0]); [o.select_set(True) for o in os]; bpy.ops.object.join(); o = bpy.context.object; o.name = nom; return o
 def copie(o, nom):
@@ -145,12 +145,12 @@ def matiere(nom, couleur, rug=0.8, metal=0.0, bump=None, tache=None, ajoute=None
         else:
             w = N.new('ShaderNodeTexWave'); w.inputs['Scale'].default_value = e; w.inputs['Distortion'].default_value = 2.5 if genre == 'maille' else 0.3; w.inputs['Detail Scale'].default_value = 3
             w.bands_direction = {'maille': 'DIAGONAL', 'cotes': 'X', 'toile': 'DIAGONAL'}[genre]; Lk.new(co, w.inputs['Vector']); h = w.outputs['Fac']
-        u = N.new('ShaderNodeBump'); u.inputs['Strength'].default_value = f; u.inputs['Distance'].default_value = 0.004; Lk.new(h, u.inputs['Height']); Lk.new(u.outputs[0], b.inputs['Normal'])
+        u = N.new('ShaderNodeBump'); u.inputs['Strength'].default_value = f * (.5 if genre == 'toile' else 1); u.inputs['Distance'].default_value = 0.004; Lk.new(h, u.inputs['Height']); Lk.new(u.outputs[0], b.inputs['Normal'])
     return m
 def peint(o, m): o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); return o
 
 def photo(chemin, centre=(0, 0, 0.85), dist=4.6, angle=20, haut=0.1, px=560, n=24, focale=60):
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = n; sc.cycles.use_denoising = True; sc.render.resolution_x = int(px * 0.62); sc.render.resolution_y = px
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.render.threads_mode = "FIXED"; sc.render.threads = 2; sc.cycles.samples = n; sc.cycles.use_denoising = True; sc.render.resolution_x = int(px * 0.62); sc.render.resolution_y = px
     for o in [o for o in bpy.data.objects if o.name.startswith('_')]: bpy.data.objects.remove(o)
     c = Vector(centre); a = math.radians(angle); p = c + Vector((math.sin(a), -math.cos(a), haut)) * dist
     cam = bpy.data.objects.new('_cam', bpy.data.cameras.new('c')); cam.data.lens = focale; cam.location = p; cam.rotation_euler = (c - p).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(cam); sc.camera = cam

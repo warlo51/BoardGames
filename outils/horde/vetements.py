@@ -57,12 +57,12 @@ def bouche_trous(o):
     b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.holes_fill(b, edges=[e for e in b.edges if e.is_boundary], sides=0); bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4]); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(o.data); b.free(); return o
 def mannequin(c):
     v, f, _ = c.groupe('helper-tights'); return subdiv(objet('_mannequin', v, f), 1)
-def volume(c, zbas, ample, jupe=0, evase=0.0, voxel=0.013):
+def volume(c, zbas, ample, jupe=0, evase=0.0, voxel=0.013, jambes=True):
     """Haut de vêtement fermé : torse et bras gonflés, prolongés au besoin par une basque évasée."""
-    v, f, _ = c.groupe('helper-tights', lambda p, q: p[2] > min(zbas, c.tete('pelvis')[2] - 0.02) - 0.03 or abs(p[0]) > 0.3)
+    v, f, _ = c.groupe('helper-tights', lambda p, q: p[2] > min(zbas if jambes else 9, c.tete('pelvis')[2] - 0.02) - 0.03 or abs(p[0]) > 0.3)
     o = bouche_trous(gonfle(objet('v', v, f), ample)); piece = [o]
     if jupe:
-        v, f, _ = c.groupe('helper-skirt', lambda p, q: p[2] > jupe - 0.04); v = v.copy(); h = np.clip((v[:, 2].max() - v[:, 2]) / (v[:, 2].max() - jupe), 0, 1)
+        v, f, _ = c.groupe('helper-skirt', lambda p, q: p[2] > jupe - 0.04); v = v.copy(); t, b = v[:, 2].max(), v[:, 2].min(); v[:, 2] = t - (t - v[:, 2]) * max(1, (t - jupe) / (t - b)); h = np.clip((v[:, 2].max() - v[:, 2]) / (v[:, 2].max() - jupe), 0, 1)
         v[:, :2] *= (1 + evase * h)[:, None]; piece.append(bouche_trous(gonfle(objet('j', v, f), ample * 1.1)))
     o = joindre('vetement', *piece); return lisse(remaille(o, voxel), 3)
 def pantalon(c, ample, zhaut, zbas, voxel=0.012, evase=0.0):
@@ -73,7 +73,7 @@ def poignets(o, c, k):
     """Coupe les manches à la fraction k de l'avant-bras."""
     for s in 'lr':
         a, b = Vector(c.tete(f'lowerarm_{s}')), Vector(c.tete(f'hand_{s}')); d = (b - a).normalized(); m = a + (b - a) * k; x0 = c.tete(f'lowerarm_{s}')[0]
-        enleve(o, lambda p: (p - m).dot(d) > 0 and (p.x > x0 * 0.9 if s == 'l' else p.x < x0 * 0.9))
+        enleve(o, lambda p: (p - m).dot(d) > 0 and (p.x > x0 * 0.9 if s == 'l' else p.x < x0 * 0.9) and ((p - a) - d * (p - a).dot(d)).length < 0.1 and abs(p.x) > abs(m.x) - 0.09)
     return o
 def epaisseur(o, e=0.006): return mod(o, 'SOLIDIFY', thickness=e, offset=-1)
 def chaussures(c, haut, enfle, semelle=0.022, voxel=0.007):
@@ -93,11 +93,26 @@ def meches(graines, r0, n=7, plat=0.5):
 
 # --- finition ---
 def poids(c, o):
-    """Poids des os, pris sur le corps le plus proche ; o['os'] force un seul os (chapeau, arme)."""
+    """Poids des os, pris sur le corps le plus proche ; o['os'] force un seul os (chapeau, arme), o['jupe'] répartit un bas de manteau entre les jambes."""
     p = pts(o)
     if 'os' in o: W = np.zeros((len(p), len(c.noms))); W[:, c.noms.index(o['os'])] = 1; return W
     libre = slice(0, 13380) if o.get('source') == 'corps' else np.r_[0:13380, 15328:18002, 18002:18722] if o.get('source') == 'tout' else slice(15328, 18002)
-    d, i = cKDTree(c.v[libre]).query(p, 8); k = 1 / (d + 0.004) ** 2; return (c.W[libre][i] * k[..., None]).sum(1) / k.sum(1)[:, None]
+    d, i = cKDTree(c.v[libre]).query(p, 8); k = 1 / (d + 0.004) ** 2; W = (c.W[libre][i] * k[..., None]).sum(1) / k.sum(1)[:, None]; I = c.noms.index
+    if 'sansmain' in o:   # cape : posée sur le haut du bras, l'avant-bras en sort
+        for s in 'lr':
+            J = [j for j, n in enumerate(c.noms) if n.endswith('_' + s) and n.split('_')[0] in ('lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb')]; m = W[:, J].sum(1); W[:, J] = 0; W[:, I(f'upperarm_{s}')] += m * .55; W[:, I('spine_02')] += m * .45
+    if 'jupe' in o:
+        z0 = c.tete('pelvis')[2]; bas = p[:, 2].min(); h = np.clip((z0 + .04 - p[:, 2]) / 0.14, 0, 1); h = h * h * (3 - 2 * h)
+        if 'sansmain' not in o: h *= W[:, [j for j, n in enumerate(c.noms) if n.split('_')[0] in ('lowerarm', 'hand')]].sum(1) < .3
+        f = np.clip((z0 - p[:, 2]) / (z0 - bas), 0, 1); q = np.clip(p[:, 0] / 0.2 + .5, 0, 1); q = q * q * (3 - 2 * q); b = 1 - (0.35 + .3 * f) * o['jupe']; g = np.clip((c.tete('calf_l')[2] - p[:, 2]) / .3, 0, 1) * .3
+        J = np.zeros_like(W); J[:, I('pelvis')] = b
+        for s, k in (('l', q), ('r', 1 - q)): J[:, I(f'thigh_{s}')] = (1 - b) * k * (1 - g); J[:, I(f'calf_{s}')] = (1 - b) * k * g
+        W = W * (1 - h)[:, None] + J * h[:, None]
+    if o.get('lissew'):
+        e = np.array([x.vertices[:] for x in o.data.edges]); n = np.bincount(e.ravel(), minlength=len(p))[:, None].clip(1)
+        for _ in range(int(o['lissew'])): S = np.zeros_like(W); np.add.at(S, e[:, 0], W[e[:, 1]]); np.add.at(S, e[:, 1], W[e[:, 0]]); W = W * .4 + S / n * .6
+        W /= W.sum(1)[:, None]
+    return W
 
 def borde(o, n=12):
     """Lisse les bords coupés d'un vêtement, sans toucher au reste."""
@@ -128,7 +143,7 @@ def plie(c, objets, s, angles, pouce=(10, 15, 10), ecart=0.0):
         pose(o, r + p[:, :3] * reste[:, None])
 
 OS = ['Root', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']
-def finir(c, P, sortie, faces, details=None, allege=None, taille=1024, teintes=()):
+def finir(c, P, sortie, faces, details=None, allege=None, taille=1024, teintes=(), infos=None):
     """Allège chaque pièce, cuit couleur, relief et matière dans des images, puis écrit un fichier GLB articulé.
     details : place donnée à une pièce dans l'image ; teintes : pièces dont le jeu peut changer la couleur."""
     import subprocess, struct, time; t0 = time.time(); sc = bpy.context.scene; bas = {}
@@ -166,12 +181,12 @@ def finir(c, P, sortie, faces, details=None, allege=None, taille=1024, teintes=(
                     em.inputs[0].default_value = (1.0 if n in teintes else 0.0, ma['rug'], ma['metal'], 1)
                 T.links.new(em.outputs[0], out.inputs[0])
             bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); b.hide_render = False; b.select_set(True); bpy.context.view_layer.objects.active = b
-            bpy.ops.object.bake(type='NORMAL' if quoi == 'relief' else 'EMIT', cage_extrusion=0.02 if n not in ('yeux', 'peau', 'cle', 'boucle') else 0.006, max_ray_distance=0.06, use_selected_to_active=True, margin=6, use_clear=False); b.hide_render = True
+            bpy.ops.object.bake(type='NORMAL' if quoi == 'relief' else 'EMIT', cage_extrusion=0.02 if n not in ('yeux', 'peau', 'cle', 'boucle', 'arme', 'arme2') else 0.006, max_ray_distance=0.06, use_selected_to_active=True, margin=6, use_clear=False); b.hide_render = True
     os.makedirs(os.path.dirname(sortie), exist_ok=True); fichiers = {}
     for k, im in img.items():
         a = np.empty(taille * taille * 4, 'f'); im.pixels.foreach_get(a); a = (np.clip(a.reshape(taille, taille, 4)[::-1, :, :3], 0, 1) * 255 + .5).astype('uint8'); I = Image.fromarray(a)
-        if k == 'matiere': I = I.resize((taille // 2,) * 2)
-        f = f'/tmp/{k}.webp'; I.save(f, quality={'couleur': 84, 'relief': 86, 'matiere': 80}[k], method=6); fichiers[k] = open(f, 'rb').read()
+        if k != 'couleur': I = I.resize((taille // 2 if k == 'matiere' else taille * 3 // 4,) * 2, Image.LANCZOS)
+        f = f'/tmp/{os.getpid()}-{k}.webp'; I.save(f, quality={'couleur': 84, 'relief': 86, 'matiere': 80}[k], method=6); fichiers[k] = open(f, 'rb').read()
     # sommets dédoublés aux coutures
     m = tout.data; nb = len(m.loops); lv = np.empty(nb, int); m.loops.foreach_get('vertex_index', lv); uv = np.empty(nb * 2, 'f'); m.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
     N_ = np.empty(nb * 3, 'f'); m.corner_normals.foreach_get('vector', N_); N_ = N_.reshape(-1, 3); W = np.zeros((len(m.vertices), len(OS)), 'f')
@@ -185,7 +200,11 @@ def finir(c, P, sortie, faces, details=None, allege=None, taille=1024, teintes=(
         q = OS.index(par[n]) if par[n] else None; d = {'name': n, 'translation': [round(float(x), 5) for x in (Pj[i] - (Pj[q] if q is not None else 0))]}; e = [OS.index(x) for x in OS if par[x] == n]
         if e: d['children'] = e
         nodes.append(d)
-    blob, vues, acc = b'', [], []
+    # repères lus par le jeu : axe de l'arme dans la main, points lumineux (place par rapport à leur os)
+    y1 = lambda a: [round(float(x), 4) for x in (a[0], a[2], -a[1])]; extras = {'lueurs': []}
+    for l in (infos or {}).get('lueurs', []): extras['lueurs'].append({**l, 'p': y1(np.array(l['p']) - c.tete(l['os']))})
+    for s_ in 'lr': extras['axe_' + s_] = y1(main_(c, s_)[1]); extras['paume_' + s_] = y1(main_(c, s_)[3])
+    extras['taille'] = round(float(V[:, 1].max()), 3); blob, vues, acc = b'', [], []
     def ajoute(b, cible_=None, pas=None):
         nonlocal blob; v = {'buffer': 0, 'byteOffset': len(blob), 'byteLength': len(b)}; v.update({'target': cible_} if cible_ else {}); v.update({'byteStride': pas} if pas else {}); blob += b + bytes(1) * (-len(b) % 4); vues.append(v); return len(vues) - 1
     def acces(a, ct, ty, cible_=None, norme=False, pas=None, **k): acc.append({'bufferView': ajoute(a.tobytes(), cible_, pas), 'componentType': ct, 'count': len(a), 'type': ty, **({'normalized': True} if norme else {}), **k}); return len(acc) - 1
@@ -194,13 +213,13 @@ def finir(c, P, sortie, faces, details=None, allege=None, taille=1024, teintes=(
     idx = acces(inv.astype('u2' if len(V) < 65536 else 'u4'), 5123 if len(V) < 65536 else 5125, 'SCALAR', 34963)
     ib = np.tile(np.eye(4, dtype='f'), (len(OS), 1, 1)); ib[:, 3, :3] = -Pj; ibm = acces(ib, 5126, 'MAT4')
     imgs = [{'mimeType': 'image/webp', 'name': k, 'bufferView': ajoute(b)} for k, b in fichiers.items()]
-    g = {'asset': {'version': '2.0', 'generator': 'Horde'}, 'extensionsUsed': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'extensionsRequired': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'scene': 0, 'scenes': [{'nodes': [0, len(OS)]}], 'nodes': nodes + [{'name': 'corps', 'mesh': 0, 'skin': 0}],
+    g = {'asset': {'version': '2.0', 'generator': 'Horde'}, 'extensionsUsed': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'extensionsRequired': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'scene': 0, 'scenes': [{'nodes': [0, len(OS)]}], 'nodes': nodes + [{'name': 'corps', 'mesh': 0, 'skin': 0, 'extras': extras}],
          'meshes': [{'primitives': [{'attributes': at, 'indices': idx, 'material': 0}]}], 'skins': [{'joints': list(range(len(OS))), 'inverseBindMatrices': ibm, 'skeleton': 0}], 'materials': [{'doubleSided': True, 'normalTexture': {'index': 1}, 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicRoughnessTexture': {'index': 2}}}],
          'images': imgs, 'samplers': [{'magFilter': 9729, 'minFilter': 9987}], 'textures': [{'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': i}}} for i in range(3)], 'accessors': acc, 'bufferViews': vues, 'buffers': [{'byteLength': len(blob)}]}
     j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
     with open(sortie, 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(blob)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(blob), 0x4E4942) + blob)
     print(sortie, os.path.getsize(sortie) // 1024, 'Ko', len(inv) // 3, 'triangles', len(V), 'sommets', {k: len(b) // 1024 for k, b in fichiers.items()}, round(time.time() - t0), 's')
 def dict_objet(b, o):
-    for k in ('os', 'source'):
+    for k in ('os', 'source', 'jupe', 'sansmain', 'lissew'):
         if k in o: b[k] = o[k]
     return b

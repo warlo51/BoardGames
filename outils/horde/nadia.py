@@ -1,12 +1,11 @@
 """Nadia, conductrice du bus de nuit : bonnet bleu, écharpe jaune, parka rouge brique, clé en croix."""
-from vetements import *
-M = 'macrodetails/'
+from personnages import *
 def fabrique():
-    c = Corps({M + 'african-female-young': .5, M + 'caucasian-female-young': .35, M + 'african-female-old': .15, M + 'universal-female-young-averagemuscle-averageweight': .85, M + 'universal-female-old-averagemuscle-averageweight': .15,
+    c = corps({M + 'african-female-young': .5, M + 'caucasian-female-young': .35, M + 'african-female-old': .15, M + 'universal-female-young-averagemuscle-averageweight': .85, M + 'universal-female-old-averagemuscle-averageweight': .15,
                'cheek/*-cheek-bones-incr': .5, 'eyes/*-eye-scale-incr': .2})
     cou, tete, mains = c.tete('neck_01')[2], c.tete('head')[2], abs(c.tete('hand_l')[0]); oeil = c.groupe('helper-l-eye')[0].mean(0)
     P = {}; man = mannequin(c)
-    P['peau'] = peint(peau(c, lambda p, q: p[2] > cou - 0.05 and abs(p[0]) < 0.14, '#8a5a3e', '#7a3f35', '#120c0a', '#4a2c20', cheveux=(lambda p, e: (p[:, 1] > e[1] + 0.035) & (p[:, 2] > e[2] - 0.005 - (p[:, 1] - e[1]) * 0.3) & (np.abs(p[:, 0]) < 0.074), '#120c0a')), matiere_peinte('peau', 0.5)); P['peau']['source'] = 'corps'
+    P['peau'] = peau_visage(c, 'nadia', lambda p, q: p[2] > cou - 0.05 and abs(p[0]) < 0.14, '#8a5a3e', '#7a3f35', '#120c0a', '#4a2c20', cheveux=(lambda p, e: (p[:, 1] > e[1] + 0.035) & (p[:, 2] > e[2] - 0.005 - (p[:, 1] - e[1]) * 0.3) & (np.abs(p[:, 0]) < 0.074), '#120c0a'), haut=.05, bas=-.1, force=1.12, teinte='#96634a')
     P['yeux'] = yeux(c, '#2a1509', '#b9b0a6'); P['yeux']['os'] = 'head'
     # jean et haut sombres
     j = pantalon(c, 0.012, c.tete('spine_01')[2] + 0.02, 0.07); j = tissu(j, man, lambda p: 1.0 if p[2] > c.tete('pelvis')[2] + 0.03 else 0, 22, 0.05, 10, 0.5); P['jean'] = peint(lisse(subdiv(j), 1), matiere('jean', ('#1d2632', '#2b3644'), 0.85, bump=('toile', 60, 0.15), tache=('#141617', 5, 0.6)))
@@ -21,9 +20,9 @@ def fabrique():
     o = tissu(o, man, fige, 32, 0.07, 9, 1.2, 0.35, ecart=0.019); borde(o, 6); simple = copie(o, 'simple'); o = subdiv(epaisseur(lisse(o, 1), 0.007))
     q = [(0.115 * math.cos(a), 0.035 + 0.085 * math.sin(a), cou - 0.01 + 0.035 * math.sin(a)) for a in np.linspace(-0.55, math.pi + 0.55, 26)]
     cap = subdiv(tube('capuche', q, [0.026 + 0.034 * math.sin(math.pi * i / 25) ** 1.5 for i in range(26)], 14, 0.8), 1); deplace(cap, lambda p: 0.016 * bruit(p, 9)); cap = lisse(cap, 2); simple = joindre('simple', simple, copie(cap, 'cap2'))
-    P['parka'] = peint(joindre('parka', o, cap), matiere('parka', ('#561f16', '#6f2e20'), 0.5, bump=('grain', 40, 0.25), tache=[('#331511', 6, 0.56), ('#8a4a36', 14, 0.68)])); P['parka']['source'] = 'tout'
+    P['parka'] = peint(joindre('parka', o, cap), matiere('parka', ('#5e281a', '#7a3a27'), 0.5, bump=('grain', 40, 0.25), tache=[('#3d1a11', 6, 0.56), ('#a05a3e', 14, 0.68)])); P['parka']['source'] = 'tout'; P['parka']['jupe'] = .9; P['parka']['lissew'] = 2
     z = c.tete('spine_01')[2] + 0.0; H = pts(man); H = H[(abs(H[:, 2] - z) < 0.03) & (abs(H[:, 0]) < 0.25)]; rx, ry, my = np.ptp(H[:, 0]) / 2 + 0.004, np.ptp(H[:, 1]) / 2 + 0.013, (H[:, 1].max() + H[:, 1].min()) / 2
-    ce = tube('ceinture', [(rx * math.cos(a), my + ry * math.sin(a), z) for a in np.linspace(-math.pi / 2 - 0.75, -math.pi / 2 + 0.75, 14)], 0.022, 6, 0.35); P['ceinture'] = peint(ce, matiere('cuir', ('#2c1a10', '#3b2417'), 0.5))
+    ce = tube('ceinture', [(rx * math.cos(a), my + ry * math.sin(a), z) for a in np.linspace(-math.pi / 2 - 0.5, -math.pi / 2 + 0.5, 14)], 0.022, 6, 0.35); P['ceinture'] = peint(ce, matiere('cuir', ('#2c1a10', '#3b2417'), 0.5))
     b = tube('boucle', [(0.022 * x + 0.01, my - ry - 0.012, z + 0.02 * y) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 0.004, 6, 1, True); P['boucle'] = peint(b, matiere('laiton', '#8a7040', 0.35, 1.0)); P['boucle']['os'] = 'pelvis'
     # écharpe : deux tours épais et un pan
     n = 60; tours = [(0.079 * math.cos(a) * (1 + .07 * math.sin(a * 1.5)), -0.018 + 0.082 * math.sin(a), cou + 0.012 + 0.018 * a / math.pi - 0.032 * (math.sin(a) < 0) * -math.sin(a) * -1 - (0.02 if math.sin(a) < 0 else 0) * abs(math.sin(a))) for a in np.linspace(0.6, 0.6 + 4 * math.pi, n)]
@@ -58,8 +57,4 @@ def fabrique():
     ce, ax, d, no = main_(c, 'r'); R = Matrix((d, ax.cross(d).normalized(), ax)).transposed()
     cle.data.transform(Matrix.Translation(ce + no * 0.032 + d * 0.012) @ R.to_4x4() @ Matrix.Translation((0, 0, -L * 0.52))); cle['os'] = 'hand_r'
     bpy.data.objects.remove(man); return c, P, {'parka': simple}
-FACES = {'peau': 1900, 'yeux': 120, 'jean': 900, 'pull': 200, 'parka': 2600, 'ceinture': 160, 'boucle': 24, 'echarpe': 900, 'bonnet': 700, 'cheveux': 560, 'gants': 1100, 'bottes': 620, 'semelles': 100, 'cle': 106}
-if __name__ == '__main__':
-    vide(); c, P, simple = fabrique()
-    if '--voir' in sys.argv: simple['parka'].hide_render = True; photo('/tmp/w/n1.png', px=1000, n=12, angle=25, dist=3.6); photo('/tmp/w/n2.png', px=700, n=8, angle=160); photo('/tmp/w/n3.png', centre=(0, 0, 1.35), dist=2, px=800, n=12, angle=25)
-    else: finir(c, P, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/horde/3d/nadia.glb'), FACES, {'peau': 1.9, 'yeux': 2.2, 'echarpe': 1.15, 'bonnet': 1.1, 'pull': 0.5, 'semelles': 0.5}, simple)
+rendu('nadia', fabrique, {'peau': 1700, 'yeux': 100, 'jean': 760, 'pull': 160, 'parka': 2300, 'ceinture': 140, 'boucle': 24, 'echarpe': 800, 'bonnet': 560, 'cheveux': 460, 'gants': 900, 'bottes': 460, 'semelles': 80, 'cle': 106}, {'peau': 1.9, 'yeux': 2.2, 'echarpe': 1.15, 'bonnet': 1.1, 'pull': .5, 'semelles': .5})
