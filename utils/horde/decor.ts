@@ -95,10 +95,10 @@ function arbreMort(m: Moule, x: number, z: number, graine: number) {
   m.sorte = 3;
   const branche = (a: [number, number, number], d: THREE.Vector3, long: number, e: number, n: number) => {
     const b: [number, number, number] = [a[0] + d.x * long, a[1] + d.y * long, a[2] + d.z * long]; m.cone(a, b, e, e * 0.68, '#5a4a3e');
-    if (n) for (let i = 0; i < (n > 3 ? 1 : n === 1 ? 2 : 2 + (r() > 0.2 ? 1 : 0)); i++) branche(b, new THREE.Vector3(d.x + r() * 1.5 + (n > 3 ? r() * 0.2 : 0), d.y * 0.8 + 0.12 + r() * 0.5, d.z + r() * 1.5).normalize(), long * (0.66 + r() * 0.2), e * 0.62, n - 1);
+    if (n) for (let i = 0; i < (n > 4 ? 1 : n === 1 ? 2 : 2 + (r() > 0.2 ? 1 : 0)); i++) branche(b, new THREE.Vector3(d.x * 0.9 + (n > 4 ? r() * 0.3 : (i - 0.6) * 0.75 + r() * 0.5), d.y * 0.85 + 0.2 + r() * 0.35, d.z * 0.9 + (n > 4 ? r() * 0.3 : r() * 1.6)).normalize(), long * (0.8 + r() * 0.25), e * 0.64, n - 1);
   };
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + r(); m.cone([x + Math.cos(a) * 0.17, 0.0, z + Math.sin(a) * 0.17], [x, 0.16, z], 0.02, 0.05, '#4c3f35'); }
-  branche([x, 0, z], new THREE.Vector3(0.08, 1, 0.04).normalize(), 0.42, 0.085, 4); m.sorte = 0;
+  branche([x, 0, z], new THREE.Vector3(0.08, 1, 0.04).normalize(), 0.4, 0.085, 5); m.sorte = 0;
 }
 // Berline abandonnée : carrosserie tendue entre des profils, vitres, passages de roue, feux éteints.
 function voiture(m: Moule, w: number, z: number) {
@@ -113,7 +113,7 @@ function voiture(m: Moule, w: number, z: number) {
     (cote || parebrise ? vitre : bande >= 6 ? bas : tole).push(a, c, b, b, c, d);
   }
   const morceau = (ix: number[], col: string, sorte: number) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); m.sorte = sorte; m.ajoute(g, col, [w, 0, z]); };
-  morceau(tole, '#5b2f22', 7); morceau(vitre, '#0c1115', 7); morceau(bas, '#101113', 0); m.sorte = 0;
+  morceau(tole, '#74402e', 7); morceau(vitre, '#0c1115', 7); morceau(bas, '#101113', 0); m.sorte = 0;
   for (const a of [-0.5, 0.5]) for (const s of [-1, 1]) { m.tube(0.172, 0.172, 0.05, '#08090a', [w + a, 0.175, z + s * 0.338], [Math.PI / 2, 0, 0], 22); m.ajoute(new THREE.TorusGeometry(0.105, 0.042, 8, 22), '#141517', [w + a, a > 0 && s > 0 ? 0.13 : 0.145, z + s * 0.345]).tube(0.082, 0.082, 0.05, '#6e757a', [w + a, 0.145, z + s * 0.342], [Math.PI / 2, 0, 0], 18).tube(0.02, 0.02, 0.06, '#2a2d30', [w + a, 0.145, z + s * 0.345], [Math.PI / 2, 0, 0], 8); }
   for (const s of [-1, 1]) {
     m.sorte = 7; m.boite(0.05, 0.05, 0.12, '#a9a698', [w + 0.765, 0.285, z + s * 0.225], [0, -s * 0.35, 0.25]).boite(0.03, 0.09, 0.09, '#4a0f0c', [w - 0.795, 0.335, z + s * 0.255], [0, s * 0.25, 0]).boite(0.05, 0.035, 0.06, '#3c2018', [w + 0.22, 0.45, z + s * 0.385]); m.sorte = 0;

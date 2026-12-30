@@ -90,7 +90,7 @@ export class Figure {
 // Charge les modèles une fois, puis en tire autant de copies que voulu.
 export function creerModeles(matiere: (p: THREE.MeshStandardMaterialParameters, teinte: THREE.Color | null) => THREE.Material, pret: () => void) {
   const faits = new Map<Modele, { scene: THREE.Object3D; matieres: THREE.Material[] }>(), chargeur = new GLTFLoader();
-  const TEINTES: Record<Modele, (string | null)[]> = { nadia: [null], trainard: [null, '#8fa3bd', '#b98f6c'] };
+  const TEINTES: Record<Modele, (string | null)[]> = { nadia: [null], trainard: ['#ffffff', '#8fa3bd', '#b98f6c'] };
   const tout = Promise.all((Object.keys(ECHELLE) as Modele[]).map(async (n) => {
     const { scene } = await chargeur.loadAsync(`/horde/3d/${n}.glb`); let m!: THREE.MeshStandardMaterial; scene.traverse((o: any) => { if (o.isMesh) m = o.material; });
     for (const t of [m.map!, m.normalMap!]) t.anisotropy = 4;
@@ -100,7 +100,7 @@ export function creerModeles(matiere: (p: THREE.MeshStandardMaterialParameters, 
     tout, a: (n: string): n is Modele => faits.has(n as Modele),
     cree(n: Modele, variante = 0) {
       const f = faits.get(n)!, o = clone(f.scene); let corps!: THREE.SkinnedMesh;
-      o.traverse((x: any) => { if (x.isMesh) { corps = x; x.material = f.matieres[variante % f.matieres.length]; x.castShadow = x.receiveShadow = true; x.frustumCulled = false; } });
+      o.traverse((x: any) => { if (x.isMesh) { corps = x; x.material = f.matieres[variante % f.matieres.length]; x.castShadow = x.receiveShadow = true; corps.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.6); } });
       const k = ECHELLE[n] * (n === 'trainard' ? [1, 1.03, 0.96][variante % 3] : 1); o.scale.setScalar(k); return { objet: o, corps, figure: new Figure(o, n) };
     },
     detruire() { for (const { scene, matieres } of faits.values()) { scene.traverse((o: any) => o.geometry?.dispose()); for (const m of matieres as THREE.MeshStandardMaterial[]) { m.map?.dispose(); m.normalMap?.dispose(); m.roughnessMap?.dispose(); m.dispose(); } } },

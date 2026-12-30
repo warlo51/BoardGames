@@ -110,9 +110,20 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     return { m, s, force: 0, but: 0 };
   });
   const voyants = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.04), new THREE.MeshBasicMaterial({ color: '#1d2622' })); m.position.set(wx(TRANSFO.x) + 0.06 + i * 0.13, 0.76, wz(TRANSFO.y) + 0.32); scene.add(m); return m; });
+  // Les entrées des zombies : hachures rouges au sol et panneau au nom de la rue, toujours visibles.
+  // Le panneau passe au rouge avec un nombre quand des zombies y sont annoncés.
+  const hachures = image('entree', 128, 128, (g) => { g.fillStyle = '#7a1a1266'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#d23a2cd0'; g.lineWidth = 13; for (let i = -128; i < 256; i += 32) { g.beginPath(); g.moveTo(i, 132); g.lineTo(i + 136, -4); g.stroke(); } });
+  const zonesEntree = BOUCHES.flatMap((b) => b.cases), tapis = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: hachures, transparent: true, depthWrite: false, opacity: 0.6 }), zonesEntree.length);
+  zonesEntree.forEach((c, i) => tapis.setMatrixAt(i, new THREE.Matrix4().makeTranslation(wx(c.x), 0.016, wz(c.y)))); tapis.frustumCulled = false; scene.add(tapis);
+  const panneau = (nom: string, n: number) => image(`${nom}${n}`, 384, 104, (g) => {
+    g.fillStyle = '#050607'; g.beginPath(); g.roundRect(4, 4, 376, 96, 12); g.fill(); g.fillStyle = n ? '#a3261c' : '#23282c'; g.beginPath(); g.roundRect(10, 10, 364, 84, 7); g.fill();
+    g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = '600 74px "Saira Extra Condensed", sans-serif'; g.fillStyle = '#fff4e6';
+    if (n) g.fillText(String(n), 56, 56); else { g.fillStyle = '#d23a2c'; g.beginPath(); g.moveTo(30, 32); g.lineTo(82, 32); g.lineTo(56, 76); g.fill(); }
+    g.font = '600 46px "Saira Extra Condensed", sans-serif'; g.fillStyle = n ? '#fff4e6' : '#cfc9bb'; g.fillText(nom, 234, 55, 264);
+  });
   const bouches = BOUCHES.map((b) => {
     const s = affiche(brume, false); s.scale.set(2.6, 1.3, 1); s.position.set(wx(b.x), 0.45, wz(b.y)); scene.add(s);
-    const n = affiche(pastille(1, '#3b434a', '#d8d2c4')); n.scale.setScalar(0.62); n.position.set(wx(b.x), 1.55, wz(b.y)); scene.add(n);
+    const n = affiche(panneau(b.nom, 0)); n.scale.set(2.4, 0.65, 1); n.position.set(wx(b.x), 1.55, wz(b.y)); scene.add(n);
     return { s, n };
   });
   let feux: { x: number; y: number; m: THREE.Mesh; s: THREE.Sprite; force: number }[] = [];
@@ -268,7 +279,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     for (const b of e.zombies) { const p = pionsB.get(b.id) ?? pionZombie(b.id, b.sorte, b.x, b.y); p.g.position.set(wx(b.x), 0, wz(b.y)); p.g.rotation.x = 0; p.g.scale.setScalar(1); }
     e.caisses.forEach((q, i) => { const o = q.ouverte ? geoOuvert : geoCoffre; coffres[i].corps.geometry = o; coffres[i].bord.geometry = o; });
     voyants.forEach((m, i) => (m.material as THREE.MeshBasicMaterial).color.set(i < e.fusibles ? '#f0a03c' : '#1d2622'));
-    e.annonce.forEach((l, i) => { const b = bouches[i]; b.n.visible = l.length > 0; b.s.visible = l.length > 0; if (l.length) b.n.material.map = pastille(l.length, '#3b434a', '#d8d2c4'); });
+    e.annonce.forEach((l, i) => { const b = bouches[i]; b.s.visible = l.length > 0; b.n.material.map = panneau(BOUCHES[i].nom, l.length); });
     for (const m of sacs) scene.remove(m); sacs = e.butins.map((b) => { const q = piece(geo('paquet', paquet)), f = affiche(halo, false, THREE.AdditiveBlending); f.scale.setScalar(0.9); f.position.y = 0.15; f.material.opacity = 0.55; q.g.add(f); q.g.position.set(wx(b.x), 0, wz(b.y)); q.g.rotation.y = b.x + b.y; scene.add(q.g); return q.g; });
     if (!e.gagne) { leBus.position.x = wx(12.5); leBus.visible = true; }
     lumieres(e); badges(); ombres = 3;

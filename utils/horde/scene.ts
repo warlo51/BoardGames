@@ -18,7 +18,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = THREE.PCFShadowMap;
   rendu.shadowMap.autoUpdate = false;
-  rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.6;
+  rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.85;
   let demo = true;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 90);
@@ -469,6 +469,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     vitrine() { demo = true; dimensionner(); marquer({ cases: [], cibles: new Map(), gestes: [], heros: null, visee: false }); },
     marges(dessous: number, droite: number) { if (dessous !== marge || droite !== cote) { marge = dessous; cote = droite; dimensionner(); } },
     pret: Promise.all([modeles.tout, matieres.pret]),
+    interne: { scene, rendu },
     infos: () => ({ ...rendu.info.render, qualite }),
     detruire() { cancelAnimationFrame(id); veille.disconnect(); cam.dispose(); toile.removeEventListener('pointerdown', bas); toile.removeEventListener('pointerup', haut); toile.removeEventListener('pointercancel', annule); scene.traverse((o: any) => { o.geometry?.dispose?.(); }); images.forEach((t) => t.dispose()); modeles.detruire(); matieres.detruire(); leSol.couleur.dispose(); leSol.relief.dispose(); scene.environment?.dispose(); rendu.dispose(); },
   };

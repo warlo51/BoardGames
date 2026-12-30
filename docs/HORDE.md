@@ -33,7 +33,8 @@ De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un mê
 | --- | --- |
 | `utils/horde/regles.ts` | Toutes les règles et les textes, sans affichage. État = objet JSON, hasard à graine. Chaque action renvoie une liste de « faits » à animer. |
 | `utils/horde/scene.ts` | Rendu Three.js : caméra, lumière par case, appuis, animations. |
-| `utils/horde/figurines.ts`, `decor.ts` | Figurines et ville modelées en code, aucun fichier 3D. |
+| `utils/horde/figurines.ts`, `decor.ts` | Figurines (héros et zombies sans modèle 3D) et ville modelées en code. |
+| `utils/horde/modeles.ts`, `matieres.ts` | Personnages 3D articulés, matières et lumière. |
 | `utils/horde/sons.ts` | Sons fabriqués en Web Audio. |
 | `pages/horde/index.vue` | Interface (accueil, partie, fin). Sauvegarde : `horde-partie`, `horde-equipe` dans le localStorage (les anciennes clés `blemes-*` sont reprises). |
 | `utils/horde/images.ts` | Adresses et préchargement des illustrations. |
@@ -72,6 +73,16 @@ Les 02, 14, 17 et 46 ont été refaites le 30/12/2026 ; l'utilisateur garde la 4
 Adresses dans `utils/horde/images.ts`. Tailles : fiches 600 px de large, cartes 560, vagues 1280, `-visage` 168, `-mini` 128 (recadrés serrés, un peu éclaircis). En cours de partie, les grandes images se chargent une par une en arrière-plan. Cache d'un jour : pour remplacer une image tout de suite, changer son nom. Le plateau et les figurines restent en 3D ; la ville n'est plus dessinée derrière l'accueil.
 
 La fiche d'un héros (`components/Horde/Fiche.vue`) s'ouvre en touchant son onglet quand il est déjà choisi.
+
+## Nouveau rendu 3D (essai, à valider)
+
+Retour de l'utilisateur : « les graphismes sont atroces ». Essai sur Nadia, le Traînard et la rue ; les autres personnages gardent leur ancienne figurine en attendant la décision. Page de comparaison avant/après : `/horde/essai` (l'ancien rendu est copié dans `utils/horde/avant/`). **Supprimer ces deux éléments une fois le choix fait.**
+
+- **Personnages** : `public/horde/3d/<nom>.glb` (environ 650 Ko, 7 500 à 10 000 triangles, textures cuites en 1024). Fabriqués par `outils/horde/<nom>.py` avec Blender en module Python, gratuit et sans interface. Corps neutre de MakeHuman (domaine public, CC0) ; visages, vêtements (vraie simulation de tissu), accessoires et matières faits ici d'après nos illustrations.
+- **Refaire ou ajouter un personnage** : `python3 -m venv v && v/bin/pip install bpy pillow scipy`, puis `pip download --no-deps anny`, dézipper et lancer `MPFB=<dossier>/anny/data/mpfb2 v/bin/python outils/horde/nadia.py` (`--voir` pour un rendu de contrôle dans `/tmp/w`). Copier `nadia.py` ou `trainard.py` comme point de départ, puis déclarer le nom, l'échelle, les teintes et les gestes dans `utils/horde/modeles.ts`.
+- **Animations** : calculées dans `modeles.ts` (repos, marche, frappe, touche, signe, fouille, chute). Une pose donne la direction de chaque membre, dans le repère du buste.
+- **Matières** : `utils/horde/matieres.ts` (relief, flaques et gouttes, reflets des lampadaires, brume basse). `Moule.sorte` choisit la matière d'un morceau de décor : 1 brique, 2 enduit, 3 bois, 4 zinc, 5 bitume, 6 dalle, 7 laque. Textures répétables : `outils/horde/textures.py`.
+- Fluidité : à vérifier sur un vrai téléphone, surtout avec beaucoup de zombies.
 
 ## Suite
 
