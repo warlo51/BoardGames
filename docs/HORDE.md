@@ -1,7 +1,7 @@
 # Horde : reprise du projet
 
 Jeu de zombies coopératif en 3D, dans l'app BoardGames (Nuxt 3). Page `/horde`, en ligne sur https://board-games-tau.vercel.app/horde.
-Version 2 publiée le 30/12/2026 sous le nom « Rue des Blêmes ». Renommé « Horde » le même jour, à la demande de l'utilisateur ; l'ancienne adresse `/blemes` renvoie vers `/horde`.
+Version 2 publiée le 30/12/2026 sous le nom « Rue des Blêmes ». Renommé « Horde » et remis en ligne le même jour, à la demande de l'utilisateur ; l'ancienne adresse `/blemes` renvoie vers `/horde`.
 
 ## Règles de travail
 
