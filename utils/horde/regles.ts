@@ -40,7 +40,13 @@ export const TRANSFO = { x: 0, y: 8 };
 export const ARRET = [{ x: 12, y: 10 }, { x: 13, y: 10 }];
 export const CAISSES = [{ x: 0, y: 0 }, { x: 9, y: 0 }, { x: 15, y: 0 }, { x: 11, y: 0 }, { x: 0, y: 5 }, { x: 15, y: 5 }, { x: 15, y: 7 }, { x: 0, y: 11 }, { x: 5, y: 11 }, { x: 8, y: 5 }];
 export const LAMPES = [{ x: 4, y: 3 }, { x: 9, y: 4 }, { x: 14, y: 3 }, { x: 4, y: 8 }, { x: 10, y: 8 }, { x: 14, y: 9 }];
-export const BOUCHES = [{ x: 0, y: 3, nom: 'Rue du Canal' }, { x: 10, y: 0, nom: 'Impasse des Lilas' }, { x: 15, y: 4, nom: 'Avenue de la Gare' }, { x: 4, y: 11, nom: 'Passage du Four' }];
+// Les seules entrées des zombies. « cases » : là où ils apparaissent, marquées au sol. Aucun zombie n'arrive ailleurs.
+export const BOUCHES = [
+  { x: 0, y: 3, nom: 'Rue du Canal', cases: [{ x: 0, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 3 }, { x: 1, y: 4 }] },
+  { x: 10, y: 0, nom: 'Impasse des Lilas', cases: [{ x: 10, y: 0 }, { x: 10, y: 1 }, { x: 10, y: 2 }] },
+  { x: 15, y: 4, nom: 'Avenue de la Gare', cases: [{ x: 15, y: 4 }, { x: 15, y: 3 }, { x: 14, y: 4 }, { x: 14, y: 3 }] },
+  { x: 4, y: 11, nom: 'Passage du Four', cases: [{ x: 4, y: 11 }, { x: 4, y: 10 }, { x: 4, y: 9 }] },
+];
 const DEPART = [{ x: 9, y: 8 }, { x: 10, y: 9 }, { x: 9, y: 9 }, { x: 11, y: 8 }];
 
 export type HerosId = 'nadia' | 'marcel' | 'ines' | 'tiago' | 'soline' | 'anselme';
@@ -88,7 +94,7 @@ export const ZOMBIES: Record<Sorte, { nom: string; dur: number; pas: number; mal
   trainard: { nom: 'Traînard', dur: 4, pas: 2, mal: 1, cran: 1, texte: 'Lent, mais jamais seul.' },
   cavaleur: { nom: 'Cavaleur', dur: 3, pas: 4, mal: 1, cran: 1, texte: 'Fragile et très rapide.' },
   vigile: { nom: 'Vigile', dur: 6, pas: 2, mal: 1, cran: 2, texte: 'Casqué et protégé. La lumière ne l’affaiblit pas.' },
-  murmure: { nom: 'Murmurante', dur: 4, pas: 2, mal: 1, cran: 2, texte: 'Sorcière. Maudit un héros en vue (une action de moins) ou relève un Traînard. La lumière la fait taire.' },
+  murmure: { nom: 'Murmurante', dur: 4, pas: 2, mal: 1, cran: 2, texte: 'Sorcière. Maudit un héros en vue (une action de moins) ou appelle un Traînard par l’entrée la plus proche. La lumière la fait taire.' },
   passeur: { nom: 'Passeur', dur: 5, pas: 2, mal: 1, cran: 2, texte: 'Sorcier. Surgit du noir juste à côté de sa proie. Impossible si l’endroit est éclairé.' },
   souffleur: { nom: 'Souffleur', dur: 9, pas: 2, mal: 2, cran: 3, texte: 'Énorme. Il éteint les lampadaires et frappe pour 2.' },
 };
@@ -259,7 +265,7 @@ export function nouvellePartie(equipe: { id: HerosId; joueur: string }[], niveau
   };
   const reste = melange<Objet>(e, ['trousse', 'cafe', 'bengale', 'petard', 'rollers']).slice(0, 3);
   e.pioche = melange<Objet | 'arme'>(e, ['fusible', 'fusible', 'fusible', 'arme', 'arme', 'arme', 'arme', ...reste]);
-  for (const [x, y] of [[4, 5], [13, 3], [7, 3], [2, 6], [5, 9]]) e.zombies.push({ id: e.suivant++, sorte: 'trainard', x, y });
+  for (const i of [0, 1, 2, 3, 0]) entrer(e, i, 'trainard');
   annoncer(e);
   debutTour(e);
   return e;
@@ -272,9 +278,18 @@ export function mettreAJour(e: Etat): Etat {
 
 // Entre deux vagues, quelques zombies isolés, annoncés un tour à l'avance.
 const poids = (e: Etat) => NIVEAUX[e.niveau].flux * (0.1 + e.heros.length * 0.3);
-function annoncer(e: Etat) {
+// Fait entrer un zombie. null : l'entrée est pleine.
+function entrer(e: Etat, i: number, sorte: Sorte): Zombie | null {
+  const libre = BOUCHES[i].cases.find((c) => !occupe(e, c.x, c.y));
+  if (!libre) return null;
+  const b: Zombie = { id: e.suivant++, sorte, ...libre };
+  e.zombies.push(b);
+  return b;
+}
+// « restes » : ceux qui n'ont pas trouvé de place à l'entrée attendent le tour suivant.
+function annoncer(e: Etat, restes: Sorte[][] = []) {
   let n = Math.floor(poids(e) * (0.8 + e.tour * 0.16) + (e.courant ? 1 : 0) + hasard(e));
-  e.annonce = BOUCHES.map(() => []);
+  e.annonce = BOUCHES.map((_, i) => restes[i] ?? []);
   while (n-- > 0) e.annonce[Math.floor(hasard(e) * BOUCHES.length)].push(hasard(e) < Math.min(0.35, 0.05 + e.tour * 0.03) ? 'cavaleur' : 'trainard');
 }
 
@@ -600,8 +615,10 @@ export function tourDesZombies(e: Etat): Fait[] {
     if (b.sorte === 'murmure' && !eclaire(e, b)) {
       const proie = vivants().filter((h) => ecart(h, b) <= 5 && voit(b, h) && !h.maudit).sort((p, q) => ecart(p, b) - ecart(q, b))[0];
       if (proie) { proie.maudit = 1; faits.push({ t: 'magie', id: b.id, nom: 'Malédiction', vers: { x: proie.x, y: proie.y }, sombre: true }, { t: 'maudit', qui: proie.id }); continue; }
-      const trou = voisines(b).find((c) => !solide(c.x, c.y) && !occupe(e, c.x, c.y));
-      if (trou && e.tour % 2 && e.zombies.length < 26) { const n = { id: e.suivant++, sorte: 'trainard' as Sorte, ...trou, sonne: false }; e.zombies.push(n); faits.push({ t: 'magie', id: b.id, nom: 'Rappel', vers: trou, sombre: true }, { t: 'sort', id: n.id }); }
+      if (e.tour % 2 && e.zombies.length < 26) {
+        const d = distances([b]), i = BOUCHES.map((_, k) => k).sort((p, q) => d[cle(BOUCHES[p].x, BOUCHES[p].y)] - d[cle(BOUCHES[q].x, BOUCHES[q].y)])[0], n = entrer(e, i, 'trainard');
+        if (n) faits.push({ t: 'magie', id: b.id, nom: 'Rappel', vers: { x: n.x, y: n.y }, sombre: true }, { t: 'sort', id: n.id });
+      }
     }
     if (b.sorte === 'passeur' && vers[cle(b.x, b.y)] > 2 && !eclaire(e, b)) {
       const trou = vivants().filter((h) => ecart(h, b) <= 9).sort((p, q) => ecart(p, b) - ecart(q, b)).flatMap((h) => voisines(h)).find((c) => !solide(c.x, c.y) && !occupe(e, c.x, c.y) && !eclaire(e, c));
@@ -643,17 +660,14 @@ export function tourDesZombies(e: Etat): Fait[] {
     if (v.min === 10 && n > 4) e.annonce[portes[1]].push('vigile');
   }
 
+  const restes: Sorte[][] = BOUCHES.map(() => []);
   BOUCHES.forEach((bouche, i) => {
     let liste = e.annonce[i];
     if (eclaire(e, bouche)) liste = liste.slice(0, Math.ceil(liste.length / 2)); // la lumière en retient la moitié
     for (const sorte of liste) {
       if (e.zombies.length >= 26) break;
-      const d = distances([bouche]);
-      const libre = Array.from(d.keys()).filter((k) => d[k] < 4 && !interieur(k % L, Math.floor(k / L)) && !occupe(e, k % L, Math.floor(k / L))).sort((p, q) => d[p] - d[q])[0];
-      if (libre === undefined) continue;
-      const b = { id: e.suivant++, sorte, x: libre % L, y: Math.floor(libre / L) };
-      e.zombies.push(b);
-      faits.push({ t: 'sort', id: b.id });
+      const b = entrer(e, i, sorte);
+      if (b) faits.push({ t: 'sort', id: b.id }); else restes[i].push(sorte);
     }
   });
 
@@ -664,7 +678,7 @@ export function tourDesZombies(e: Etat): Fait[] {
   if (!vivants().length) { finir(e, false, 'Toute l’équipe est à terre.', faits); return faits; }
   if (e.tour >= dernierTour(e)) { finir(e, false, 'Trop tard : le dernier bus est parti sans vous.', faits); return faits; }
   e.tour++;
-  annoncer(e);
+  annoncer(e, restes);
   debutTour(e);
   return faits;
 }

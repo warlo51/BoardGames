@@ -21,8 +21,9 @@ De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un mê
 - **Viser** : un premier appui sur un zombie montre les chances exactes de toucher, de critique et d'éliminer ; un second appui ou « Attaquer » lance les dés.
 - **Lumière** : un zombie éclairé perd 2 de résistance (sauf le Vigile), et la magie des zombies est bloquée.
 - **Héros** : Nadia, Marcel, Inès, Tiago, Soline (feu, braises), Anselme (ombres). Chacun a un don, un coup d'éclat, et un talent parmi deux à 5 de cran.
-- **Zombies** : Traînard, Cavaleur, Vigile, Souffleur, Murmurante (maudit, relève), Passeur (surgit du noir).
+- **Zombies** : Traînard, Cavaleur, Vigile, Souffleur, Murmurante (maudit, appelle un Traînard), Passeur (surgit du noir).
 - **Armes au hasard** : base (dés, toucher, dégâts, critique, portée) × état (solide : +1 dégât ; d'exception : +1 dégât, +2 critique, touche plus facilement) × particularité éventuelle. Tables `ARMES` et `MAINS` (arme de départ de chaque héros).
+- **Entrées** : à la demande de l'utilisateur (30/12/2026), les zombies n'apparaissent que sur les cases de `BOUCHES`, hachurées en rouge avec un panneau : les cinq du départ, les vagues et l'appel de la Murmurante. Entrée pleine : ils attendent le tour suivant. Le Passeur se déplace toujours par magie, mais entre par une entrée.
 - **Vagues** : tous les 3 tours, 2 dés plus un bonus qui monte avec la nuit. Silence, Procession, Débandade, Messe noire, Cordon, Grande extinction.
 - **Difficultés** : Petite nuit, Nuit noire, Nuit blanche.
 
