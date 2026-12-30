@@ -13,43 +13,55 @@
     <h3>À quoi sert un dé</h3>
     <dl>
       <dt><i>1+</i>Avancer</dt><dd>N’importe quel dé, 3 cases. Garde tes petits dés pour ça.</dd>
-      <dt><i class="rouge">4</i>Frapper</dt><dd>Atteins le nombre affiché sur le Blême. Tu peux additionner plusieurs dés.</dd>
-      <dt><i>3+</i>Fouiller</dt><dd>À côté d’un coffre : un fusible ou du matériel.</dd>
+      <dt><i class="rouge">4</i>Frapper</dt><dd>Atteins le nombre affiché sur le Blême. Tu peux additionner plusieurs dés, et ton arme s’ajoute.</dd>
+      <dt><i>3+</i>Fouiller</dt><dd>À côté d’une caisse : un fusible, du matériel ou une arme au hasard.</dd>
       <dt><i>4+</i>Rallumer</dt><dd>À côté d’un lampadaire éteint. Il tient 3 tours.</dd>
       <dt><i>4+</i>Relever</dt><dd>À côté d’un ami à terre. Au bout de 3 tours sans aide, la partie est perdue.</dd>
     </dl>
     <p>L’app choisit le dé qui gaspille le moins. Pour en imposer un, touche-le avant d’agir.</p>
 
+    <h3>Coups d’éclat et magie</h3>
+    <p>Chaque héros a un <b>coup d’éclat</b> qui coûte un double, deux dés identiques. Soline et Anselme lancent aussi des <b>sorts</b> : un dé, plus des braises ou des ombres.</p>
+    <ul class="sorts"><li v-for="(s, k) in SORTS" :key="k"><b>{{ s.nom }}</b> ({{ HEROS[s.qui].nom }}, {{ s.cout }}). {{ s.texte }}</li></ul>
+
+    <h3>Les vagues</h3>
+    <p>Tous les 3 tours, deux dés décident de la vague. Plus le total est haut, plus elle est dure. La nuit ajoute un point au tour 6, un autre au tour 12, et le retour du courant encore un.</p>
+    <ul class="sorts"><li v-for="v in VAGUES" :key="v.nom"><b>{{ v.nom }}</b>, {{ v.min ? `à partir de ${v.min}` : 'moins de 5' }}. {{ v.texte }}</li></ul>
+
+    <h3>Les armes</h3>
+    <p>Une arme de contact et une de tir par héros. Leur état et leur particularité sont tirés au hasard. Une arme laissée au sol peut être ramassée par un ami.</p>
+
     <h3>La lumière</h3>
-    <p>Sous un lampadaire, un Blême perd <b>2 de résistance</b> et une case de déplacement. Une rue éclairée ne laisse entrer qu’un Blême à la fois.</p>
+    <p>Sous un lampadaire, un Blême perd <b>2 de résistance</b> et une case de déplacement. Une rue éclairée retient la moitié des arrivants. Les sorciers éclairés perdent leur magie.</p>
 
     <h3>Les Blêmes</h3>
     <ul class="bestiaire">
       <li v-for="(b, k) in BLEMES" :key="k"><img :src="portraits[k]" alt=""><div><b>{{ b.nom }}</b><span>Résistance {{ b.dur }}, {{ b.pas }} cases, {{ b.mal }} cœur{{ b.mal > 1 ? 's' : '' }}</span><span>{{ b.texte }}</span></div></li>
     </ul>
-    <p>Un Traînard ou un Souffleur qui te rejoint ne mord qu’au tour suivant. Un Cavaleur mord tout de suite.</p>
+    <p>Un Blême qui te rejoint ne mord qu’au tour suivant, sauf le Cavaleur, qui mord tout de suite.</p>
 
     <h3>Le cran</h3>
-    <p>Chaque Blême éliminé, fusible trouvé ou lampadaire rallumé donne du cran. À 5, ton don s’améliore. À 12, tu lances un dé de plus.</p>
+    <p>Chaque Blême éliminé, fusible trouvé ou lampadaire rallumé donne du cran. À 5, tu choisis un talent. À 12, tu lances un dé de plus.</p>
 
     <h3>Se déplacer sur le plateau</h3>
     <p>Un doigt pour glisser, deux doigts pour tourner et zoomer. À la souris : clic gauche, clic droit et molette.</p>
   </div>
 </template>
 <script setup lang="ts">
-import { BLEMES } from '@/utils/blemes/regles';
+import { BLEMES, HEROS, SORTS, VAGUES } from '@/utils/blemes/regles';
 defineProps<{ portraits: Record<string, string> }>();
 </script>
 <style scoped>
 .regles { display: grid; gap: 10px; }
-h2 { font: 700 30px/1 var(--plaque); }
-h3 { font: 700 21px/1.1 var(--plaque); margin-top: 12px; color: var(--jaune); }
+h2 { font: 600 30px/1 var(--plaque); }
+h3 { font: 600 21px/1.1 var(--plaque); margin-top: 12px; color: var(--jaune); }
 ol { list-style: decimal; padding-left: 22px; display: grid; gap: 6px; }
 dl { display: grid; gap: 4px; }
 dt { font-weight: 700; display: flex; gap: 10px; align-items: center; margin-top: 6px; }
-dt i { font: 700 18px/30px var(--plaque); width: 34px; height: 30px; text-align: center; border-radius: 7px; background: #fff; color: #14122b; }
+dt i { font: 600 18px/30px var(--plaque); width: 34px; height: 30px; text-align: center; border-radius: 7px; background: var(--os); color: #120d08; }
 dt i.rouge { background: var(--rouge); color: #fff; border-radius: 50%; width: 30px; margin: 0 2px; }
 dd { padding-left: 44px; }
+.sorts { display: grid; gap: 7px; font-size: 16px; }
 .bestiaire { display: grid; gap: 8px; }
 .bestiaire li { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: center; }
 .bestiaire img { width: 84px; height: 84px; }

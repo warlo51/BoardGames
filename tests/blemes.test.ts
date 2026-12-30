@@ -24,6 +24,12 @@ function jouer(e: R.Etat, maladresse = 0) {
     for (const h of e.heros) for (let garde = 0; garde < 12 && h.des.length && R.actif(h) && e.phase === 'jouer'; garde++) {
       if (alea() < maladresse) { h.des.pop(); continue; }
       assert(h.des.every((d) => d >= 1 && d <= 6));
+      if (h.trouvee) { const g = R.ARMES[h.trouvee.base].genre, a = h.armes[g]; R.prendreArme(e, h, !a || R.bonusArme(h.trouvee) > R.bonusArme(a)); assert(!h.trouvee); }
+      if (h.choix) { R.choisirTalent(e, h, R.HEROS[h.id].talents[e.graine & 1]); assert(h.talent && !h.choix); }
+      const viser = R.ciblesEclat(e, h); if (viser.length >= (h.id === 'marcel' ? 1 : 3) && R.eclat(e, h, [], [...viser].sort((a, b) => R.resistance(e, b) - R.resistance(e, a))[0])) continue;
+      if (R.mage(h.id) && h.charge < 2 && R.eclat(e, h)) continue;
+      if (h.id === 'soline' && (R.ciblesSort(e, h, 'aurore').length > 1 && R.lancerSort(e, h, 'aurore') || h.des.length && R.ciblesSort(e, h, 'trait').some((b) => R.lancerSort(e, h, 'trait', [], b)))) continue;
+      if (h.id === 'anselme' && (R.ciblesSort(e, h, 'glas').length > 3 && R.lancerSort(e, h, 'glas') || R.ciblesSort(e, h, 'emprise').some((b) => R.lancerSort(e, h, 'emprise', [], b)))) continue;
       if (h.pv <= 2 && R.utiliser(e, h, 'trousse')) continue;
       if (R.utiliser(e, h, 'cafe')) continue;
       const g = R.gestes(e, h).find((x) => x.genre !== 'allumer' && R.agir(e, h, x));
@@ -44,6 +50,7 @@ function jouer(e: R.Etat, maladresse = 0) {
       const l = R.gestes(e, h).find((x) => R.agir(e, h, x));
       if (!l) break;
     }
+    for (const h of e.heros) { if (h.trouvee) R.prendreArme(e, h, true); if (h.choix) R.choisirTalent(e, h, R.HEROS[h.id].talents[0]); }
     if (e.phase === 'jouer') R.tourDesBlemes(e);
     const pris = [...e.heros.filter((h) => !h.monte), ...e.blemes].map((c) => c.y * R.L + c.x);
     assert.equal(new Set(pris).size, pris.length, 'deux figurines sur la même case');
@@ -53,8 +60,13 @@ function jouer(e: R.Etat, maladresse = 0) {
   if (e.phase !== 'fin') { console.log(JSON.stringify({ ...e, annonce: 0 })); throw new Error('partie sans fin'); }
   return e;
 }
+// l'équipe tourne d'une partie à l'autre pour passer par tous les héros
+const ordre = (i: number) => [...R.ORDRE.slice(i % 6), ...R.ORDRE.slice(0, i % 6)];
+const parHeros: Record<string, number[]> = {};
 for (const niveau of ['balade', 'nuit', 'cauchemar'] as R.Niveau[]) for (const n of [2, 3, 4]) {
-  const serie = (m: number) => Array.from({ length: 200 }, (_, i) => jouer(R.nouvellePartie(R.ORDRE.slice(0, n).map((id) => ({ id, joueur: '' })), niveau, i * 7919 + n), m));
-  const [bon, moyen] = [serie(0), serie(0.35)], pc = (p: R.Etat[]) => Math.round(p.filter((e) => e.gagne).length / p.length * 100), moy = (p: R.Etat[], f: (e: R.Etat) => number) => (p.reduce((t, e) => t + f(e), 0) / p.length).toFixed(1);
+  const serie = (m: number) => Array.from({ length: 200 }, (_, i) => jouer(R.nouvellePartie(ordre(i).slice(0, n).map((id) => ({ id, joueur: '' })), niveau, i * 7919 + n), m));
+  const [bon, moyen] = [serie(0), serie(0.35)]; for (const x of [...bon, ...moyen]) for (const h of x.heros) (parHeros[h.id] ??= []).push(+x.gagne);
+  const pc = (p: R.Etat[]) => Math.round(p.filter((e) => e.gagne).length / p.length * 100), moy = (p: R.Etat[], f: (e: R.Etat) => number) => (p.reduce((t, e) => t + f(e), 0) / p.length).toFixed(1);
   console.log(niveau, `${n} héros : bon joueur ${pc(bon)} %, maladroit ${pc(moyen)} %, tours ${moy(moyen, (e) => e.tour)}, tués ${moy(moyen, (e) => e.tues)}, trop tard ${moyen.filter((e) => /tard/.test(e.raison)).length / 2} %`);
 }
+console.log('victoires par héros', Object.entries(parHeros).map(([k, v]) => `${k} ${Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100)} %`).join(', '));

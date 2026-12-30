@@ -1,5 +1,5 @@
 // Sons et musique fabriqués par le navigateur. Composition originale : une basse lente et une boîte à musique fêlée.
-type Son = 'des' | 'pas' | 'coup' | 'tir' | 'mort' | 'fouille' | 'lumiere' | 'mord' | 'boum' | 'souffle' | 'horde' | 'courant' | 'gagne' | 'perdu';
+type Son = 'des' | 'pas' | 'coup' | 'tir' | 'mort' | 'fouille' | 'lumiere' | 'mord' | 'boum' | 'souffle' | 'horde' | 'courant' | 'magie' | 'sirene' | 'gagne' | 'perdu';
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
 export function creerSons() {
@@ -60,6 +60,8 @@ export function creerSons() {
     if (s === 'souffle') souffle(t, 0.9, 0.35, 400, 'bandpass', 1400);
     if (s === 'horde') for (const d of [0, 0.15, 0.4]) note(t + d, 41 + d * 8, 0.9, 0.09, 'sawtooth', 37, 420);
     if (s === 'courant') { note(t, 35, 1.6, 0.25, 'sawtooth', 47, 700); [62, 66, 69, 74, 78].forEach((n, i) => note(t + 0.6 + i * 0.1, n, 1.4, 0.09)); }
+    if (s === 'magie') { note(t, 62, 0.7, 0.1, 'sine', 81); note(t + 0.05, 63, 0.7, 0.07, 'sine', 82); souffle(t, 0.6, 0.16, 500, 'bandpass', 3500); }
+    if (s === 'sirene') { note(t, 45, 1.5, 0.16, 'sawtooth', 57, 900); note(t + 1.3, 57, 1.6, 0.16, 'sawtooth', 44, 900); }
     if (s === 'gagne') [62, 66, 69, 74, 69, 74, 78, 81].forEach((n, i) => note(t + i * 0.13, n, 0.8, 0.12));
     if (s === 'perdu') [57, 53, 50, 45, 38].forEach((n, i) => note(t + i * 0.3, n, 1.2, 0.14, 'sawtooth', n - 0.3, 700));
   }
