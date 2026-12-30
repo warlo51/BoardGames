@@ -63,6 +63,8 @@ Les 48 illustrations générées par l'utilisateur sont dans `public/horde/img/`
 | 35-46 | `pouvoirs/<héros ou sort>`, `-mini` | Boutons, carte montrée au lancement, règles, fiche |
 | 47, 48 | `victoire`, `defaite` | Écrans de fin |
 
+Les 02, 14, 17 et 46 ont été refaites le 30/12/2026 ; l'utilisateur garde la 48 telle quelle (corps et sang). Le Passeur a un haut-de-forme sur la 14, encore un chapeau pointu sur la 18.
+
 Adresses dans `utils/horde/images.ts`. Tailles : fiches 600 px de large, cartes 560, vagues 1280, `-visage` 168, `-mini` 128 (recadrés serrés, un peu éclaircis). En cours de partie, les grandes images se chargent une par une en arrière-plan. Cache d'un jour : pour remplacer une image tout de suite, changer son nom. Le plateau et les figurines restent en 3D ; la ville n'est plus dessinée derrière l'accueil.
 
 La fiche d'un héros (`components/Horde/Fiche.vue`) s'ouvre en touchant son onglet quand il est déjà choisi.
