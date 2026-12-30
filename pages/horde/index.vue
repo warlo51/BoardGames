@@ -53,42 +53,40 @@
       </div>
 
       <footer ref="bas" class="bas">
-        <ul class="onglets">
-          <li v-for="h in etat.heros" :key="h.id"><button :class="{ actif: h.id === choisi, sol: h.sol, monte: h.monte }" :style="{ '--c': HEROS[h.id].couleur }" :disabled="occupe" :aria-label="h.id === choisi ? `Fiche de ${HEROS[h.id].nom}` : undefined" @click="h.id === choisi ? (fiche = true) : choisir(h.id)">
-            <img :src="I.visageHeros(h.id)" alt=""><u v-if="h.id === choisi" aria-hidden="true">i</u>
-            <span class="qui"><b>{{ h.joueur || HEROS[h.id].nom }}</b><i v-if="h.monte">dans le bus</i><i v-else-if="h.sol">à terre, {{ h.sol - 1 }} tour{{ h.sol > 2 ? 's' : '' }}</i><i v-else class="coeurs" :aria-label="`${h.pv} cœurs`"><s v-for="n in pvMax(etat, h)" :key="n" :class="{ vide: n > h.pv }" /></i></span>
-            <em v-if="etat.phase === 'jouer' && h.actions">{{ h.actions }}</em>
+        <p v-if="alerte" class="alerte">{{ alerte }}</p>
+        <ul class="equipiers">
+          <li v-for="h in etat.heros" :key="h.id" :class="{ actif: h.id === choisi }"><button :class="{ sol: h.sol, monte: h.monte }" :style="{ '--c': HEROS[h.id].couleur }" :disabled="occupe" :aria-label="h.id === choisi ? `Fiche de ${HEROS[h.id].nom}` : undefined" @click="h.id === choisi ? (fiche = true) : choisir(h.id)">
+            <span class="visage"><img :src="I.visageHeros(h.id)" alt=""><u v-if="h.id === choisi" aria-hidden="true">i</u><em v-else-if="etat.phase === 'jouer' && h.actions">{{ h.actions }}</em><em v-if="h.sol && !h.monte && h.id !== choisi" class="delai">{{ h.sol - 1 }}</em></span>
+            <span class="qui"><b>{{ h.joueur || HEROS[h.id].nom }}</b>
+              <i v-if="h.monte">à bord</i><i v-else-if="h.sol" :aria-label="`à terre, encore ${h.sol - 1} tours pour le relever`">à terre</i><i v-else class="coeurs" :aria-label="`${h.pv} cœurs`"><s v-for="n in pvMax(etat, h)" :key="n" :class="{ vide: n > h.pv }" /></i>
+              <template v-if="h.id === choisi && R.actif(h)">
+                <i class="points" :aria-label="`${h.actions} actions`"><s v-for="n in Math.max(R.nbActions(h), h.actions)" :key="n" :class="{ vide: n > h.actions }" /><span>{{ h.actions > 1 ? 'actions' : 'action' }}</span></i>
+                <i v-if="R.mage(h.id)" class="charge" :class="h.id" :aria-label="`${h.charge} ${h.id === 'soline' ? 'braises' : 'ombres'}`"><s v-for="n in R.chargeMax(h)" :key="n" :class="{ vide: n > h.charge }" /></i>
+              </template>
+            </span>
           </button></li>
         </ul>
 
         <div v-if="heros" class="tiroir">
-          <div class="ligne">
-            <div class="tour" :style="{ '--c': HEROS[heros.id].couleur }">
-              <template v-if="R.actif(heros)"><span class="points" aria-hidden="true"><s v-for="n in Math.max(R.nbActions(heros), heros.actions)" :key="n" :class="{ vide: n > heros.actions }" /></span>
-              <p><b>{{ heros.actions ? `${heros.actions} action${heros.actions > 1 ? 's' : ''}` : 'Plus d’action' }}</b><span v-if="heros.actions && retenu">Partir coûte {{ retenu + 1 }} actions</span></p></template>
-              <p v-else>{{ heros.monte ? 'À l’abri dans le bus.' : 'À terre : un ami doit venir le relever.' }}</p>
-            </div>
-            <button class="rond" aria-label="Annuler la dernière action" :disabled="!passe.length || occupe" @click="annuler"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3" /></svg></button>
-          </div>
           <div v-if="prevision" class="visee">
             <img :src="I.visageZombie(prevision.b.sorte)" alt=""><div class="quoi"><b>{{ R.ZOMBIES[prevision.b.sorte].nom }}, résistance {{ prevision.vie }}</b><span>{{ prevision.a.nom }} : {{ prevision.a.jets }} dé{{ prevision.a.jets > 1 ? 's' : '' }} à {{ prevision.a.toucher }}+, {{ prevision.a.degats }} dégâts</span></div>
-            <button class="rond" aria-label="Ne pas attaquer" @click="proie = null"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
             <ul><li><b>{{ pour(prevision.c.toucher) }}</b>toucher</li><li><b>{{ pour(prevision.c.critique) }}</b>critique</li><li><b>{{ pour(prevision.c.tuer) }}</b>éliminer</li></ul>
-            <button class="gros attaquer" :disabled="occupe" @click="attaquer">Attaquer<small>{{ prevision.gratuit ? 'gratuit' : '1 action' }}</small></button>
           </div>
-          <template v-else>
-          <div v-if="R.actif(heros)" class="ligne defile pouvoirs">
-            <span v-if="R.mage(heros.id)" class="charge" :class="heros.id" :aria-label="`${heros.charge} charges`"><s v-for="n in R.chargeMax(heros)" :key="n" :class="{ vide: n > heros.charge }" /></span>
-            <button v-for="k in R.sortsDe(heros.id)" :key="k" class="action sort" :class="[heros.id, { vise: visee === k }]" :disabled="occupe || !R.peutLancer(etat, heros, k)" @click="sort(k)"><span class="vue"><img :src="I.imgPouvoir(k, true)" alt=""><i>{{ R.SORTS[k].cout }}</i></span>{{ R.SORTS[k].nom }}</button>
-            <button class="action eclat" :class="{ vise: visee === 'eclat' }" :disabled="occupe || !eclatPret" @click="faireEclat()"><span class="vue"><img :src="I.imgPouvoir(heros.id, true)" alt=""></span>{{ HEROS[heros.id].eclat.nom }}<i>2 actions</i></button>
+          <p v-else-if="!R.actif(heros)" class="absent">{{ heros.monte ? 'À l’abri dans le bus.' : `À terre : un ami a ${heros.sol - 1} tour${heros.sol > 2 ? 's' : ''} pour venir le relever.` }}</p>
+          <div v-else class="cases">
+            <button v-for="g in actions" :key="g.genre + g.index" class="case geste" :disabled="occupe || !peut(g)" @click="faire(g)"><span class="vue"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONES[g.genre]" /></svg></span><b>{{ NOMS[g.genre] }}</b><i v-if="!g.cout">gratuit</i></button>
+            <button v-for="k in R.sortsDe(heros.id)" :key="k" class="case" :class="[heros.id, { vise: visee === k }]" :title="R.SORTS[k].texte" :disabled="occupe || !R.peutLancer(etat, heros, k)" @click="sort(k)"><span class="vue"><img :src="I.imgPouvoir(k, true)" alt=""></span><b>{{ R.SORTS[k].nom }}</b><i class="cout" :aria-label="`${R.SORTS[k].cout} ${heros.id === 'soline' ? 'braises' : 'ombres'}`"><s v-for="n in R.SORTS[k].cout" :key="n" /></i></button>
+            <button class="case eclat" :class="{ vise: visee === 'eclat' }" :title="HEROS[heros.id].eclat.texte" :disabled="occupe || !eclatPret" @click="faireEclat()"><span class="vue"><img :src="I.imgPouvoir(heros.id, true)" alt=""></span><b>{{ HEROS[heros.id].eclat.nom }}</b><i>2 actions</i></button>
+            <button v-for="a in armesDe(heros)" :key="R.nomArme(a)" class="case arme" :class="`rang${a.rang}`" :title="decrire(a)" @click="dire(decrire(a), 5000, I.imgArme(a.base, true))"><span class="vue"><img :src="I.imgArme(a.base, true)" alt=""></span><b>{{ R.ARMES[a.base].nom }}</b><i>{{ R.statsArme(a).jets }}×{{ R.statsArme(a).degats }}</i></button>
+            <button v-for="[o, n] in sacDe(heros)" :key="o" class="case objet" :class="{ vise: visee === 'petard' && o === 'petard' }" :title="OBJETS[o].texte" :disabled="occupe" @click="prendreObjet(o)"><span class="vue"><img :src="I.imgObjet(o, true)" alt=""></span><b>{{ OBJETS[o].nom }}</b><i v-if="n > 1">×{{ n }}</i></button>
           </div>
-          <div v-if="actions.length || heros.sac.length || heros.armes.coup || heros.armes.tir" class="ligne defile">
-            <button v-for="g in actions" :key="g.genre + g.index" class="action" :disabled="occupe || !peut(g)" @click="faire(g)">{{ NOMS[g.genre] }}<i v-if="!g.cout">gratuit</i></button>
-            <button v-for="a in armesDe(heros)" :key="R.nomArme(a)" class="objet arme" :class="`rang${a.rang}`" @click="dire(decrire(a), 5000, I.imgArme(a.base, true))"><span class="vue"><img :src="I.imgArme(a.base, true)" alt=""></span><b>{{ R.statsArme(a).jets }}×{{ R.statsArme(a).degats }}</b>{{ R.ARMES[a.base].nom }}</button>
-            <button v-for="(o, i) in heros.sac" :key="o + i" class="objet" :class="{ vise: visee === 'petard' && o === 'petard' }" :disabled="occupe" @click="prendreObjet(o)"><span class="vue"><img :src="I.imgObjet(o, true)" alt=""></span>{{ OBJETS[o].nom }}</button>
+          <div class="valider">
+            <template v-if="prevision"><button class="rond" aria-label="Ne pas attaquer" @click="proie = null"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+              <button class="gros attaquer" :disabled="occupe" @click="attaquer">Attaquer<small>{{ prevision.gratuit ? 'gratuit' : '1 action' }}</small></button></template>
+            <button v-else-if="visee" class="gros" @click="renoncer">Renoncer</button>
+            <template v-else><button class="rond" aria-label="Annuler la dernière action" title="Annuler la dernière action" :disabled="!passe.length || occupe" @click="annuler"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3" /></svg></button>
+              <button class="gros" :class="{ jaune: !actionsRestantes }" :disabled="occupe" @click="finirTour">{{ horde ? 'Les zombies avancent…' : 'Finir le tour' }}<small v-if="actionsRestantes && !occupe">{{ actionsRestantes }} action{{ actionsRestantes > 1 ? 's' : '' }} restante{{ actionsRestantes > 1 ? 's' : '' }}</small></button></template>
           </div>
-          </template>
-          <button v-if="!prevision" class="gros" :class="{ jaune: !actionsRestantes }" :disabled="occupe" @click="finirTour">{{ horde ? 'Les zombies avancent…' : 'Finir le tour' }}<small v-if="actionsRestantes && !occupe">{{ actionsRestantes }} action{{ actionsRestantes > 1 ? 's' : '' }} restante{{ actionsRestantes > 1 ? 's' : '' }}</small></button>
         </div>
       </footer>
 
@@ -159,6 +157,7 @@ useHead({
 
 const CLE = 'horde-partie', CLE_EQUIPE = 'horde-equipe';
 const NOMS: Record<Geste['genre'], string> = { fouiller: 'Fouiller', allumer: 'Rallumer', poser: 'Poser les fusibles', relever: 'Relever' };
+const ICONES: Record<Geste['genre'], string> = { fouiller: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20.5 20.5', allumer: 'M9 17h6M10 20.5h4M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6V17h5.4v-1.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3', poser: 'M13 2.5 5.5 13.5H11L10 21.5 18.5 10H13z', relever: 'M12 20V5M5.5 11.5 12 5l6.5 6.5' };
 const toile = ref<HTMLCanvasElement>(), bas = ref<HTMLElement>();
 const ecran = ref<'accueil' | 'jeu'>('accueil'), pret = ref(false), panne = ref('');
 const etat = ref<Etat | null>(null), sauvegarde = ref<Etat | null>(null);
@@ -173,6 +172,7 @@ const actions = computed(() => (etat.value && heros.value ? R.gestes(etat.value,
 const nbPris = computed(() => ORDRE.filter((id) => choix[id].pris).length);
 const bonusNuit = computed(() => (etat.value ? R.elan(etat.value) : 0));
 const armesDe = (h: Heros) => [h.armes.coup, h.armes.tir].filter((a): a is Arme => !!a);
+const sacDe = (h: Heros) => [...h.sac.reduce((m, o) => m.set(o, (m.get(o) ?? 0) + 1), new Map<Objet, number>())]; // les objets identiques partagent une case
 const genreArme = (a: Arme) => (R.ARMES[a.base].genre === 'tir' ? 'Arme de tir.' : 'Arme de contact.');
 const particularite = (a: Arme) => (a.trait ? ` ${R.TRAITS[a.trait].nom} : ${R.TRAITS[a.trait].texte}` : '');
 const decrire = (a: Arme) => { const s = R.statsArme(a); return `${s.jets} dé${s.jets > 1 ? 's' : ''}, touche à ${s.toucher}+. ${s.degats} dégâts, critique ${s.critique}. Portée ${s.loin}.${particularite(a)}`; };
@@ -195,6 +195,7 @@ const arme = computed(() => { const h = etat.value?.heros.find((x) => x.trouvee)
 const talent = computed(() => (etat.value?.phase === 'fin' ? undefined : etat.value?.heros.find((x) => x.choix)));
 const eclatPret = computed(() => !!etat.value && !!heros.value && R.eclatPret(etat.value, heros.value));
 const retenu = computed(() => (etat.value && heros.value ? R.retenu(etat.value, heros.value) : 0));
+const alerte = computed(() => (heros.value?.actions && retenu.value && !visee.value && !prevision.value && !occupe.value ? `Zombie au contact : partir coûte ${retenu.value + 1} actions` : ''));
 const actionsRestantes = computed(() => etat.value?.heros.reduce((n, h) => n + h.actions, 0) ?? 0);
 const reste = computed(() => (etat.value ? R.dernierTour(etat.value) - etat.value.tour + 1 : 0));
 const heure = computed(() => { const m = 23 * 60 + 40 + (etat.value ? etat.value.tour - 1 : 0) * 10; return `${Math.floor(m / 60) % 24} h ${String(m % 60).padStart(2, '0')}`; });
@@ -289,6 +290,7 @@ async function attaquer() {
   const p = prevision.value; if (!p || occupe.value) return;
   await executer(photo(), R.frapper(etat.value!, heros.value!, p.b), 'Ce zombie n’est plus à portée.', true);
 }
+function renoncer() { visee.value = null; message.value = ''; reperer(); }
 async function sort(k: SortId) {
   const e = etat.value!, h = heros.value!;
   if (R.SORTS[k].cible) { visee.value = visee.value === k ? null : k; if (visee.value) dire(R.SORTS[k].texte, 6000, I.imgPouvoir(k, true)); return reperer(); }
@@ -446,38 +448,40 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .message { position: absolute; top: calc(108px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(92vw, 460px); background: var(--os); color: #120d08; font-weight: 700; padding: 9px 14px; border-radius: 4px; text-align: center; line-height: 1.25; pointer-events: none; text-wrap: balance; }
 .message.illustre { display: grid; grid-template-columns: 52px auto; gap: 11px; align-items: center; text-align: left; padding: 5px 12px 5px 5px; } .message img { width: 52px; height: 52px; border-radius: 3px; }
 
-.bas { position: absolute; inset: auto 0 0; max-width: 620px; margin: 0 auto; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); }
-.onglets { display: flex; gap: 5px; align-items: flex-end; }
-.onglets li { flex: 1; min-width: 0; }
-.onglets button { position: relative; width: 100%; display: grid; justify-items: center; background: #14181b; border-radius: 5px 5px 0 0; padding: 2px 3px 6px; border-top: 3px solid var(--c); }
-.onglets button.actif { background: #181d20; padding-bottom: 12px; }
-.onglets img { width: 54px; height: 54px; object-fit: cover; border-radius: 3px; }
-.onglets u { position: absolute; top: 4px; left: 5px; width: 20px; height: 20px; border-radius: 50%; background: #0c0f11d9; border: 1px solid var(--os); font: 600 15px/18px var(--plaque); text-decoration: none; text-align: center; }
-.onglets .sol img { transform: rotate(90deg); filter: grayscale(1); } .onglets .monte img { opacity: .4; }
-.qui { min-width: 0; max-width: 100%; text-align: center; line-height: 1.1; }
-.qui b { display: block; font: 600 18px/1.05 var(--plaque); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qui i { font-style: normal; font-size: 13px; }
-.coeurs { display: flex; gap: 2px; justify-content: center; margin-top: 3px; }
-.coeurs s { width: 12px; height: 11px; background: #b23a2e; clip-path: path("M6 11 0.8 5.6A3 3 0 0 1 6 1.8a3 3 0 0 1 5.2 3.8Z"); }
-.coeurs s.vide { background: #343b40; }
-.onglets em { position: absolute; top: 3px; right: 4px; min-width: 22px; height: 22px; border-radius: 6px; background: var(--os); color: #120d08; font: 600 17px/22px var(--plaque); }
-.tiroir { background: #181d20; border-radius: 0 0 6px 6px; padding: 10px; display: grid; gap: 9px; }
-.ligne { display: flex; gap: 8px; align-items: center; min-width: 0; }
-.tour { flex: 1; display: flex; gap: 12px; min-height: 48px; align-items: center; min-width: 0; }
-.points { display: flex; gap: 6px; } .points s { width: 24px; height: 34px; border-radius: 4px; background: color-mix(in srgb, var(--c) 60%, #fff); } .points s.vide { background: #30373b; }
-.tour p { font-size: 15px; line-height: 1.2; min-width: 0; } .tour p b { display: block; font: 600 22px/1.05 var(--plaque); } .tour p span { color: #ee8a74; }
-.defile { overflow-x: auto; scrollbar-width: none; margin: 0 -10px; padding: 0 10px; }
-.action, .objet { flex: none; min-height: 46px; border-radius: 4px; padding: 0 12px; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; background: #22292d; }
-.action { background: var(--os); color: #120d08; }
-.action i { font: 600 17px/1 var(--plaque); background: #120d08; color: #fff; border-radius: 5px; padding: 4px 6px; }
-.objet { border: 1px solid #353d42; }
-.objet.vise, .action.vise { background: var(--rouge); color: #fff; }
-.objet.arme b { color: var(--jaune); font: 600 20px/1 var(--plaque); } .rang1 { border-color: #7d8b93 !important; } .rang2 { border-color: var(--jaune) !important; }
-.pouvoirs .action { background: #22292d; color: var(--os); border: 1px solid #56615f; }
-.pouvoirs .action i { background: #0c0f11; }
-.pouvoirs .soline { border-color: #c9632a; } .pouvoirs .anselme { border-color: #5d9a63; }
-.pouvoirs .action.eclat { border-color: var(--os); } .pouvoirs .action.vise { background: var(--rouge); }
-.charge { flex: none; display: flex; gap: 4px; padding-right: 4px; } .charge s { width: 10px; height: 20px; border-radius: 2px; background: #ff8a35; } .charge.anselme s { background: #79c98a; } .charge s.vide { background: #30373b !important; }
+/* barre de jeu : l'équipe, les cases d'action, la fin du tour */
+.bas { position: absolute; inset: auto 0 0; max-width: 560px; margin: 0 auto; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); display: grid; gap: 8px; background: #101417; border-top: 1px solid #39424a; }
+.alerte { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--rouge); color: #fff; border-radius: 4px; padding: 2px 10px 3px; font: 600 18px/1.2 var(--plaque); pointer-events: none; }
+.equipiers { display: flex; gap: 6px; }
+.equipiers li { flex: 1; min-width: 0; } .equipiers li.actif { flex: 2.3; }
+.equipiers button { width: 100%; height: 76px; display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; }
+.visage { position: relative; display: block; } .visage img { display: block; width: 42px; height: 42px; object-fit: cover; border-radius: 4px; border-bottom: 3px solid var(--c); }
+.visage em { position: absolute; top: -3px; right: -7px; min-width: 21px; height: 21px; border-radius: 5px; background: var(--os); color: #120d08; font: 600 17px/21px var(--plaque); }
+.visage .delai { background: var(--rouge); color: #fff; left: -7px; right: auto; }
+.equipiers .sol img { filter: grayscale(1) brightness(.7); } .equipiers .monte img { opacity: .4; }
+.qui { min-width: 0; max-width: 100%; line-height: 1.1; display: grid; justify-items: center; gap: 4px; }
+.qui b { max-width: 100%; font: 600 17px/1.15 var(--plaque); margin: -1px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qui i { font-style: normal; font-size: 13px; line-height: 1; }
+.coeurs { display: flex; gap: 1px; } .coeurs s { width: 12px; height: 11px; background: #c8402f; clip-path: path("M6 11 0.8 5.6A3 3 0 0 1 6 1.8a3 3 0 0 1 5.2 3.8Z"); } .coeurs s.vide { background: #3a4248; } li:not(.actif) .coeurs { zoom: .85; }
+.actif button { grid-template-columns: 64px 1fr; gap: 9px; align-content: stretch; align-items: center; text-align: left; background: #1d2428; border-radius: 5px; padding: 6px; }
+.actif .visage img { width: 64px; height: 64px; } .actif .visage u { position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: #0c0f11d9; border: 1px solid var(--os); font: 600 15px/18px var(--plaque); text-decoration: none; text-align: center; }
+.actif .qui { justify-items: start; gap: 5px; } .actif .qui b { font-size: 22px; line-height: 1.1; margin: -2px 0; }
+.points span { display: none; } .points { display: flex; gap: 4px; align-items: center; } .points s { width: 13px; height: 14px; border-radius: 3px; background: var(--os); } .points s.vide { background: #3a4248; } .points span { margin-left: 2px; }
+.charge { display: flex; gap: 3px; } .charge s { width: 9px; height: 9px; transform: rotate(45deg) scale(.85); background: #ff8a35; } .charge.anselme s { background: #79c98a; } .charge s.vide { background: #3a4248; }
+
+.tiroir { display: grid; gap: 8px; min-width: 0; }
+.cases { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.case { position: relative; display: grid; grid-template-rows: 38px 1fr; height: 70px; background: #1d2428; border-radius: 4px; overflow: hidden; text-align: center; }
+.case .vue { display: grid; place-items: center; overflow: hidden; } .case .vue img { width: 100%; height: 38px; object-fit: cover; display: block; }
+.case b { align-self: center; font: 600 16px/.95 var(--plaque); padding: 0 3px; text-wrap: balance; }
+.case i { position: absolute; top: 3px; right: 3px; font: 600 14px/1 var(--plaque); background: #0b0d0fe6; color: #fff; border-radius: 3px; padding: 3px 5px; }
+.case .cout { display: flex; gap: 4px; padding: 5px; } .cout s { width: 7px; height: 7px; transform: rotate(45deg); background: #ff8a35; } .anselme .cout s { background: #79c98a; }
+.geste { background: var(--os); color: #120d08; } .geste svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.arme i { color: var(--jaune); } .rang1 { box-shadow: inset 0 0 0 1px #7d8b93; } .rang2 { box-shadow: inset 0 0 0 2px var(--jaune); }
+.case.vise { background: var(--rouge); color: #fff; }
+.case:active:not(:disabled) { transform: translateY(1px); } .case:disabled { opacity: .42; }
+.absent { min-height: 70px; display: grid; place-items: center; text-align: center; background: #1d2428; border-radius: 4px; }
+.valider { display: flex; gap: 8px; } .valider .rond { background: #1d2428; } .valider .gros { min-height: 48px; }
+@media (hover: hover) { .case:hover:not(:disabled):not(.geste):not(.vise), .actif button:hover:not(:disabled) { background: #2a3338; } .geste:hover:not(:disabled) { background: #fff; } }
 .vague { position: absolute; top: calc(72px + env(safe-area-inset-top)); right: 10px; background: #14181b; padding: 3px 9px; border-radius: 4px; font: 600 18px/1.2 var(--plaque); pointer-events: none; }
 .vague.proche { background: var(--rouge); color: #fff; }
 .annonce { position: absolute; top: calc(70px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(100%, 860px, 118vh); aspect-ratio: 16 / 9; padding: 16px; text-align: center; pointer-events: none; display: grid; align-content: end; gap: 2px; z-index: 3; animation: paraitre .25s ease-out; }
@@ -510,10 +514,10 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .fin ul { display: flex; justify-content: center; gap: 8px; } .fin li { display: grid; justify-items: center; line-height: 1.15; flex: 1; min-width: 0; } .fin li img { width: 56px; height: 56px; border-radius: 4px; } .fin li b { font: 600 19px var(--plaque); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fin li span { font-size: 14px; }
 
 /* viser : les chances avant de dépenser l'action */
-.visee { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; }
-.visee > img { width: 48px; height: 48px; border-radius: 4px; } .quoi { min-width: 0; line-height: 1.2; } .quoi b { font: 600 21px/1.05 var(--plaque); display: block; } .quoi span { font-size: 15px; }
-.visee ul { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 14px; line-height: 1.15; } .visee li { background: #0f1315; border-radius: 4px; padding: 4px; } .visee li b { display: block; font: 600 25px/1 var(--plaque); color: var(--jaune); }
-.attaquer { grid-column: 1 / -1; background: var(--rouge); color: #fff; } 
+.visee { display: grid; grid-template-columns: 56px 1fr; gap: 8px 10px; align-items: center; }
+.visee > img { width: 56px; height: 56px; border-radius: 4px; } .quoi { min-width: 0; line-height: 1.2; } .quoi b { font: 600 23px/1.05 var(--plaque); display: block; } .quoi span { font-size: 15px; }
+.visee ul { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 14px; line-height: 1.15; } .visee li { background: #1d2428; border-radius: 4px; padding: 4px; } .visee li b { display: block; font: 600 25px/1 var(--plaque); color: var(--jaune); }
+.attaquer { background: var(--rouge); color: #fff; }
 .jet { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; background: #0b0d0fe8; border: 1px solid #39424a; border-radius: 6px; padding: 9px 16px 10px; text-align: center; display: grid; justify-items: center; pointer-events: none; z-index: 2; }
 .jet small { font-size: 15px; } .jet > b { font: 600 36px/1 var(--plaque); color: #f0e8d6; } .jet > span { font-size: 16px; } .jet.rate > b { color: #ee6248; }
 .jet > b, .jet > span { animation: paraitre .2s .55s ease-out backwards; }
@@ -522,9 +526,13 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 @keyframes rouler { from { transform: translateX(-90px) rotate(-420deg); opacity: 0; background: #22282c; } }
 @media (prefers-reduced-motion: reduce) { .face, .jet > b, .jet > span { animation: none; } }
 
-.vue { position: relative; flex: none; width: 44px; height: 44px; margin-left: -12px; } .vue img { width: 100%; height: 100%; border-radius: 3px 0 0 3px; display: block; }
-.pouvoirs .vue i { position: absolute; right: 2px; bottom: 2px; padding: 2px 5px; font-size: 15px; }
-
+@media (min-width: 1000px) { /* ordinateur : une seule barre basse, la rue reste dégagée */
+  .bas { max-width: min(1520px, 100vw - 32px); width: max-content; min-width: 940px; bottom: 14px; padding: 10px; border: 1px solid #39424a; border-radius: 6px; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+  .equipiers li { flex: none; width: 58px; } .equipiers li.actif { flex: none; width: 206px; } .equipiers button { height: 88px; } li:not(.actif) button { align-content: center; } .actif button { grid-template-columns: 76px 1fr; } .visage img { width: 46px; height: 46px; } .actif .visage img { width: 76px; height: 76px; } .actif .qui { gap: 7px; } .actif .qui b { font-size: 24px; } .points span { display: inline; }
+  .tiroir { grid-template-columns: minmax(0, 1fr) 216px; gap: 16px; align-items: center; } .cases { display: flex; flex-wrap: wrap; } .case { width: 82px; height: 86px; grid-template-rows: 50px 1fr; } .case .vue img { height: 50px; }
+  .valider .gros { min-height: 60px; flex-direction: column; gap: 1px; } .valider .rond { height: 60px; }
+  .visee { grid-template-columns: 72px minmax(200px, 1fr) 270px; gap: 14px; } .visee > img { width: 72px; height: 72px; } .visee ul { grid-column: auto; } .visee li { padding: 10px 4px; }
+}
 @media (min-width: 900px) {
   .fond { left: 24%; } .fond img { object-position: 38% 50%; } .fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #07090b, #07090b00 34%); }
   .colonne { margin: 0 0 0 4vw; max-width: 460px; } .suite { margin-top: 0; padding-top: 18px; background: none; }
@@ -534,7 +542,7 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
   .texte { margin: 0 0 0 max(4vw, calc(50vw - 540px)); width: min(420px, 42vw); justify-content: center; gap: 18px; } .bilan { background: none; padding-top: 0; }
 }
 @media (max-height: 480px) and (orientation: landscape) { /* téléphone couché : tiroir sur le côté */
-  .bas { inset: auto 0 0 auto; width: 300px; margin: 0; } .onglets img { width: 34px; height: 34px; } .tiroir { gap: 6px; padding: 7px; } .tour { min-height: 42px; } .points s { width: 20px; height: 28px; } .gros { min-height: 42px; }
+  .bas { inset: 0 0 0 auto; width: 300px; margin: 0; align-content: safe end; border: 0; border-left: 1px solid #39424a; gap: 6px; max-height: 100dvh; overflow-y: auto; } .equipiers button { height: 64px; } .visage img { width: 34px; height: 34px; } .actif button { grid-template-columns: 50px 1fr; gap: 7px; padding: 4px; } .actif .visage img { width: 50px; height: 50px; } .actif .qui { gap: 3px; } .actif .qui b { font-size: 20px; } .case { height: 66px; grid-template-rows: 36px 1fr; } .case .vue img { height: 36px; } .case b { font-size: 14px; } .cases { gap: 5px; } .alerte { position: static; transform: none; white-space: normal; text-align: center; font-size: 16px; } .valider .gros, .gros { min-height: 44px; } .valider .rond { height: 44px; } .valider .gros { flex-direction: column; gap: 0; padding: 4px; font-size: 20px; } .valider .gros small { font-size: 13px; } li:not(.actif) .coeurs { zoom: .72; } .valider { position: sticky; bottom: 0; background: #101417; padding-top: 4px; } .haut { right: 300px; }
   .message, .annonce, .jet { left: calc(50% - 150px); } .jet { top: 60px; } .visee { gap: 5px; } .visee li b { font-size: 20px; } .message { max-width: calc(100vw - 340px); top: 66px; } .vague { inset: auto auto 10px 10px; } .annonce { top: 60px; } .annonce:not(.pouvoir) { width: calc(100vw - 310px); aspect-ratio: auto; height: 300px; }
   .carte > .grande { width: 130px; height: 130px; } .butin .portrait { height: 120px; object-position: 50% 21%; } .fiche > img { width: 90px; height: 90px; } .carte { max-width: 480px; }
   .fin .plaque { font-size: 32px; margin-top: 10px; padding: 6px 12px 8px; } .texte { gap: 8px; } .bilan { gap: 5px; } .fin li img { width: 40px; height: 40px; }
