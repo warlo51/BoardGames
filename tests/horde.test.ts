@@ -44,6 +44,12 @@ if (isMainThread) {
     const g = R.gestes(e, h).find((x) => x.genre === 'fouiller')!; assert(R.agir(e, h, g)); assert.equal(h.actions, 2); assert(!R.peutFouiller(e, h));
     const vieux: any = JSON.parse(JSON.stringify(e)); vieux.phase = 'lancer'; for (const x of vieux.heros) { delete x.actions; x.des = [1, 2]; } R.mettreAJour(vieux); assert(vieux.phase === 'jouer' && vieux.heros.every((x: any) => x.actions === 3 && !x.des));
   }
+  { // maisons : noires, puis révélées à tous par le premier héros qui entre
+    const { e, h, b } = arene(4, 'trainard'); Object.assign(h, { x: 6, y: 3 }); Object.assign(b, { x: 6, y: 1 });
+    assert(R.cache(e, b) && !R.visible(e, b)); h.armes.tir = { base: 'arbalete', rang: 0, trait: null }; assert.equal(R.attaque(e, h, b), null, 'un zombie caché ne se vise pas');
+    const dedans = [...R.portee(e, h).keys()].filter((k) => R.zone(k % R.L, Math.floor(k / R.L)) === 'b'); assert.deepEqual(dedans, [2 * R.L + 6], 'on s’arrête sur le seuil');
+    const f = R.marcher(e, h, { x: 6, y: 2 })!; assert(f.some((x) => x.t === 'revele') && e.vus.includes('b') && R.visible(e, b) && !R.cache(e, { x: 8, y: 1 }) && R.cache(e, { x: 1, y: 1 }));
+  }
   for (const base of Object.keys(R.ARMES) as R.ArmeId[]) for (const trait of [null, ...Object.keys(R.TRAITS)] as (R.Trait | null)[]) {
     const m = ([0, 1, 2] as const).map((rang) => R.chances(R.statsArme({ base, rang, trait })).moyenne); assert(m[0] < m[1] && m[1] < m[2], `${base} : un meilleur état doit être meilleur`);
   }

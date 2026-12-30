@@ -5,6 +5,7 @@ import { ARRET, H, L, LAMPES, MEUBLES, PORTES, interieur, mur, zone } from './re
 
 export const wx = (x: number) => x - (L - 1) / 2;
 export const wz = (y: number) => y - (H - 1) / 2;
+export const HAUT = 0.82; // hauteur des murs
 const TEINTES: Record<string, { mur: string; haut: string; bois: string; fait: 1 | 2; sol: [string, string]; motif: 'damier' | 'planches' | 'dalle' }> = {
   a: { mur: '#7c5748', haut: '#4c4a46', bois: '#5b2a20', fait: 1, sol: ['#6d6558', '#3b362f'], motif: 'damier' },
   b: { mur: '#6f6a5c', haut: '#45484a', bois: '#22392f', fait: 2, sol: ['#4e3a2b', '#3d2c20'], motif: 'planches' },
@@ -139,7 +140,7 @@ export function ville() {
       if (long) verre.boite(0.88, haut - 0.35, 0.012, '#8fa3a8', [x, haut / 2 + 0.08, z]); else verre.boite(0.012, haut - 0.35, 0.88, '#8fa3a8', [x, haut / 2 + 0.08, z]);
     } else { b(1.1, haut, 0.12, t.mur, haut / 2, 0, t.fait); b(1.11, 0.15, 0.145, '#5c5b57', 0.075, 0, 6); b(1.13, 0.035, 0.17, t.haut, haut + 0.017, 0, 4); }
   };
-  const NOIRCI = '#15171a', HAUT = 0.82;
+  const NOIRCI = '#15171a';
   for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
     const k = zone(x, y), ici = interieur(x, y);
     if (ici && y === 0) pan(wx(x), wz(y) - 0.5, true, k, false, 1.35);

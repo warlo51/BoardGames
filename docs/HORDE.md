@@ -23,6 +23,7 @@ De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un mê
 - **Héros** : Nadia, Marcel, Inès, Tiago, Soline (feu, braises), Anselme (ombres). Chacun a un don, un coup d'éclat, et un talent parmi deux à 5 de cran.
 - **Zombies** : Traînard, Cavaleur, Vigile, Souffleur, Murmurante (maudit, appelle un Traînard), Passeur (surgit du noir).
 - **Armes au hasard** : base (dés, toucher, dégâts, critique, portée) × état (solide : +1 dégât ; d'exception : +1 dégât, +2 critique, touche plus facilement) × particularité éventuelle. Tables `ARMES` et `MAINS` (arme de départ de chaque héros).
+- **Maisons dans le noir** : à la demande de l'utilisateur (30/12/2026), l'intérieur d'une boutique est caché (caisses, zombies, armes au sol) jusqu'à ce qu'un héros y entre ; il est alors révélé à tous pour la partie (`vus`, `cache`, `visible`, fait `revele`). On s'arrête sur le seuil d'une maison inconnue. Un zombie caché ne se vise pas, sauf au contact.
 - **Entrées** : à la demande de l'utilisateur (30/12/2026), les zombies n'apparaissent que sur les cases de `BOUCHES`, hachurées en rouge avec un panneau : les cinq du départ, les vagues et l'appel de la Murmurante. Entrée pleine : ils attendent le tour suivant. Le Passeur se déplace toujours par magie, mais entre par une entrée.
 - **Vagues** : tous les 3 tours, 2 dés plus un bonus qui monte avec la nuit. Silence, Procession, Débandade, Messe noire, Cordon, Grande extinction.
 - **Difficultés** : Petite nuit, Nuit noire, Nuit blanche.

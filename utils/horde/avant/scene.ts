@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { zombie, coffre, coffreOuvert, heros, paquet } from './figurines';
-import { bus, enseignes, sol, texture, ville, wx, wz } from './decor';
-import { ZOMBIES, BOUCHES, CAISSES, H, HEROS, L, LAMPES, SORTS, TRANSFO, allumee, resistance, voit } from '../regles';
+import { HAUT, bus, enseignes, sol, texture, ville, wx, wz } from './decor';
+import { ZOMBIES, BOUCHES, BOUTIQUES, CAISSES, H, HEROS, L, LAMPES, SORTS, TRANSFO, allumee, interieur, resistance, touche, voit, zone } from '../regles';
 import type { Case, Etat, Fait, HerosId, Sorte, SortId } from '../regles';
 
 export interface Marques { cases: number[]; cibles: Map<number, boolean>; gestes: Case[]; heros: HerosId | null; visee: boolean }
@@ -110,6 +110,23 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     return { m, s, force: 0, but: 0 };
   });
   const voyants = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.04), new THREE.MeshBasicMaterial({ color: '#1d2622' })); m.position.set(wx(TRANSFO.x) + 0.06 + i * 0.13, 0.76, wz(TRANSFO.y) + 0.32); scene.add(m); return m; });
+  // Les maisons où personne n'est encore entré : un volume noir les remplit jusqu'en haut des murs.
+  const PLAFOND = HAUT + 0.12; // au-dessus des rayonnages
+  let connues: string[] = [];
+  const voiles = Object.keys(BOUTIQUES).map((k) => {
+    const c = Array.from({ length: L * H }, (_, i) => ({ x: i % L, y: Math.floor(i / L) })).filter((q) => zone(q.x, q.y) === k), xs = c.map((q) => q.x), ys = c.map((q) => q.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 0.9, PLAFOND, y1 - y0 + 0.9), new THREE.MeshBasicMaterial({ color: '#040507', transparent: true, fog: false }));
+    m.position.set(wx((x0 + x1) / 2), PLAFOND / 2, wz((y0 + y1) / 2)); m.renderOrder = 4; scene.add(m); return { k, m };
+  });
+  const dansLeNoir = (x: number, y: number) => x >= 0 && y >= 0 && x < L && y < H && interieur(x, y) && !connues.includes(zone(x, y));
+  function noircir(vus: string[]) {
+    connues = [...vus];
+    for (const v of voiles) { v.m.visible = !vus.includes(v.k); v.m.material.opacity = 1; }
+    coffres.forEach((c, i) => { c.g.visible = !dansLeNoir(CAISSES[i].x, CAISSES[i].y); });
+    sacs.forEach((g) => { g.visible = !dansLeNoir(Math.round(g.position.x + (L - 1) / 2), Math.round(g.position.z + (H - 1) / 2)); });
+  }
+
   // Les entrées des zombies : hachures rouges au sol et panneau au nom de la rue, toujours visibles.
   // Le panneau passe au rouge avec un nombre quand des zombies y sont annoncés.
   const hachures = image('entree', 128, 128, (g) => { g.fillStyle = '#7a1a1266'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#d23a2cd0'; g.lineWidth = 13; for (let i = -128; i < 256; i += 32) { g.beginPath(); g.moveTo(i, 132); g.lineTo(i + 136, -4); g.stroke(); } });
@@ -131,7 +148,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   // --- repères au sol ---
   const carre = image('carre', 128, 128, (g) => { g.fillStyle = '#ffffff2e'; g.strokeStyle = '#ffffffd0'; g.lineWidth = 5; g.beginPath(); g.roundRect(10, 10, 108, 108, 6); g.fill(); g.stroke(); });
   const dalles = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: carre, transparent: true, depthWrite: false, color: '#9fb4bd' }), L * H);
-  dalles.count = 0; dalles.position.y = 0.022; dalles.frustumCulled = false; scene.add(dalles);
+  dalles.count = 0; dalles.position.y = 0.022; dalles.frustumCulled = false; dalles.renderOrder = 5; scene.add(dalles);
   const anneau = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0e2c4', transparent: true, depthWrite: false })); anneau.position.y = 0.03; anneau.visible = false; scene.add(anneau);
   const loupe = image('geste', 96, 96, (g) => { g.fillStyle = '#050607'; g.beginPath(); g.roundRect(6, 6, 84, 84, 12); g.fill(); g.fillStyle = '#d98a34'; g.beginPath(); g.roundRect(12, 12, 72, 72, 7); g.fill(); g.fillStyle = '#050607'; g.beginPath(); g.moveTo(28, 38); g.lineTo(68, 38); g.lineTo(48, 68); g.fill(); });
   const fleches = Array.from({ length: 8 }, () => { const s = affiche(loupe); s.scale.setScalar(0.55); s.visible = false; scene.add(s); return s; });
@@ -225,7 +242,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     const libre = !!dansPlan && marques.cases.includes(c!.y * L + c!.x); // case bleue touchée : les figurines voisines ne doivent pas voler l'appui
     const choix: { t: Tape; d: number }[] = [];
     const pres = (t: Tape, x: number, y: number, z: number, max: number) => { const q = projette(x, y, z), d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < max) choix.push({ t, d }); };
-    for (const [id, q] of pionsB) pres({ quoi: 'zombie', id }, q.g.position.x, 0.6, q.g.position.z, marques.cibles.has(id) ? (libre ? 22 : 34) : libre ? 9 : 22);
+    for (const [id, q] of pionsB) if (q.g.visible) pres({ quoi: 'zombie', id }, q.g.position.x, 0.6, q.g.position.z, marques.cibles.has(id) ? (libre ? 22 : 34) : libre ? 9 : 22);
     for (const [id, q] of pionsH) if (q.g.visible && id !== marques.heros) pres({ quoi: 'heros', id }, q.g.position.x, 0.6, q.g.position.z, libre ? 11 : 26);
     for (const g of marques.gestes) { pres({ quoi: 'geste', ou: g }, wx(g.x), 1.4, wz(g.y), libre ? 22 : 30); if (!libre) pres({ quoi: 'geste', ou: g }, wx(g.x), 0.3, wz(g.y), 24); }
     choix.sort((x, y) => x.d - y.d);
@@ -282,7 +299,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     e.annonce.forEach((l, i) => { const b = bouches[i]; b.s.visible = l.length > 0; b.n.material.map = panneau(BOUCHES[i].nom, l.length); });
     for (const m of sacs) scene.remove(m); sacs = e.butins.map((b) => { const q = piece(geo('paquet', paquet)), f = affiche(halo, false, THREE.AdditiveBlending); f.scale.setScalar(0.9); f.position.y = 0.15; f.material.opacity = 0.55; q.g.add(f); q.g.position.set(wx(b.x), 0, wz(b.y)); q.g.rotation.y = b.x + b.y; scene.add(q.g); return q.g; });
     if (!e.gagne) { leBus.position.x = wx(12.5); leBus.visible = true; }
-    lumieres(e); badges(); ombres = 3;
+    noircir(e.vus); lumieres(e); badges(); ombres = 3;
   }
   function badges() {
     if (!etat) return;
@@ -296,7 +313,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   function marquer(m: Marques) {
     marques = m;
     const o = new THREE.Object3D();
-    dalles.count = m.cases.length; m.cases.forEach((k, i) => { o.position.set(wx(k % L), 0, wz(Math.floor(k / L))); o.updateMatrix(); dalles.setMatrixAt(i, o.matrix); }); dalles.instanceMatrix.needsUpdate = true;
+    dalles.count = m.cases.length; m.cases.forEach((k, i) => { o.position.set(wx(k % L), dansLeNoir(k % L, Math.floor(k / L)) ? PLAFOND : 0, wz(Math.floor(k / L))); o.updateMatrix(); dalles.setMatrixAt(i, o.matrix); }); dalles.instanceMatrix.needsUpdate = true;
     (dalles.material as THREE.MeshBasicMaterial).color.set(m.visee ? '#d0632f' : '#a9bcc4');
     fleches.forEach((f, i) => { f.visible = !!m.gestes[i]; if (m.gestes[i]) f.position.set(wx(m.gestes[i].x), 1.4, wz(m.gestes[i].y)); });
     for (const [id, p] of pionsH) p.bord.material = id === m.heros ? traitVif : trait;
@@ -310,7 +327,11 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     let sorties = false, crit = false;
     for (const f of faits) {
       if (f.t === 'marche') await saute(pionsH.get(f.qui)!, f.chemin, 0.2);
-      else if (f.t === 'avance') { // les zombies partent presque ensemble
+      else if (f.t === 'revele') { // la maison s'ouvre aux yeux de toute l'équipe
+        const v = voiles.find((q) => q.k === f.zone)!; options.son('lumiere'); connues.push(f.zone);
+        coffres.forEach((c, i) => { if (zone(CAISSES[i].x, CAISSES[i].y) === f.zone) c.g.visible = true; });
+        await anime(0.7, (t) => { v.m.material.opacity = 1 - doux(t); }); v.m.visible = false;
+      } else if (f.t === 'avance') { // les zombies partent presque ensemble
         attentes.push(saute(pionsB.get(f.id)!, f.chemin, 0.21, false)); options.son('pas'); await attendre(0.07);
       } else if (f.t === 'jet') { // les dés de l'arme roulent dans l'interface, puis le coup part
         crit = f.des.some((d) => d >= f.critique); tourner(pionsH.get(f.qui)!.g, f.vers); options.son('des'); options.jet(f); await attendre(1);
@@ -437,7 +458,10 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     if (change) { peindreLumiere(); peindre = false; }
     for (const [hid, p] of pionsH) { p.corps.parent!.scale.x = 1 + (hid === marques.heros ? Math.sin(vie * 4) * 0.012 : 0); if (hid === marques.heros) { anneau.position.set(p.g.position.x, 0.03, p.g.position.z); } }
     anneau.visible = !!marques.heros && !!pionsH.get(marques.heros)?.g.visible; anneau.scale.setScalar(1 + Math.sin(vie * 4) * 0.05);
-    for (const p of pionsB.values()) { p.g.rotation.z = Math.sin(vie * (p.sorte === 'cavaleur' ? 3.4 : 1.5) + p.phase) * 0.055; p.badge!.position.set(p.g.position.x, p.g.position.y + (p.sorte === 'souffleur' ? 1.62 : 1.34), p.g.position.z); }
+    for (const p of pionsB.values()) {
+      const c = { x: Math.round(p.g.position.x + (L - 1) / 2), y: Math.round(p.g.position.z + (H - 1) / 2) };
+      p.g.visible = !dansLeNoir(c.x, c.y) || !!etat?.heros.some((h) => !h.sol && !h.monte && touche(h, c)); p.badge!.material.opacity = p.g.visible ? 1 : 0;
+      p.g.rotation.z = Math.sin(vie * (p.sorte === 'cavaleur' ? 3.4 : 1.5) + p.phase) * 0.055; p.badge!.position.set(p.g.position.x, p.g.position.y + (p.sorte === 'souffleur' ? 1.62 : 1.34), p.g.position.z); }
     bouches.forEach((b, i) => { b.s.position.x = wx(BOUCHES[i].x) + Math.sin(vie * 0.6 + i) * 0.15; b.n.position.y = 1.5 + Math.sin(vie * 2 + i) * 0.06; });
     fleches.forEach((f, i) => { if (f.visible) f.position.y = 1.32 + Math.sin(vie * 4 + i) * 0.08; });
     (dalles.material as THREE.MeshBasicMaterial).opacity = 0.62 + Math.sin(vie * 3) * 0.12;
