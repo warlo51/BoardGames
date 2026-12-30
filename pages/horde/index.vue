@@ -57,40 +57,38 @@
           <li v-for="h in etat.heros" :key="h.id"><button :class="{ actif: h.id === choisi, sol: h.sol, monte: h.monte }" :style="{ '--c': HEROS[h.id].couleur }" :disabled="occupe" :aria-label="h.id === choisi ? `Fiche de ${HEROS[h.id].nom}` : undefined" @click="h.id === choisi ? (fiche = true) : choisir(h.id)">
             <img :src="I.visageHeros(h.id)" alt=""><u v-if="h.id === choisi" aria-hidden="true">i</u>
             <span class="qui"><b>{{ h.joueur || HEROS[h.id].nom }}</b><i v-if="h.monte">dans le bus</i><i v-else-if="h.sol">à terre, {{ h.sol - 1 }} tour{{ h.sol > 2 ? 's' : '' }}</i><i v-else class="coeurs" :aria-label="`${h.pv} cœurs`"><s v-for="n in pvMax(etat, h)" :key="n" :class="{ vide: n > h.pv }" /></i></span>
-            <em v-if="etat.phase === 'jouer' && h.des.length">{{ h.des.length }}</em>
+            <em v-if="etat.phase === 'jouer' && h.actions">{{ h.actions }}</em>
           </button></li>
         </ul>
 
-        <div v-if="etat.phase === 'lancer'" class="tiroir centre">
-          <button class="gros jaune" :disabled="occupe" @click="lancerLesDes">{{ occupe ? 'Ça roule…' : 'Lancer les dés' }}</button>
-        </div>
-        <div v-else-if="heros" class="tiroir">
+        <div v-if="heros" class="tiroir">
           <div class="ligne">
-            <div class="des" :style="{ '--c': HEROS[heros.id].couleur }">
-              <button v-for="(d, i) in heros.des" :key="i" class="de" :class="{ garde: pris.includes(i) }" :aria-pressed="pris.includes(i)" :aria-label="`Dé de ${d}`" @click="prendre(i)"><HordeDe :n="d" /></button>
-              <p v-if="!heros.des.length">{{ heros.monte ? 'À l’abri dans le bus.' : heros.sol ? 'À terre : un ami doit venir le relever (dé de 4 ou plus).' : 'Plus de dés pour ce tour.' }}</p>
+            <div class="tour" :style="{ '--c': HEROS[heros.id].couleur }">
+              <template v-if="R.actif(heros)"><span class="points" aria-hidden="true"><s v-for="n in Math.max(R.nbActions(heros), heros.actions)" :key="n" :class="{ vide: n > heros.actions }" /></span>
+              <p><b>{{ heros.actions ? `${heros.actions} action${heros.actions > 1 ? 's' : ''}` : 'Plus d’action' }}</b><span v-if="heros.actions && retenu">Partir coûte {{ retenu + 1 }} actions</span></p></template>
+              <p v-else>{{ heros.monte ? 'À l’abri dans le bus.' : 'À terre : un ami doit venir le relever.' }}</p>
             </div>
             <button class="rond" aria-label="Annuler la dernière action" :disabled="!passe.length || occupe" @click="annuler"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3" /></svg></button>
           </div>
           <div v-if="prevision" class="visee">
-            <img :src="I.visageZombie(prevision.b.sorte)" alt=""><div class="quoi"><b>{{ R.ZOMBIES[prevision.b.sorte].nom }}, résistance {{ prevision.vie }}</b><span>{{ prevision.a.nom }} : {{ prevision.a.jets }} dé{{ prevision.a.jets > 1 ? 's' : '' }} à {{ prevision.a.toucher }}+, {{ prevision.a.degats }} dégâts<template v-if="prevision.elan"> (élan : +1 pour toucher)</template></span></div>
+            <img :src="I.visageZombie(prevision.b.sorte)" alt=""><div class="quoi"><b>{{ R.ZOMBIES[prevision.b.sorte].nom }}, résistance {{ prevision.vie }}</b><span>{{ prevision.a.nom }} : {{ prevision.a.jets }} dé{{ prevision.a.jets > 1 ? 's' : '' }} à {{ prevision.a.toucher }}+, {{ prevision.a.degats }} dégâts</span></div>
             <button class="rond" aria-label="Ne pas attaquer" @click="proie = null"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
             <ul><li><b>{{ pour(prevision.c.toucher) }}</b>toucher</li><li><b>{{ pour(prevision.c.critique) }}</b>critique</li><li><b>{{ pour(prevision.c.tuer) }}</b>éliminer</li></ul>
-            <button class="gros attaquer" :disabled="occupe" @click="attaquer">Attaquer<HordeDe :n="heros.des[prevision.de]" /></button>
+            <button class="gros attaquer" :disabled="occupe" @click="attaquer">Attaquer<small>{{ prevision.gratuit ? 'gratuit' : '1 action' }}</small></button>
           </div>
           <template v-else>
           <div v-if="R.actif(heros)" class="ligne defile pouvoirs">
             <span v-if="R.mage(heros.id)" class="charge" :class="heros.id" :aria-label="`${heros.charge} charges`"><s v-for="n in R.chargeMax(heros)" :key="n" :class="{ vide: n > heros.charge }" /></span>
-            <button v-for="k in R.sortsDe(heros.id)" :key="k" class="action sort" :class="[heros.id, { vise: visee === k }]" :disabled="occupe || !R.peutLancer(etat, heros, k, pris)" @click="sort(k)"><span class="vue"><img :src="I.imgPouvoir(k, true)" alt=""><i>{{ R.SORTS[k].cout }}</i></span>{{ R.SORTS[k].nom }}</button>
-            <button class="action eclat" :class="{ vise: visee === 'eclat' }" :disabled="occupe || !eclatPret" @click="faireEclat()"><span class="vue"><img :src="I.imgPouvoir(heros.id, true)" alt=""></span>{{ HEROS[heros.id].eclat.nom }}<i>double</i></button>
+            <button v-for="k in R.sortsDe(heros.id)" :key="k" class="action sort" :class="[heros.id, { vise: visee === k }]" :disabled="occupe || !R.peutLancer(etat, heros, k)" @click="sort(k)"><span class="vue"><img :src="I.imgPouvoir(k, true)" alt=""><i>{{ R.SORTS[k].cout }}</i></span>{{ R.SORTS[k].nom }}</button>
+            <button class="action eclat" :class="{ vise: visee === 'eclat' }" :disabled="occupe || !eclatPret" @click="faireEclat()"><span class="vue"><img :src="I.imgPouvoir(heros.id, true)" alt=""></span>{{ HEROS[heros.id].eclat.nom }}<i>2 actions</i></button>
           </div>
           <div v-if="actions.length || heros.sac.length || heros.armes.coup || heros.armes.tir" class="ligne defile">
-            <button v-for="g in actions" :key="g.genre + g.index" class="action" :disabled="occupe || !peut(g)" @click="faire(g)">{{ NOMS[g.genre] }}<i>{{ g.besoin > 1 ? `${g.besoin}+` : 'tout dé' }}</i></button>
+            <button v-for="g in actions" :key="g.genre + g.index" class="action" :disabled="occupe || !peut(g)" @click="faire(g)">{{ NOMS[g.genre] }}<i v-if="!g.cout">gratuit</i></button>
             <button v-for="a in armesDe(heros)" :key="R.nomArme(a)" class="objet arme" :class="`rang${a.rang}`" @click="dire(decrire(a), 5000, I.imgArme(a.base, true))"><span class="vue"><img :src="I.imgArme(a.base, true)" alt=""></span><b>{{ R.statsArme(a).jets }}×{{ R.statsArme(a).degats }}</b>{{ R.ARMES[a.base].nom }}</button>
             <button v-for="(o, i) in heros.sac" :key="o + i" class="objet" :class="{ vise: visee === 'petard' && o === 'petard' }" :disabled="occupe" @click="prendreObjet(o)"><span class="vue"><img :src="I.imgObjet(o, true)" alt=""></span>{{ OBJETS[o].nom }}</button>
           </div>
           </template>
-          <button v-if="!prevision" class="gros" :class="{ jaune: !desRestants }" :disabled="occupe" @click="finirTour">{{ horde ? 'Les zombies avancent…' : 'Finir le tour' }}<small v-if="desRestants && !occupe">{{ desRestants }} dé{{ desRestants > 1 ? 's' : '' }} non joué{{ desRestants > 1 ? 's' : '' }}</small></button>
+          <button v-if="!prevision" class="gros" :class="{ jaune: !actionsRestantes }" :disabled="occupe" @click="finirTour">{{ horde ? 'Les zombies avancent…' : 'Finir le tour' }}<small v-if="actionsRestantes && !occupe">{{ actionsRestantes }} action{{ actionsRestantes > 1 ? 's' : '' }} restante{{ actionsRestantes > 1 ? 's' : '' }}</small></button>
         </div>
       </footer>
 
@@ -165,7 +163,7 @@ const toile = ref<HTMLCanvasElement>(), bas = ref<HTMLElement>();
 const ecran = ref<'accueil' | 'jeu'>('accueil'), pret = ref(false), panne = ref('');
 const etat = ref<Etat | null>(null), sauvegarde = ref<Etat | null>(null);
 const choix = reactive(Object.fromEntries(ORDRE.map((id) => [id, { pris: ['nadia', 'tiago', 'soline', 'anselme'].includes(id), joueur: '' }])) as Record<HerosId, { pris: boolean; joueur: string }>);
-const niveau = ref<Niveau>('balade'), choisi = ref<HerosId>('nadia'), pris = ref<number[]>([]), passe = ref<string[]>([]);
+const niveau = ref<Niveau>('balade'), choisi = ref<HerosId>('nadia'), passe = ref<string[]>([]);
 const occupe = ref(false), horde = ref(false), visee = ref<null | 'petard' | 'eclat' | SortId>(null), annonce = ref<{ des: [number, number]; nom: string; texte: string; image?: string; pouvoir?: boolean } | null>(null), fiche = ref(false), vignette = ref(''), menu = ref(false), regles = ref(false), muet = ref(false), vite = ref(false), message = ref(''), trouvaille = ref<Objet | null>(null);
 let scene: Scene | undefined, minuterie: ReturnType<typeof setTimeout> | undefined;
 const sons = creerSons();
@@ -179,16 +177,15 @@ const genreArme = (a: Arme) => (R.ARMES[a.base].genre === 'tir' ? 'Arme de tir.'
 const particularite = (a: Arme) => (a.trait ? ` ${R.TRAITS[a.trait].nom} : ${R.TRAITS[a.trait].texte}` : '');
 const decrire = (a: Arme) => { const s = R.statsArme(a); return `${s.jets} dé${s.jets > 1 ? 's' : ''}, touche à ${s.toucher}+. ${s.degats} dégâts, critique ${s.critique}. Portée ${s.loin}.${particularite(a)}`; };
 const pour = (p: number) => `${Math.round(p * 100)} %`;
-// Le zombie visé : on montre les chances avant de dépenser le dé.
+// Le zombie visé : on montre les chances avant de dépenser l'action.
 const proie = ref<number | null>(null), jet = ref<(Extract<Fait, { t: 'jet' }> & { cle: number }) | null>(null);
 let finJet: ReturnType<typeof setTimeout> | undefined;
 const prevision = computed(() => {
   const e = etat.value, h = heros.value, b = e?.zombies.find((x) => x.id === proie.value);
   if (!e || !h || !b || e.phase !== 'jouer' || occupe.value) return null;
-  const base = R.attaque(e, h, b), de = R.deAttaque(h, pris.value);
-  if (!base || de === null) return null;
-  const a = R.avecElan(base, h.des[de]), vie = R.resistance(e, b);
-  return { b, a, de, vie, elan: a.toucher < base.toucher, c: R.chances(a, vie) };
+  const a = h.actions ? R.attaque(e, h, b) : null, vie = R.resistance(e, b);
+  if (!a) return null;
+  return { b, a, vie, gratuit: a.arme?.trait === 'rapide' && h.vif, c: R.chances(a, vie) };
 });
 const arme = computed(() => { const h = etat.value?.heros.find((x) => x.trouvee); if (!h) return null;
   const a = h.trouvee!, genre = R.ARMES[a.base].genre, ancienne = h.armes[genre];
@@ -196,8 +193,9 @@ const arme = computed(() => { const h = etat.value?.heros.find((x) => x.trouvee)
   return { h, a, ancienne, actuelle };
 });
 const talent = computed(() => (etat.value?.phase === 'fin' ? undefined : etat.value?.heros.find((x) => x.choix)));
-const eclatPret = computed(() => { const e = etat.value, h = heros.value; if (!e || !h || !R.actif(h) || !R.double(h, pris.value)) return false; return R.mage(h.id) ? h.charge < R.chargeMax(h) : R.ciblesEclat(e, h).length > 0; });
-const desRestants = computed(() => etat.value?.heros.reduce((n, h) => n + h.des.length, 0) ?? 0);
+const eclatPret = computed(() => !!etat.value && !!heros.value && R.eclatPret(etat.value, heros.value));
+const retenu = computed(() => (etat.value && heros.value ? R.retenu(etat.value, heros.value) : 0));
+const actionsRestantes = computed(() => etat.value?.heros.reduce((n, h) => n + h.actions, 0) ?? 0);
 const reste = computed(() => (etat.value ? R.dernierTour(etat.value) - etat.value.tour + 1 : 0));
 const heure = computed(() => { const m = 23 * 60 + 40 + (etat.value ? etat.value.tour - 1 : 0) * 10; return `${Math.floor(m / 60) % 24} h ${String(m % 60).padStart(2, '0')}`; });
 const but = computed(() => {
@@ -207,7 +205,7 @@ const but = computed(() => {
   if (enMain && e.fusibles + enMain >= 3) return { titre: 'Portez les fusibles', detail: `au transformateur, ${e.fusibles} sur 3 posés` };
   return { titre: 'Trouvez 3 fusibles', detail: `${e.fusibles + enMain} trouvé${e.fusibles + enMain > 1 ? 's' : ''}, ${e.fusibles} posé${e.fusibles > 1 ? 's' : ''}` };
 });
-const peut = (g: Geste) => !!heros.value && !!R.choisirDes(heros.value, g.besoin, pris.value, true);
+const peut = (g: Geste) => !!heros.value && R.peutAgir(etat.value!, heros.value, g);
 
 function dire(t: string, duree = 3200, image = '') { message.value = t; vignette.value = image; clearTimeout(minuterie); minuterie = setTimeout(() => { message.value = ''; }, duree); }
 function garder() { try { if (etat.value && etat.value.phase !== 'fin') localStorage.setItem(CLE, JSON.stringify(etat.value)); else localStorage.removeItem(CLE); } catch { /* stockage refusé : on joue sans */ } }
@@ -220,34 +218,35 @@ function reperer() {
   if (e.phase === 'jouer' && h && R.actif(h)) {
     if (visee.value && visee.value !== 'petard') m.cases = (visee.value === 'eclat' ? R.ciblesEclat(e, h) : R.ciblesSort(e, h, visee.value)).map((c) => c.y * R.L + c.x);
     else if (visee.value) { for (let y = 0; y < R.H; y++) for (let x = 0; x < R.L; x++) if (Math.hypot(x - h.x, y - h.y) <= 5 && R.voit(h, { x, y })) m.cases.push(y * R.L + x); }
-    else if (h.des.length) {
-      if (pris.value.length < 2) m.cases = [...R.portee(e, h).keys()];
+    else if (h.actions) {
+      if (h.actions >= R.coutMarche(e, h)) m.cases = [...R.portee(e, h).keys()];
       for (const b of e.zombies) if (cible(b)) m.cibles.set(b.id, true);
       m.gestes = actions.value.filter(peut).map((g) => g.ou);
     }
   }
   scene.marquer(m);
 }
-function cible(b: Zombie) { const e = etat.value!, h = heros.value!, a = R.attaque(e, h, b); return !!a && R.deAttaque(h, pris.value) !== null; }
+function cible(b: Zombie) { const e = etat.value!, h = heros.value!, a = R.attaque(e, h, b); return !!a && h.actions > 0; }
 
 async function executer(avant: string, faits: Fait[] | null, refus: string, irreversible = false, image = '') {
   if (!faits) { dire(refus, 3200, image); return; }
   passe.value = irreversible ? [] : [...passe.value, avant];
-  pris.value = []; visee.value = null; proie.value = null; occupe.value = true;
+  visee.value = null; proie.value = null; occupe.value = true;
   await scene!.jouer(faits, toRaw(etat.value!));
   clearTimeout(finJet); finJet = setTimeout(() => { jet.value = null; }, 900);
   occupe.value = false;
   for (const f of faits) {
     if (f.t === 'trouve') trouvaille.value = f.objet;
-    if (f.t === 'cran' && f.niveau === 3) dire(`${HEROS[f.qui].nom} n’a plus peur : un dé de plus à chaque tour.`, 5000);
+    if (f.t === 'cran' && f.niveau === 3) dire(`${HEROS[f.qui].nom} n’a plus peur : une action de plus à chaque tour.`, 5000);
     if (f.t === 'courant') dire('Le courant est revenu. Tout le monde au bus !', 5000);
   }
   garder();
   const h = heros.value;
-  if (etat.value!.phase === 'jouer' && h && !h.des.length) { const n = etat.value!.heros.find((x) => x.des.length); if (n) await choisir(n.id); }
+  if (etat.value!.phase === 'jouer' && h && !h.actions && !gestesGratuits(h)) { const n = etat.value!.heros.find((x) => x.actions); if (n) await choisir(n.id); }
   else if (h && faits[0]?.t === 'marche' && !h.monte) suivre(h);
   reperer();
 }
+const gestesGratuits = (h: Heros) => R.gestes(etat.value!, h).some((g) => !g.cout);
 // La caméra ne suit le héros que s'il s'approche du bord de la partie visible.
 function suivre(h: Case) {
   const q = scene!.projette(h.x - 7.5, 0.4, h.y - 5.5), l = innerWidth, bord = bas.value!.getBoundingClientRect();
@@ -264,41 +263,43 @@ async function taper(t: Tape) {
     if (t.quoi !== 'case') return;
     const a = photo(), v = visee.value, b = e.zombies.find((x) => x.x === t.ou.x && x.y === t.ou.y);
     if (v === 'petard') return executer(a, R.utiliser(e, h, 'petard', t.ou), 'Trop loin, ou caché derrière un mur.', true);
-    if (v === 'eclat') return executer(a, R.eclat(e, h, pris.value, b), 'Touche un zombie en vue.', true);
-    return executer(a, R.lancerSort(e, h, v, pris.value, t.ou), v === 'trait' && b ? 'Un seul dé pour ce sort.' : 'Touche une case orange.', true);
+    if (v === 'eclat') return executer(a, R.eclat(e, h, b), 'Touche un zombie en vue.', true);
+    return executer(a, R.lancerSort(e, h, v, t.ou), 'Touche une case orange.', true);
   }
   if (t.quoi === 'heros') { const g = actions.value.find((x) => x.genre === 'relever' && e.heros[x.index].id === t.id); return g ? faire(g) : choisir(t.id); }
   if (t.quoi === 'geste') { const g = actions.value.find((x) => x.ou.x === t.ou.x && x.ou.y === t.ou.y); return g && faire(g); }
   if (t.quoi === 'zombie') {
     const b = e.zombies.find((x) => x.id === t.id)!, a = R.attaque(e, h, b), n = R.ZOMBIES[b.sorte];
     if (!a) return dire(`${n.nom} : résistance ${R.resistance(e, b)}. Trop loin pour ${HEROS[h.id].nom}.`, 3200, I.visageZombie(b.sorte));
-    if (R.deAttaque(h, pris.value) === null) return dire(h.des.length ? 'Un seul dé pour attaquer.' : 'Plus de dés pour ce héros.');
+    if (!h.actions) return dire('Plus d’action pour ce héros.');
     if (proie.value === b.id) return attaquer();
     message.value = ''; proie.value = b.id; return;
   }
   if (proie.value !== null) { proie.value = null; if (!R.portee(e, h).has(t.ou.y * R.L + t.ou.x)) return; }
   if (t.ou.x === h.x && t.ou.y === h.y) return;
-  if (!h.des.length) return dire(h.monte || h.sol ? 'Choisis un autre héros.' : 'Plus de dés pour ce héros.');
+  if (!h.actions) return dire(h.monte || h.sol ? 'Choisis un autre héros.' : 'Plus d’action pour ce héros.');
+  const cout = R.coutMarche(e, h);
+  if (h.actions < cout) return dire(`Au contact d’un zombie, partir coûte ${cout} actions.`);
   const f = photo();
-  await executer(f, R.marcher(e, h, t.ou, pris.value), R.solide(t.ou.x, t.ou.y) ? 'Avance juste à côté pour t’en servir.' : pris.value.length > 1 ? 'Un seul dé pour avancer.' : 'Trop loin pour un seul dé.');
+  await executer(f, R.marcher(e, h, t.ou), R.solide(t.ou.x, t.ou.y) ? 'Avance juste à côté pour t’en servir.' : 'Trop loin pour une action.');
 }
 async function attaquer() {
   const p = prevision.value; if (!p || occupe.value) return;
-  await executer(photo(), R.frapper(etat.value!, heros.value!, p.b, pris.value), 'Ce zombie n’est plus à portée.', true);
+  await executer(photo(), R.frapper(etat.value!, heros.value!, p.b), 'Ce zombie n’est plus à portée.', true);
 }
 async function sort(k: SortId) {
   const e = etat.value!, h = heros.value!;
   if (R.SORTS[k].cible) { visee.value = visee.value === k ? null : k; if (visee.value) dire(R.SORTS[k].texte, 6000, I.imgPouvoir(k, true)); return reperer(); }
-  await executer(photo(), R.lancerSort(e, h, k, pris.value), 'Pas maintenant.', true);
+  await executer(photo(), R.lancerSort(e, h, k), 'Pas maintenant.', true);
 }
 async function faireEclat() {
   const e = etat.value!, h = heros.value!, { nom, texte, cible: vise } = HEROS[h.id].eclat;
   if (vise) { visee.value = visee.value === 'eclat' ? null : 'eclat'; if (visee.value) dire(`${nom} : ${texte}`, 6000, I.imgPouvoir(h.id, true)); return reperer(); }
-  await executer(photo(), R.eclat(e, h, pris.value), 'Pas maintenant.', true);
+  await executer(photo(), R.eclat(e, h), 'Pas maintenant.', true);
 }
 async function trancher(oui: boolean) { const { h } = arme.value!; await executer(photo(), R.prendreArme(etat.value!, h, oui), '', true); }
 async function apprendre(t: Talent) { await executer(photo(), R.choisirTalent(etat.value!, talent.value!, t), '', true); }
-async function faire(g: Geste) { const a = photo(); await executer(a, R.agir(etat.value!, heros.value!, g, pris.value), `Il faut un dé de ${g.besoin} ou plus.`, g.genre === 'fouiller' || g.genre === 'poser'); }
+async function faire(g: Geste) { const a = photo(); await executer(a, R.agir(etat.value!, heros.value!, g), g.genre !== 'fouiller' || !heros.value!.actions ? 'Plus d’action pour ce héros.' : heros.value!.fouille ? 'Une seule fouille par tour et par héros.' : 'Impossible de fouiller avec un zombie au contact.', g.genre === 'fouiller' || g.genre === 'poser'); }
 async function prendreObjet(o: Objet) {
   const e = etat.value!;
   if (OBJETS[o].usage === 'garde') return dire(OBJETS[o].texte, 3200, I.imgObjet(o, true));
@@ -306,35 +307,26 @@ async function prendreObjet(o: Objet) {
   const a = photo();
   await executer(a, R.utiliser(e, heros.value!, o), o === 'trousse' ? 'Personne n’est blessé ici.' : 'Pas maintenant.');
 }
-function prendre(i: number) { if (occupe.value) return; pris.value = pris.value.includes(i) ? pris.value.filter((x) => x !== i) : [...pris.value, i]; reperer(); }
 async function choisir(id: HerosId) {
-  choisi.value = id; pris.value = []; visee.value = null; proie.value = null; reperer();
+  choisi.value = id; visee.value = null; proie.value = null; reperer();
   const h = heros.value; if (h && !h.monte) await scene?.viser(h);
 }
 function annuler() {
   const a = passe.value.at(-1); if (!a) return;
-  passe.value = passe.value.slice(0, -1); etat.value = JSON.parse(a); pris.value = []; visee.value = null; proie.value = null;
+  passe.value = passe.value.slice(0, -1); etat.value = JSON.parse(a); visee.value = null; proie.value = null;
   scene!.accorder(toRaw(etat.value!)); garder(); reperer();
 }
-async function lancerLesDes() {
-  sons.reveiller();
-  const e = etat.value!; occupe.value = true;
-  const essai: Etat = JSON.parse(photo()); R.lancer(essai);
-  await scene!.lancerDes(essai);
-  etat.value = essai; scene!.accorder(essai); occupe.value = false; passe.value = []; garder();
-  const h = heros.value; await choisir(h && h.des.length ? h.id : e.heros.find(R.actif)!.id);
-  if (e.tour === 1) dire('Touche une case claire pour avancer.', 6000);
-}
 async function finirTour() {
-  const e = etat.value!; occupe.value = horde.value = true; passe.value = []; pris.value = []; visee.value = null; proie.value = null; jet.value = null;
+  const e = etat.value!; occupe.value = horde.value = true; passe.value = []; visee.value = null; proie.value = null; jet.value = null;
   const avant = e.tour, faits = R.tourDesZombies(e);
   const { reglage } = scene!, v = reglage.vitesse;
   reglage.vitesse = v * (vite.value ? 2.2 : 1);
   await scene!.jouer(faits, toRaw(e));
   reglage.vitesse = v;
   occupe.value = horde.value = false; sons.tension = Math.min(1, e.zombies.length / 16 + (e.courant ? 0.3 : 0)); garder(); reperer();
-  if (e.phase === 'fin') sauvegarde.value = null;
-  else if (avant === 1) dire('Les plaques grises annoncent les prochains zombies.', 6000);
+  if (e.phase === 'fin') { sauvegarde.value = null; return; }
+  if (avant === 1) dire('Les plaques grises annoncent les prochains zombies.', 6000);
+  const h = heros.value; await choisir(h?.actions ? h.id : e.heros.find(R.actif)!.id);
 }
 function voirBut() {
   const e = etat.value!; if (occupe.value) return;
@@ -352,9 +344,10 @@ function commencer() {
 }
 function reprendre() { sons.reveiller(); entrer(sauvegarde.value!); }
 async function entrer(e: Etat) {
-  etat.value = e; ecran.value = 'jeu'; choisi.value = (e.heros.find((h) => h.des.length) ?? e.heros.find(R.actif) ?? e.heros[0]).id;
-  passe.value = []; pris.value = []; visee.value = null; proie.value = null; jet.value = null; trouvaille.value = null; message.value = ''; sons.tension = 0;
+  etat.value = e; ecran.value = 'jeu'; choisi.value = (e.heros.find((h) => h.actions) ?? e.heros.find(R.actif) ?? e.heros[0]).id;
+  passe.value = []; visee.value = null; proie.value = null; jet.value = null; trouvaille.value = null; message.value = ''; sons.tension = 0;
   scene!.accorder(toRaw(e)); reperer(); await nextTick(); mesurer(); scene!.cadrer(heros.value!);
+  if (e.tour === 1) dire('Trois actions par héros. Touche une case claire pour avancer.', 6000);
   void I.precharger(e.heros.map((h) => h.id));
 }
 function quitter() { garder(); sauvegarde.value = etat.value?.phase === 'fin' ? null : etat.value; ecran.value = 'accueil'; scene!.vitrine(); }
@@ -373,7 +366,7 @@ onMounted(async () => {
     // Le jeu s'est d'abord appelé « Rue des Blêmes » : une partie commencée sous ce nom est reprise telle quelle.
     const vieille = JSON.parse(localStorage.getItem('blemes-partie-2') ?? 'null');
     if (vieille) { const { blemes, ...reste } = vieille; if (!localStorage.getItem(CLE)) localStorage.setItem(CLE, JSON.stringify({ ...reste, zombies: blemes })); localStorage.removeItem('blemes-partie-2'); }
-    sauvegarde.value = JSON.parse(localStorage.getItem(CLE) ?? 'null');
+    const gardee: Etat | null = JSON.parse(localStorage.getItem(CLE) ?? 'null'); sauvegarde.value = gardee && R.mettreAJour(gardee);
   } catch { /* sauvegarde illisible : on repart de zéro */ }
   await Promise.race([Promise.all([document.fonts.load('600 40px "Saira Extra Condensed"')]), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {});
   try {
@@ -468,10 +461,9 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .onglets em { position: absolute; top: 3px; right: 4px; min-width: 22px; height: 22px; border-radius: 6px; background: var(--os); color: #120d08; font: 600 17px/22px var(--plaque); }
 .tiroir { background: #181d20; border-radius: 0 0 6px 6px; padding: 10px; display: grid; gap: 9px; }
 .ligne { display: flex; gap: 8px; align-items: center; min-width: 0; }
-.des { flex: 1; display: flex; gap: 7px; min-height: 52px; align-items: center; min-width: 0; }
-.des p { font-size: 16px; line-height: 1.25; }
-.de { flex: 0 1 52px; aspect-ratio: 1; border-radius: 5px; background: #0d1012; color: color-mix(in srgb, var(--c) 55%, #fff); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 75%, #fff); transition: transform .12s; }
-.de.garde { transform: translateY(-6px); background: color-mix(in srgb, var(--c) 55%, #fff); color: #0d1012; }
+.tour { flex: 1; display: flex; gap: 12px; min-height: 48px; align-items: center; min-width: 0; }
+.points { display: flex; gap: 6px; } .points s { width: 24px; height: 34px; border-radius: 4px; background: color-mix(in srgb, var(--c) 60%, #fff); } .points s.vide { background: #30373b; }
+.tour p { font-size: 15px; line-height: 1.2; min-width: 0; } .tour p b { display: block; font: 600 22px/1.05 var(--plaque); } .tour p span { color: #ee8a74; }
 .defile { overflow-x: auto; scrollbar-width: none; margin: 0 -10px; padding: 0 10px; }
 .action, .objet { flex: none; min-height: 46px; border-radius: 4px; padding: 0 12px; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; background: #22292d; }
 .action { background: var(--os); color: #120d08; }
@@ -515,11 +507,11 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .raison { font-size: 19px; text-wrap: balance; }
 .fin ul { display: flex; justify-content: center; gap: 8px; } .fin li { display: grid; justify-items: center; line-height: 1.15; flex: 1; min-width: 0; } .fin li img { width: 56px; height: 56px; border-radius: 4px; } .fin li b { font: 600 19px var(--plaque); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fin li span { font-size: 14px; }
 
-/* viser : les chances avant de dépenser le dé */
+/* viser : les chances avant de dépenser l'action */
 .visee { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; }
 .visee > img { width: 48px; height: 48px; border-radius: 4px; } .quoi { min-width: 0; line-height: 1.2; } .quoi b { font: 600 21px/1.05 var(--plaque); display: block; } .quoi span { font-size: 15px; }
 .visee ul { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 14px; line-height: 1.15; } .visee li { background: #0f1315; border-radius: 4px; padding: 4px; } .visee li b { display: block; font: 600 25px/1 var(--plaque); color: var(--jaune); }
-.attaquer { grid-column: 1 / -1; background: var(--rouge); color: #fff; } .attaquer svg { width: 32px; height: 32px; background: #0d1012; border-radius: 5px; }
+.attaquer { grid-column: 1 / -1; background: var(--rouge); color: #fff; } 
 .jet { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; background: #0b0d0fe8; border: 1px solid #39424a; border-radius: 6px; padding: 9px 16px 10px; text-align: center; display: grid; justify-items: center; pointer-events: none; z-index: 2; }
 .jet small { font-size: 15px; } .jet > b { font: 600 36px/1 var(--plaque); color: #f0e8d6; } .jet > span { font-size: 16px; } .jet.rate > b { color: #ee6248; }
 .jet > b, .jet > span { animation: paraitre .2s .55s ease-out backwards; }
@@ -540,7 +532,7 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
   .texte { margin: 0 0 0 max(4vw, calc(50vw - 540px)); width: min(420px, 42vw); justify-content: center; gap: 18px; } .bilan { background: none; padding-top: 0; }
 }
 @media (max-height: 480px) and (orientation: landscape) { /* téléphone couché : tiroir sur le côté */
-  .bas { inset: auto 0 0 auto; width: 300px; margin: 0; } .onglets img { width: 34px; height: 34px; } .tiroir { gap: 6px; padding: 7px; } .de { flex-basis: 42px; } .des { min-height: 42px; } .gros { min-height: 42px; }
+  .bas { inset: auto 0 0 auto; width: 300px; margin: 0; } .onglets img { width: 34px; height: 34px; } .tiroir { gap: 6px; padding: 7px; } .tour { min-height: 42px; } .points s { width: 20px; height: 28px; } .gros { min-height: 42px; }
   .message, .annonce, .jet { left: calc(50% - 150px); } .jet { top: 60px; } .visee { gap: 5px; } .visee li b { font-size: 20px; } .message { max-width: calc(100vw - 340px); top: 66px; } .vague { inset: auto auto 10px 10px; } .annonce { top: 60px; } .annonce:not(.pouvoir) { width: calc(100vw - 310px); aspect-ratio: auto; height: 300px; }
   .carte > .grande { width: 130px; height: 130px; } .butin .portrait { height: 120px; object-position: 50% 21%; } .fiche > img { width: 90px; height: 90px; } .carte { max-width: 480px; }
   .fin .plaque { font-size: 32px; margin-top: 10px; padding: 6px 12px 8px; } .texte { gap: 8px; } .bilan { gap: 5px; } .fin li img { width: 40px; height: 40px; }

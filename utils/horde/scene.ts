@@ -368,7 +368,6 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   const faces = [1, 6, 2, 5, 3, 4].map((n) => image(`d${n}`, 128, 128, (g) => { g.fillStyle = '#14171a'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(9, 9, 110, 110); g.fillStyle = '#fff'; for (const [x, y] of ({ 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [0, 1], [0, 2], [2, 0], [2, 1], [2, 2]] } as any)[n]) { g.beginPath(); g.arc(34 + x * 30, 34 + y * 30, 12, 0, 7); g.fill(); } }));
   const VERS_HAUT: Record<number, [number, number, number]> = { 1: [0, 0, Math.PI / 2], 6: [0, 0, -Math.PI / 2], 2: [0, 0, 0], 5: [Math.PI, 0, 0], 3: [-Math.PI / 2, 0, 0], 4: [Math.PI / 2, 0, 0] };
   const geoDe = new RoundedBoxGeometry(0.62, 0.62, 0.62, 2, 0.05);
-  const lancerDes = (e: Etat) => roule(e.heros.filter((h) => h.des.length).map((h) => ({ des: h.des, couleur: HEROS[h.id].couleur })));
   async function roule(lignes: { des: number[]; couleur: string }[], gros = 1) {
     options.son('des');
     const des: { m: THREE.Mesh; q: THREE.Quaternion; x: number; z: number; r: number; axe: THREE.Vector3 }[] = [], mats: THREE.Material[] = [];
@@ -439,7 +438,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   dimensionner();
   id = requestAnimationFrame(image1);
   return {
-    reglage, accorder, marquer, jouer, lancerDes, viser, cadrer, projette,
+    reglage, accorder, marquer, jouer, viser, cadrer, projette,
     vitrine() { demo = true; dimensionner(); marquer({ cases: [], cibles: new Map(), gestes: [], heros: null, visee: false }); },
     marges(dessous: number, droite: number) { if (dessous !== marge || droite !== cote) { marge = dessous; cote = droite; dimensionner(); } },
     infos: () => ({ ...rendu.info.render, qualite }),

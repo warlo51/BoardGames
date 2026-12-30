@@ -21,21 +21,29 @@ if (isMainThread) {
   const arene = (graine: number, sorte: R.Sorte = 'souffleur') => {
     const e = R.nouvellePartie([{ id: 'nadia', joueur: '' }, { id: 'tiago', joueur: '' }], 'nuit', graine);
     e.phase = 'jouer'; e.zombies = [{ id: 900, sorte, x: 9, y: 9 }]; e.lampes.forEach((l) => { l.reste = 0; });
-    const h = e.heros[0]; Object.assign(h, { x: 9, y: 8, des: [2, 5] }); Object.assign(e.heros[1], { x: 6, y: 8 });
+    const h = e.heros[0]; Object.assign(h, { x: 9, y: 8, actions: 3 }); Object.assign(e.heros[1], { x: 6, y: 8 });
     return { e, h, b: e.zombies[0] };
   };
-  assert.equal(R.deAttaque(arene(1).h), 1, 'le dé d’élan est pris d’abord');
   let echecs = 0, critiques = 0, morts = 0; const n = 6000, prevu = R.chances(R.MAINS.nadia, 4);
   for (let i = 0; i < n; i++) {
-    const { e, h, b } = arene(i * 7919, 'trainard'), f = R.frapper(e, h, b, [0])!, j = f.find((x) => x.t === 'jet')!;
+    const { e, h, b } = arene(i * 7919, 'trainard'), f = R.frapper(e, h, b)!, j = f.find((x) => x.t === 'jet')!;
     const s = R.MAINS.nadia, attendu = j.des.reduce((t, d) => t + (d >= s.des ? s.critique : d >= s.toucher ? s.degats : 0), 0);
-    assert.equal(j.degats, attendu); assert.deepEqual(h.des, [5]);
+    assert.equal(j.degats, attendu); assert.equal(h.actions, 2);
     if (attendu >= 4) { morts++; assert.equal(e.zombies.length, 0); } else { assert.equal(e.zombies[0].plaie ?? 0, attendu); assert.equal(R.resistance(e, e.zombies[0]), 4 - attendu); }
     if (!attendu) { echecs++; assert(!f.some((x) => x.t === 'blesse' || x.t === 'mort')); }
     if (j.des.some((d) => d >= s.des)) critiques++;
   }
   assert(Math.abs(echecs / n - (1 - prevu.toucher)) < 0.025 && Math.abs(critiques / n - prevu.critique) < 0.025 && Math.abs(morts / n - prevu.tuer) < 0.025, 'les chances affichées sont les vraies');
-  const { e, h, b } = arene(3); assert.equal(R.frapper(e, h, b, [0, 1]), null, 'un seul dé par attaque');
+  { // actions : quitter le contact, fouiller une fois, coup d'éclat une fois
+    const { e, h, b } = arene(3), c = { x: 11, y: 7 };
+    assert.equal(R.nouvellePartie([{ id: 'nadia', joueur: '' }], 'nuit', 1).heros[0].actions, 3);
+    assert.equal(R.coutMarche(e, h), 2); assert(R.marcher(e, h, c)); assert.equal(h.actions, 1);
+    Object.assign(h, { x: 9, y: 8, actions: 1 }); assert.equal(R.marcher(e, h, c), null, 'retenu'); b.sonne = true; assert(R.marcher(e, h, c), 'un zombie sonné ne retient pas');
+    h.actions = 0; assert.equal(R.frapper(e, h, b), null);
+    const caisse = e.caisses[0]; e.zombies = []; Object.assign(h, { x: caisse.x, y: caisse.y + 1, actions: 3 });
+    const g = R.gestes(e, h).find((x) => x.genre === 'fouiller')!; assert(R.agir(e, h, g)); assert.equal(h.actions, 2); assert(!R.peutFouiller(e, h));
+    const vieux: any = JSON.parse(JSON.stringify(e)); vieux.phase = 'lancer'; for (const x of vieux.heros) { delete x.actions; x.des = [1, 2]; } R.mettreAJour(vieux); assert(vieux.phase === 'jouer' && vieux.heros.every((x: any) => x.actions === 3 && !x.des));
+  }
   for (const base of Object.keys(R.ARMES) as R.ArmeId[]) for (const trait of [null, ...Object.keys(R.TRAITS)] as (R.Trait | null)[]) {
     const m = ([0, 1, 2] as const).map((rang) => R.chances(R.statsArme({ base, rang, trait })).moyenne); assert(m[0] < m[1] && m[1] < m[2], `${base} : un meilleur état doit être meilleur`);
   }
@@ -46,16 +54,15 @@ if (isMainThread) {
 function jouer(e: R.Etat, maladresse = 0) {
   let g0 = e.graine >>> 0; const alea = () => (g0 = (g0 * 1103515245 + 12345) % 2147483648) / 2147483648;
   while (e.phase !== 'fin' && e.tour < 60) {
-    R.lancer(e);
-    for (const h of e.heros) for (let garde = 0; garde < 12 && h.des.length && R.actif(h) && e.phase === 'jouer'; garde++) {
-      if (alea() < maladresse) { h.des.pop(); continue; }
-      assert(h.des.every((d) => d >= 1 && d <= 6));
+    for (const h of e.heros) for (let garde = 0; garde < 12 && h.actions > 0 && R.actif(h) && e.phase === 'jouer'; garde++) {
+      if (alea() < maladresse) { h.actions--; continue; }
+      assert(h.actions <= 5);
       if (h.trouvee) { const g = R.ARMES[h.trouvee.base].genre, a = h.armes[g]; const m = (x: R.Stats) => R.chances(x).moyenne; R.prendreArme(e, h, (!a && g === 'tir' && h.id !== 'marcel') || m(R.statsArme(h.trouvee)) > m(a ? R.statsArme(a) : R.MAINS[h.id])); assert(!h.trouvee); }
       if (h.choix) { R.choisirTalent(e, h, R.HEROS[h.id].talents[e.graine & 1]); assert(h.talent && !h.choix); }
-      const viser = R.ciblesEclat(e, h); if (viser.length >= (h.id === 'marcel' ? 1 : 3) && R.eclat(e, h, [], [...viser].sort((a, b) => R.resistance(e, b) - R.resistance(e, a))[0])) continue;
+      const viser = R.ciblesEclat(e, h); if (viser.length >= (h.id === 'marcel' ? 1 : 3) && R.eclat(e, h, [...viser].sort((a, b) => R.resistance(e, b) - R.resistance(e, a))[0])) continue;
       if (R.mage(h.id) && h.charge < 2 && R.eclat(e, h)) continue;
-      if (h.id === 'soline' && (R.ciblesSort(e, h, 'aurore').length > 1 && R.lancerSort(e, h, 'aurore') || h.des.length && R.ciblesSort(e, h, 'trait').some((b) => R.lancerSort(e, h, 'trait', [], b)))) continue;
-      if (h.id === 'anselme' && (R.ciblesSort(e, h, 'glas').length > 3 && R.lancerSort(e, h, 'glas') || R.ciblesSort(e, h, 'emprise').some((b) => R.lancerSort(e, h, 'emprise', [], b)))) continue;
+      if (h.id === 'soline' && (R.ciblesSort(e, h, 'aurore').length > 1 && R.lancerSort(e, h, 'aurore') || R.ciblesSort(e, h, 'trait').some((b) => R.lancerSort(e, h, 'trait', b)))) continue;
+      if (h.id === 'anselme' && (R.ciblesSort(e, h, 'glas').length > 3 && R.lancerSort(e, h, 'glas') || R.ciblesSort(e, h, 'emprise').some((b) => R.lancerSort(e, h, 'emprise', b)))) continue;
       if (h.pv <= 2 && R.utiliser(e, h, 'trousse')) continue;
       if (R.utiliser(e, h, 'cafe')) continue;
       const g = R.gestes(e, h).find((x) => x.genre !== 'allumer' && R.agir(e, h, x));
@@ -67,7 +74,7 @@ function jouer(e: R.Etat, maladresse = 0) {
       const blesse = e.heros.filter((x) => x.sol);
       const reste = e.caisses.filter((c) => !c.ouverte);
       const buts: R.Case[] = blesse.length ? blesse : e.courant ? R.ARRET : h.sac.includes('fusible') && (h.sac.length > 9 || !e.pioche.includes('fusible') || e.heros.indexOf(h) % 2 === 0) ? [R.TRANSFO] : e.pioche.includes('fusible') ? reste : e.heros.filter((x) => x !== h && x.sac.includes('fusible'));
-      if (h.des.length > 1 || !e.zombies.some((b) => R.attaque(e, h, b))) {
+      if (h.actions > 1 || !e.zombies.some((b) => R.attaque(e, h, b))) {
         const d = plan(buts.length ? buts : [R.TRANSFO], e), ici = d(h);
         const m = [...R.portee(e, h).keys()].map((k) => ({ x: k % R.L, y: Math.floor(k / R.L) })).sort((a, b) => d(a) - d(b))[0];
         if (m && d(m) < ici && R.marcher(e, h, m)) continue;

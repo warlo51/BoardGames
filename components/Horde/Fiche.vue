@@ -3,10 +3,10 @@
     <header><img :src="imgHeros(h.id)" alt=""><div><b>{{ f.nom }}</b><span>{{ f.metier }}</span></div></header>
     <p>{{ f.don }}</p>
     <h3>Coup d’éclat</h3>
-    <div class="pouvoir"><img :src="imgPouvoir(h.id)" alt=""><div><b>{{ f.eclat.nom }}</b><i>un double</i><p>{{ f.eclat.texte }}</p></div></div>
+    <div class="pouvoir"><img :src="imgPouvoir(h.id)" alt=""><div><b>{{ f.eclat.nom }}</b><i>2 actions, une fois par tour</i><p>{{ f.eclat.texte }}</p></div></div>
     <template v-if="sorts.length">
       <h3>Sorts</h3>
-      <div v-for="k in sorts" :key="k" class="pouvoir"><img :src="imgPouvoir(k)" alt=""><div><b>{{ SORTS[k].nom }}</b><i>un dé et {{ SORTS[k].cout }} {{ h.id === 'soline' ? 'braise' : 'ombre' }}{{ SORTS[k].cout > 1 ? 's' : '' }}</i><p>{{ SORTS[k].texte }}</p></div></div>
+      <div v-for="k in sorts" :key="k" class="pouvoir"><img :src="imgPouvoir(k)" alt=""><div><b>{{ SORTS[k].nom }}</b><i>1 action et {{ SORTS[k].cout }} {{ h.id === 'soline' ? 'braise' : 'ombre' }}{{ SORTS[k].cout > 1 ? 's' : '' }}</i><p>{{ SORTS[k].texte }}</p></div></div>
     </template>
     <h3>Talent</h3>
     <p v-if="h.talent"><strong>{{ TALENTS[h.talent].nom }}.</strong> {{ TALENTS[h.talent].texte }}</p>

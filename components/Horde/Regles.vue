@@ -5,32 +5,34 @@
 
     <h3>Un tour</h3>
     <ol>
-      <li>Lancez les dés : chaque héros a les siens.</li>
-      <li>Jouez les héros dans l’ordre que vous voulez, en alternant si besoin. Chaque action dépense un dé.</li>
+      <li>Chaque héros a <b>3 actions</b>. Jouez-les dans l’ordre que vous voulez, en alternant les héros si besoin.</li>
+      <li>La même action peut être répétée, sauf la fouille : une par tour et par héros.</li>
       <li>Finissez le tour : les zombies avancent et mordent, puis d’autres arrivent.</li>
     </ol>
 
-    <h3>À quoi sert un dé</h3>
+    <h3>Les actions</h3>
     <dl>
-      <dt><i>1+</i>Avancer</dt><dd>N’importe quel dé, 3 cases. Garde tes petits dés pour ça.</dd>
-      <dt><i>1+</i>Attaquer</dt><dd>N’importe quel dé, puis tu lances ceux de ton arme. Un dé de 5 ou 6 donne de l’élan : +1 pour toucher.</dd>
-      <dt><i>3+</i>Fouiller</dt><dd>À côté d’une caisse : un fusible, du matériel ou une arme au hasard.</dd>
-      <dt><i>4+</i>Rallumer</dt><dd>À côté d’un lampadaire éteint. Il tient 3 tours.</dd>
-      <dt><i>4+</i>Relever</dt><dd>À côté d’un ami à terre. Au bout de 3 tours sans aide, la partie est perdue.</dd>
+      <dt><i>1</i>Avancer</dt><dd>3 cases. S’éloigner d’un zombie au contact coûte 1 action de plus par zombie. Un zombie sonné ne retient personne.</dd>
+      <dt><i>1</i>Attaquer</dt><dd>Le seul moment où tu lances des dés : ceux de ton arme.</dd>
+      <dt><i>1</i>Fouiller</dt><dd>À côté d’une caisse, une fois par tour et sans zombie au contact : un fusible, du matériel ou une arme au hasard.</dd>
+      <dt><i>1</i>Rallumer</dt><dd>À côté d’un lampadaire éteint. Il tient 3 tours.</dd>
+      <dt><i>1</i>Relever</dt><dd>À côté d’un ami à terre. Au bout de 3 tours sans aide, la partie est perdue.</dd>
+      <dt><i>1</i>Poser les fusibles</dt><dd>À côté du transformateur.</dd>
+      <dt><i>2</i>Coup d’éclat</dt><dd>Le pouvoir propre à chaque héros, une fois par tour.</dd>
     </dl>
-    <p>L’app choisit le dé qui gaspille le moins. Pour en imposer un, touche-le avant d’agir.</p>
+    <p>Utiliser un objet du sac ne coûte rien.</p>
 
     <h3>Attaquer</h3>
     <ol>
       <li>Touche un zombie à portée : l’app affiche tes chances de toucher, de faire un critique et de l’éliminer.</li>
       <li>Confirme : les dés de ton arme roulent. Chaque dé qui atteint <b>Toucher</b> inflige les <b>Dégâts</b>. Un dé <b>critique</b> (souvent un 6) inflige bien plus.</li>
-      <li>Aucun dé réussi : c’est raté, et le dé dépensé est perdu.</li>
+      <li>Aucun dé réussi : c’est raté, et l’action est perdue.</li>
     </ol>
     <p>Le nombre au-dessus d’un zombie est sa résistance restante. Ses blessures restent d’une attaque à l’autre, et entre héros.</p>
 
     <h3>Coups d’éclat et magie</h3>
-    <p>La magie et les coups d’éclat ne ratent jamais. Chaque héros a un <b>coup d’éclat</b> qui coûte un double, deux dés identiques. Soline et Anselme lancent aussi des <b>sorts</b> : un dé, plus des braises ou des ombres.</p>
-    <ul class="sorts"><li v-for="id in ORDRE" :key="id"><img :src="imgPouvoir(id, true)" alt="" loading="lazy"><p><b>{{ HEROS[id].eclat.nom }}</b> ({{ HEROS[id].nom }}, un double). {{ HEROS[id].eclat.texte }}</p></li><li v-for="(s, k) in SORTS" :key="k"><img :src="imgPouvoir(k, true)" alt="" loading="lazy"><p><b>{{ s.nom }}</b> ({{ HEROS[s.qui].nom }}, {{ s.cout }}). {{ s.texte }}</p></li></ul>
+    <p>La magie et les coups d’éclat ne ratent jamais. Chaque héros a un <b>coup d’éclat</b> qui coûte 2 actions. Soline et Anselme lancent aussi des <b>sorts</b> : une action, plus des braises ou des ombres.</p>
+    <ul class="sorts"><li v-for="id in ORDRE" :key="id"><img :src="imgPouvoir(id, true)" alt="" loading="lazy"><p><b>{{ HEROS[id].eclat.nom }}</b> ({{ HEROS[id].nom }}). {{ HEROS[id].eclat.texte }}</p></li><li v-for="(s, k) in SORTS" :key="k"><img :src="imgPouvoir(k, true)" alt="" loading="lazy"><p><b>{{ s.nom }}</b> ({{ HEROS[s.qui].nom }}, {{ s.cout }}). {{ s.texte }}</p></li></ul>
 
     <h3>Les vagues</h3>
     <p>Tous les 3 tours, deux dés décident de la vague. Plus le total est haut, plus elle est dure. La nuit ajoute un point au tour 6, un autre au tour 12, et le retour du courant encore un.</p>
@@ -51,7 +53,7 @@
     <p>Un zombie qui te rejoint ne mord qu’au tour suivant, sauf le Cavaleur, qui mord tout de suite.</p>
 
     <h3>Le cran</h3>
-    <p>Chaque zombie éliminé, fusible trouvé ou lampadaire rallumé donne du cran. À 5, tu choisis un talent. À 12, tu lances un dé de plus.</p>
+    <p>Chaque zombie éliminé, fusible trouvé ou lampadaire rallumé donne du cran. À 5, tu choisis un talent. À 8, tu gagnes une 4e action.</p>
 
     <h3>Se déplacer sur le plateau</h3>
     <p>Un doigt pour glisser, deux doigts pour tourner et zoomer. À la souris : clic gauche, clic droit et molette.</p>
