@@ -1,0 +1,60 @@
+// node tests/blemes.test.ts  (Node 24) : vérifie le plan, puis fait jouer un robot pour mesurer la difficulté.
+import assert from 'node:assert/strict';
+import * as R from '../utils/blemes/regles.ts';
+
+function plan(cibles: R.Case[], e?: R.Etat) {
+  const d = new Map<number, number>(cibles.map((c) => [c.y * R.L + c.x, 0]));
+  let bord = cibles;
+  while (bord.length) { const s: R.Case[] = []; for (const c of bord) for (const n of R.voisines(c)) { const k = n.y * R.L + n.x; if (d.has(k) || R.solide(n.x, n.y) || e?.blemes.some((b) => b.x === n.x && b.y === n.y)) continue; d.set(k, d.get(c.y * R.L + c.x)! + 1); s.push(n); } bord = s; }
+  return (c: R.Case) => d.get(c.y * R.L + c.x) ?? 999;
+}
+// 1. tout est accessible
+const depuis = plan([{ x: 9, y: 8 }]);
+for (let y = 0; y < R.H; y++) for (let x = 0; x < R.L; x++) if (!R.solide(x, y)) assert(depuis({ x, y }) < 999, `case isolée ${x},${y}`);
+for (const c of [...R.CAISSES, R.TRANSFO]) assert(R.voisines(c).some((n) => !R.solide(n.x, n.y)), `inaccessible ${c.x},${c.y}`);
+for (const c of [...R.LAMPES, ...R.BOUCHES, ...R.ARRET]) assert(!R.solide(c.x, c.y));
+assert(R.voit({ x: 5, y: 3 }, { x: 9, y: 3 }) && !R.voit({ x: 1, y: 3 }, { x: 1, y: 1 }));
+
+// 2. un robot raisonnable
+// maladresse : part des dés gâchés, pour approcher de vrais joueurs
+function jouer(e: R.Etat, maladresse = 0) {
+  let g0 = e.graine >>> 0; const alea = () => (g0 = (g0 * 1103515245 + 12345) % 2147483648) / 2147483648;
+  while (e.phase !== 'fin' && e.tour < 60) {
+    R.lancer(e);
+    for (const h of e.heros) for (let garde = 0; garde < 12 && h.des.length && R.actif(h) && e.phase === 'jouer'; garde++) {
+      if (alea() < maladresse) { h.des.pop(); continue; }
+      assert(h.des.every((d) => d >= 1 && d <= 6));
+      if (h.pv <= 2 && R.utiliser(e, h, 'trousse')) continue;
+      if (R.utiliser(e, h, 'cafe')) continue;
+      const g = R.gestes(e, h).find((x) => x.genre !== 'allumer' && R.agir(e, h, x));
+      if (g) continue;
+      const proche = e.blemes.filter((b) => R.touche(h, b)).sort((a, b) => R.resistance(e, a) - R.resistance(e, b)).find((b) => R.frapper(e, h, b));
+      if (proche) continue;
+      const ptd = e.blemes.find((b) => e.blemes.filter((c) => Math.hypot(b.x - c.x, b.y - c.y) < 1.5).length > 2);
+      if (ptd && R.utiliser(e, h, 'petard', ptd)) continue;
+      const blesse = e.heros.filter((x) => x.sol);
+      const reste = e.caisses.filter((c) => !c.ouverte);
+      const buts: R.Case[] = blesse.length ? blesse : e.courant ? R.ARRET : h.sac.includes('fusible') && (h.sac.length > 9 || !e.pioche.includes('fusible') || e.heros.indexOf(h) % 2 === 0) ? [R.TRANSFO] : e.pioche.includes('fusible') ? reste : e.heros.filter((x) => x !== h && x.sac.includes('fusible'));
+      if (h.des.length > 1 || !e.blemes.some((b) => R.attaque(e, h, b))) {
+        const d = plan(buts.length ? buts : [R.TRANSFO], e), ici = d(h);
+        const m = [...R.portee(e, h).keys()].map((k) => ({ x: k % R.L, y: Math.floor(k / R.L) })).sort((a, b) => d(a) - d(b))[0];
+        if (m && d(m) < ici && R.marcher(e, h, m)) continue;
+      }
+      if (e.blemes.filter((b) => R.attaque(e, h, b)).find((b) => R.frapper(e, h, b))) continue;
+      const l = R.gestes(e, h).find((x) => R.agir(e, h, x));
+      if (!l) break;
+    }
+    if (e.phase === 'jouer') R.tourDesBlemes(e);
+    const pris = [...e.heros.filter((h) => !h.monte), ...e.blemes].map((c) => c.y * R.L + c.x);
+    assert.equal(new Set(pris).size, pris.length, 'deux figurines sur la même case');
+    const f = e.fusibles + e.pioche.filter((o) => o === 'fusible').length + e.heros.flatMap((h) => h.sac).filter((o) => o === 'fusible').length;
+    assert.equal(f, 3, 'fusible perdu');
+  }
+  if (e.phase !== 'fin') { console.log(JSON.stringify({ ...e, annonce: 0 })); throw new Error('partie sans fin'); }
+  return e;
+}
+for (const niveau of ['balade', 'nuit', 'cauchemar'] as R.Niveau[]) for (const n of [2, 3, 4]) {
+  const serie = (m: number) => Array.from({ length: 200 }, (_, i) => jouer(R.nouvellePartie(R.ORDRE.slice(0, n).map((id) => ({ id, joueur: '' })), niveau, i * 7919 + n), m));
+  const [bon, moyen] = [serie(0), serie(0.35)], pc = (p: R.Etat[]) => Math.round(p.filter((e) => e.gagne).length / p.length * 100), moy = (p: R.Etat[], f: (e: R.Etat) => number) => (p.reduce((t, e) => t + f(e), 0) / p.length).toFixed(1);
+  console.log(niveau, `${n} héros : bon joueur ${pc(bon)} %, maladroit ${pc(moyen)} %, tours ${moy(moyen, (e) => e.tour)}, tués ${moy(moyen, (e) => e.tues)}, trop tard ${moyen.filter((e) => /tard/.test(e.raison)).length / 2} %`);
+}
