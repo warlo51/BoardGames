@@ -11,18 +11,20 @@
     <h3>Talent</h3>
     <p v-if="h.talent"><strong>{{ TALENTS[h.talent].nom }}.</strong> {{ TALENTS[h.talent].texte }}</p>
     <p v-else>À choisir à 5 de cran. {{ f.nom }} en a {{ h.cran }}.</p>
+    <h3>Équipement</h3>
+    <div v-if="!h.armes.coup" class="pouvoir sans"><div><b>{{ f.arme }}</b><HordeStats :s="MAINS[h.id]" /></div></div>
     <template v-if="armes.length || h.sac.length">
-      <h3>Équipement</h3>
-      <div v-for="a in armes" :key="nomArme(a)" class="pouvoir"><img :src="imgArme(a.base)" alt=""><div><b>{{ nomArme(a) }}</b><p>{{ decrire(a) }}</p></div></div>
+      <div v-for="a in armes" :key="nomArme(a)" class="pouvoir"><img :src="imgArme(a.base)" alt=""><div><b>{{ nomArme(a) }}</b><HordeStats :s="statsArme(a)" /><p v-if="a.trait">{{ TRAITS[a.trait].nom }} : {{ TRAITS[a.trait].texte }}</p></div></div>
       <div v-for="(o, i) in h.sac" :key="o + i" class="pouvoir"><img :src="imgObjet(o)" alt=""><div><b>{{ OBJETS[o].nom }}</b><p>{{ OBJETS[o].texte }}</p></div></div>
     </template>
   </article>
 </template>
 <script setup lang="ts">
-import { HEROS, OBJETS, SORTS, TALENTS, nomArme, sortsDe } from '@/utils/horde/regles';
+import HordeStats from '@/components/Horde/Stats.vue';
+import { HEROS, MAINS, OBJETS, SORTS, TALENTS, TRAITS, nomArme, sortsDe, statsArme } from '@/utils/horde/regles';
 import type { Arme, Heros } from '@/utils/horde/regles';
 import { imgArme, imgHeros, imgObjet, imgPouvoir } from '@/utils/horde/images';
-const props = defineProps<{ h: Heros; decrire: (a: Arme) => string }>();
+const props = defineProps<{ h: Heros }>();
 const f = computed(() => HEROS[props.h.id]), sorts = computed(() => sortsDe(props.h.id));
 const armes = computed(() => [props.h.armes.coup, props.h.armes.tir].filter((a): a is Arme => !!a));
 </script>
@@ -35,6 +37,7 @@ header b { font: 600 44px/1 var(--plaque); display: block; } header span { color
 h3 { font: 600 21px/1.1 var(--plaque); margin-top: 6px; color: var(--jaune); }
 strong { font-weight: 600; }
 .pouvoir { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; background: #0c0f11; border: 1px solid #2b3237; border-radius: 5px; overflow: hidden; padding-right: 10px; }
+.pouvoir.sans { grid-template-columns: 1fr; padding: 0 10px; }
 .pouvoir img { width: 104px; height: 100%; min-height: 104px; object-fit: cover; }
 .pouvoir > div { padding: 8px 0; } .pouvoir b { font: 600 24px/1 var(--plaque); display: block; } .pouvoir i { font-style: normal; font-size: 14px; color: var(--jaune); } .pouvoir p { font-size: 16px; line-height: 1.3; }
 @media (max-height: 480px) and (orientation: landscape) { header img { aspect-ratio: 2.2; object-position: 50% 14%; } }

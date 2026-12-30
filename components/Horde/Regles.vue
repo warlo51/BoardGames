@@ -13,15 +13,23 @@
     <h3>À quoi sert un dé</h3>
     <dl>
       <dt><i>1+</i>Avancer</dt><dd>N’importe quel dé, 3 cases. Garde tes petits dés pour ça.</dd>
-      <dt><i class="rouge">4</i>Frapper</dt><dd>Atteins le nombre affiché sur le zombie. Tu peux additionner plusieurs dés, et ton arme s’ajoute.</dd>
+      <dt><i>1+</i>Attaquer</dt><dd>N’importe quel dé, puis tu lances ceux de ton arme. Un dé de 5 ou 6 donne de l’élan : +1 pour toucher.</dd>
       <dt><i>3+</i>Fouiller</dt><dd>À côté d’une caisse : un fusible, du matériel ou une arme au hasard.</dd>
       <dt><i>4+</i>Rallumer</dt><dd>À côté d’un lampadaire éteint. Il tient 3 tours.</dd>
       <dt><i>4+</i>Relever</dt><dd>À côté d’un ami à terre. Au bout de 3 tours sans aide, la partie est perdue.</dd>
     </dl>
     <p>L’app choisit le dé qui gaspille le moins. Pour en imposer un, touche-le avant d’agir.</p>
 
+    <h3>Attaquer</h3>
+    <ol>
+      <li>Touche un zombie à portée : l’app affiche tes chances de toucher, de faire un critique et de l’éliminer.</li>
+      <li>Confirme : les dés de ton arme roulent. Chaque dé qui atteint <b>Toucher</b> inflige les <b>Dégâts</b>. Un dé <b>critique</b> (souvent un 6) inflige bien plus.</li>
+      <li>Aucun dé réussi : c’est raté, et le dé dépensé est perdu.</li>
+    </ol>
+    <p>Le nombre au-dessus d’un zombie est sa résistance restante. Ses blessures restent d’une attaque à l’autre, et entre héros.</p>
+
     <h3>Coups d’éclat et magie</h3>
-    <p>Chaque héros a un <b>coup d’éclat</b> qui coûte un double, deux dés identiques. Soline et Anselme lancent aussi des <b>sorts</b> : un dé, plus des braises ou des ombres.</p>
+    <p>La magie et les coups d’éclat ne ratent jamais. Chaque héros a un <b>coup d’éclat</b> qui coûte un double, deux dés identiques. Soline et Anselme lancent aussi des <b>sorts</b> : un dé, plus des braises ou des ombres.</p>
     <ul class="sorts"><li v-for="id in ORDRE" :key="id"><img :src="imgPouvoir(id, true)" alt="" loading="lazy"><p><b>{{ HEROS[id].eclat.nom }}</b> ({{ HEROS[id].nom }}, un double). {{ HEROS[id].eclat.texte }}</p></li><li v-for="(s, k) in SORTS" :key="k"><img :src="imgPouvoir(k, true)" alt="" loading="lazy"><p><b>{{ s.nom }}</b> ({{ HEROS[s.qui].nom }}, {{ s.cout }}). {{ s.texte }}</p></li></ul>
 
     <h3>Les vagues</h3>
@@ -29,8 +37,9 @@
     <ul class="vagues"><li v-for="v in VAGUES" :key="v.nom"><img :src="imgVague(v.nom)" alt="" loading="lazy"><p><b>{{ v.nom }}</b>, {{ v.min ? `à partir de ${v.min}` : 'moins de 5' }}. {{ v.texte }}</p></li></ul>
 
     <h3>Les armes</h3>
-    <p>Une arme de contact et une de tir par héros. Leur état et leur particularité sont tirés au hasard. Une arme laissée au sol peut être ramassée par un ami.</p>
-    <ul class="armes"><li v-for="(a, k) in ARMES" :key="k"><img :src="imgArme(k)" alt="" loading="lazy">{{ a.nom }}</li></ul>
+    <p>Une arme de contact et une de tir par héros. Leur état et leur particularité sont tirés au hasard : solide ajoute des dégâts, d’exception touche aussi plus facilement. Une arme laissée au sol peut être ramassée par un ami.</p>
+    <ul class="armes"><li v-for="(a, k) in ARMES" :key="k"><img :src="imgArme(k)" alt="" loading="lazy"><b>{{ a.nom }}</b><HordeStats :s="a" /></li></ul>
+    <ul class="traits"><li v-for="t in TRAITS" :key="t.nom"><b>{{ t.nom }}.</b> {{ t.texte }}</li></ul>
 
     <h3>La lumière</h3>
     <p>Sous un lampadaire, un zombie perd <b>2 de résistance</b> et une case de déplacement. Une rue éclairée retient la moitié des arrivants. Les sorciers éclairés perdent leur magie.</p>
@@ -49,7 +58,8 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ARMES, HEROS, ORDRE, SORTS, VAGUES, ZOMBIES } from '@/utils/horde/regles';
+import HordeStats from '@/components/Horde/Stats.vue';
+import { ARMES, HEROS, ORDRE, SORTS, TRAITS, VAGUES, ZOMBIES } from '@/utils/horde/regles';
 import { imgArme, imgPouvoir, imgVague, imgZombie } from '@/utils/horde/images';
 </script>
 <style scoped>
@@ -60,12 +70,12 @@ ol { list-style: decimal; padding-left: 22px; display: grid; gap: 6px; }
 dl { display: grid; gap: 4px; }
 dt { font-weight: 700; display: flex; gap: 10px; align-items: center; margin-top: 6px; }
 dt i { font: 600 18px/30px var(--plaque); width: 34px; height: 30px; text-align: center; border-radius: 7px; background: var(--os); color: #120d08; }
-dt i.rouge { background: var(--rouge); color: #fff; border-radius: 50%; width: 30px; margin: 0 2px; }
 dd { padding-left: 44px; }
 .sorts, .vagues { display: grid; gap: 8px; font-size: 16px; line-height: 1.3; }
 .sorts li { display: grid; grid-template-columns: 60px 1fr; gap: 12px; align-items: center; } .sorts img { width: 60px; height: 60px; border-radius: 4px; }
 .vagues { grid-template-columns: 1fr 1fr; gap: 12px; } .vagues img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; margin-bottom: 4px; filter: brightness(1.35); }
-.armes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; font-size: 14px; line-height: 1.15; } .armes img { width: 100%; aspect-ratio: 1; border-radius: 4px; margin-bottom: 3px; }
+.armes { display: grid; gap: 10px; } .armes li { display: grid; grid-template-columns: 76px 1fr; column-gap: 12px; align-items: center; } .armes img { grid-row: span 2; width: 76px; height: 76px; border-radius: 4px; } .armes b { font: 600 22px/1 var(--plaque); }
+.traits { display: grid; gap: 4px; font-size: 16px; line-height: 1.3; } .traits b { font-weight: 600; }
 .bestiaire { display: grid; gap: 8px; }
 .bestiaire li { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; }
 .bestiaire img { width: 112px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 4px; filter: brightness(1.25); } .bestiaire b { font: 600 24px/1.1 var(--plaque); }

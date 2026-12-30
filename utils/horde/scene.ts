@@ -11,7 +11,7 @@ export interface Marques { cases: number[]; cibles: Map<number, boolean>; gestes
 export type Tape = { quoi: 'zombie'; id: number } | { quoi: 'heros'; id: HerosId } | { quoi: 'geste'; ou: Case } | { quoi: 'case'; ou: Case };
 type Pion = { g: THREE.Group; corps: THREE.Mesh; badge?: THREE.Sprite; phase: number; sorte?: Sorte };
 
-export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) => void; son: (s: any) => void; annonce: (a: { des: [number, number]; nom: string; texte: string; pouvoir?: HerosId | SortId } | null) => void }) {
+export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) => void; son: (s: any) => void; annonce: (a: { des: [number, number]; nom: string; texte: string; pouvoir?: HerosId | SortId } | null) => void; jet: (j: Extract<Fait, { t: 'jet' }>) => void }) {
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = THREE.PCFShadowMap;
@@ -296,17 +296,27 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   async function jouer(faits: Fait[], apres: Etat) {
     marquer({ cases: [], cibles: new Map(), gestes: [], heros: marques.heros, visee: false });
     const attentes: Promise<unknown>[] = [];
-    let sorties = false;
+    let sorties = false, crit = false;
     for (const f of faits) {
       if (f.t === 'marche') await saute(pionsH.get(f.qui)!, f.chemin, 0.2);
       else if (f.t === 'avance') { // les zombies partent presque ensemble
         attentes.push(saute(pionsB.get(f.id)!, f.chemin, 0.21, false)); options.son('pas'); await attendre(0.07);
+      } else if (f.t === 'jet') { // les dés de l'arme roulent dans l'interface, puis le coup part
+        crit = f.des.some((d) => d >= f.critique); tourner(pionsH.get(f.qui)!.g, f.vers); options.son('des'); options.jet(f); await attendre(1);
+      } else if (f.t === 'blesse') {
+        const p = pionsB.get(f.id); if (!p) continue; const x = p.g.position.x;
+        chiffre(`-${f.degats}`, p.g.position.clone().setY(1.2)); eparpille(p.g.position.clone().setY(0.8), '#5c120d', 6); badges();
+        await anime(0.22, (t) => { p.g.position.x = x + Math.sin(t * 25) * 0.07 * (1 - t); }); p.g.position.x = x;
+      } else if ((f.t === 'coup' || f.t === 'tir') && !f.cibles.length) { // raté
+        const p = pionsH.get(f.qui)!, z = new THREE.Vector3(wx(f.vers.x), 1.2, wz(f.vers.y)); options.son('souffle');
+        if (f.t === 'coup') await fente(p.g, f.vers, 0.25); else { tourner(p.g, f.vers); await projectile(p.g.position.clone().setY(0.95), z.clone().add(new THREE.Vector3(0.45, 0.5, 0.3)), '#f3ead8', 0.35, 0.34); }
+        chiffre('Raté', z); await attendre(0.3);
       } else if (f.t === 'coup') {
-        const p = pionsH.get(f.qui)!; await fente(p.g, f.vers); options.son('coup');
-        impact(new THREE.Vector3(wx(f.vers.x), 0.75, wz(f.vers.y)), f.qui === 'ines' ? '#bfe6ff' : '#fff1d8'); secousse = 0.1;
+        const p = pionsH.get(f.qui)!; await fente(p.g, f.vers); options.son(crit ? 'boum' : 'coup');
+        impact(new THREE.Vector3(wx(f.vers.x), 0.75, wz(f.vers.y)), crit ? '#ffb060' : f.qui === 'ines' ? '#bfe6ff' : '#fff1d8', crit ? 2.6 : 1.3); secousse = crit ? 0.26 : 0.1;
       } else if (f.t === 'tir') {
         const p = pionsH.get(f.qui)!; tourner(p.g, f.vers); options.son('tir');
-        const z = new THREE.Vector3(wx(f.vers.x), 0.75, wz(f.vers.y)); await projectile(p.g.position.clone().setY(0.95), z, '#f3ead8', 0.35, 0.34); impact(z); secousse = 0.07;
+        const z = new THREE.Vector3(wx(f.vers.x), 0.75, wz(f.vers.y)); await projectile(p.g.position.clone().setY(0.95), z, '#f3ead8', 0.35, 0.34); impact(z, crit ? '#ffb060' : '#fff1d8', crit ? 2.6 : 1.3); if (crit) options.son('boum'); secousse = crit ? 0.24 : 0.07;
       } else if (f.t === 'eclat') { const p = pionsH.get(f.qui)!, x = p.g.position; options.son('boum'); options.annonce({ des: [0, 0], nom: f.nom, texte: HEROS[f.qui].nom, pouvoir: f.qui }); rune(x.x, x.z, HEROS[f.qui].couleur, 5, 0.9); secousse = 0.22; await anime(0.5, (t) => { p.g.position.y = Math.sin(t * Math.PI) * 0.35; }); await attendre(0.55); options.annonce(null); }
       else if (f.t === 'pousse') { const p = pionsB.get(f.id); if (p) attentes.push(saute(p, f.chemin, 0.12, false)); }
       else if (f.t === 'sonne') { const p = pionsB.get(f.id); if (p) { impact(p.g.position.clone().setY(0.9), '#9fd0ea', 1); rune(p.g.position.x, p.g.position.z, '#6fa8c8', 0.9, 0.6); await attendre(0.05); } }

@@ -1,5 +1,6 @@
 // node tests/horde.test.ts  (Node 24) : vérifie le plan, puis fait jouer un robot pour mesurer la difficulté.
 import assert from 'node:assert/strict';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import * as R from '../utils/horde/regles.ts';
 
 function plan(cibles: R.Case[], e?: R.Etat) {
@@ -15,7 +16,32 @@ for (const c of [...R.CAISSES, R.TRANSFO]) assert(R.voisines(c).some((n) => !R.s
 for (const c of [...R.LAMPES, ...R.BOUCHES, ...R.ARRET]) assert(!R.solide(c.x, c.y));
 assert(R.voit({ x: 5, y: 3 }, { x: 9, y: 3 }) && !R.voit({ x: 1, y: 3 }, { x: 1, y: 1 }));
 
-// 2. un robot raisonnable
+// 2. le combat : jet pour toucher, dégâts, critique, blessures
+if (isMainThread) {
+  const arene = (graine: number, sorte: R.Sorte = 'souffleur') => {
+    const e = R.nouvellePartie([{ id: 'nadia', joueur: '' }, { id: 'tiago', joueur: '' }], 'nuit', graine);
+    e.phase = 'jouer'; e.zombies = [{ id: 900, sorte, x: 9, y: 9 }]; e.lampes.forEach((l) => { l.reste = 0; });
+    const h = e.heros[0]; Object.assign(h, { x: 9, y: 8, des: [2, 5] }); Object.assign(e.heros[1], { x: 6, y: 8 });
+    return { e, h, b: e.zombies[0] };
+  };
+  assert.equal(R.deAttaque(arene(1).h), 1, 'le dé d’élan est pris d’abord');
+  let echecs = 0, critiques = 0, morts = 0; const n = 6000, prevu = R.chances(R.MAINS.nadia, 4);
+  for (let i = 0; i < n; i++) {
+    const { e, h, b } = arene(i * 7919, 'trainard'), f = R.frapper(e, h, b, [0])!, j = f.find((x) => x.t === 'jet')!;
+    const s = R.MAINS.nadia, attendu = j.des.reduce((t, d) => t + (d >= s.des ? s.critique : d >= s.toucher ? s.degats : 0), 0);
+    assert.equal(j.degats, attendu); assert.deepEqual(h.des, [5]);
+    if (attendu >= 4) { morts++; assert.equal(e.zombies.length, 0); } else { assert.equal(e.zombies[0].plaie ?? 0, attendu); assert.equal(R.resistance(e, e.zombies[0]), 4 - attendu); }
+    if (!attendu) { echecs++; assert(!f.some((x) => x.t === 'blesse' || x.t === 'mort')); }
+    if (j.des.some((d) => d >= s.des)) critiques++;
+  }
+  assert(Math.abs(echecs / n - (1 - prevu.toucher)) < 0.025 && Math.abs(critiques / n - prevu.critique) < 0.025 && Math.abs(morts / n - prevu.tuer) < 0.025, 'les chances affichées sont les vraies');
+  const { e, h, b } = arene(3); assert.equal(R.frapper(e, h, b, [0, 1]), null, 'un seul dé par attaque');
+  for (const base of Object.keys(R.ARMES) as R.ArmeId[]) for (const trait of [null, ...Object.keys(R.TRAITS)] as (R.Trait | null)[]) {
+    const m = ([0, 1, 2] as const).map((rang) => R.chances(R.statsArme({ base, rang, trait })).moyenne); assert(m[0] < m[1] && m[1] < m[2], `${base} : un meilleur état doit être meilleur`);
+  }
+}
+
+// 3. un robot raisonnable
 // maladresse : part des dés gâchés, pour approcher de vrais joueurs
 function jouer(e: R.Etat, maladresse = 0) {
   let g0 = e.graine >>> 0; const alea = () => (g0 = (g0 * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -24,7 +50,7 @@ function jouer(e: R.Etat, maladresse = 0) {
     for (const h of e.heros) for (let garde = 0; garde < 12 && h.des.length && R.actif(h) && e.phase === 'jouer'; garde++) {
       if (alea() < maladresse) { h.des.pop(); continue; }
       assert(h.des.every((d) => d >= 1 && d <= 6));
-      if (h.trouvee) { const g = R.ARMES[h.trouvee.base].genre, a = h.armes[g]; R.prendreArme(e, h, !a || R.bonusArme(h.trouvee) > R.bonusArme(a)); assert(!h.trouvee); }
+      if (h.trouvee) { const g = R.ARMES[h.trouvee.base].genre, a = h.armes[g]; const m = (x: R.Stats) => R.chances(x).moyenne; R.prendreArme(e, h, (!a && g === 'tir' && h.id !== 'marcel') || m(R.statsArme(h.trouvee)) > m(a ? R.statsArme(a) : R.MAINS[h.id])); assert(!h.trouvee); }
       if (h.choix) { R.choisirTalent(e, h, R.HEROS[h.id].talents[e.graine & 1]); assert(h.talent && !h.choix); }
       const viser = R.ciblesEclat(e, h); if (viser.length >= (h.id === 'marcel' ? 1 : 3) && R.eclat(e, h, [], [...viser].sort((a, b) => R.resistance(e, b) - R.resistance(e, a))[0])) continue;
       if (R.mage(h.id) && h.charge < 2 && R.eclat(e, h)) continue;
@@ -62,11 +88,25 @@ function jouer(e: R.Etat, maladresse = 0) {
 }
 // l'équipe tourne d'une partie à l'autre pour passer par tous les héros
 const ordre = (i: number) => [...R.ORDRE.slice(i % 6), ...R.ORDRE.slice(0, i % 6)];
-const parHeros: Record<string, number[]> = {};
-for (const niveau of ['balade', 'nuit', 'cauchemar'] as R.Niveau[]) for (const n of [2, 3, 4]) {
-  const serie = (m: number) => Array.from({ length: 200 }, (_, i) => jouer(R.nouvellePartie(ordre(i).slice(0, n).map((id) => ({ id, joueur: '' })), niveau, i * 7919 + n), m));
-  const [bon, moyen] = [serie(0), serie(0.35)]; for (const x of [...bon, ...moyen]) for (const h of x.heros) (parHeros[h.id] ??= []).push(+x.gagne);
-  const pc = (p: R.Etat[]) => Math.round(p.filter((e) => e.gagne).length / p.length * 100), moy = (p: R.Etat[], f: (e: R.Etat) => number) => (p.reduce((t, e) => t + f(e), 0) / p.length).toFixed(1);
-  console.log(niveau, `${n} héros : bon joueur ${pc(bon)} %, maladroit ${pc(moyen)} %, tours ${moy(moyen, (e) => e.tour)}, tués ${moy(moyen, (e) => e.tues)}, trop tard ${moyen.filter((e) => /tard/.test(e.raison)).length / 2} %`);
+const pc = (n: number, total: number) => Math.round(n / total * 100);
+type Lot = { niveau: R.Niveau; n: number; m: number };
+if (!isMainThread) {
+  const { niveau, n, m } = workerData as Lot;
+  const p = Array.from({ length: 200 }, (_, i) => jouer(R.nouvellePartie(ordre(i).slice(0, n).map((id) => ({ id, joueur: '' })), niveau, i * 7919 + n), m));
+  const moy = (f: (e: R.Etat) => number) => (p.reduce((t, e) => t + f(e), 0) / p.length).toFixed(1);
+  parentPort!.postMessage({ victoires: pc(p.filter((e) => e.gagne).length, p.length), tours: moy((e) => e.tour), tues: moy((e) => e.tues), tard: pc(p.filter((e) => /tard/.test(e.raison)).length, p.length), heros: p.flatMap((e) => e.heros.map((h) => [h.id, +e.gagne])) });
+} else {
+  // une partie du calcul par cœur de l'ordinateur
+  const { availableParallelism } = await import('node:os');
+  const lots: Lot[] = (['cauchemar', 'nuit', 'balade'] as R.Niveau[]).flatMap((niveau) => [4, 3, 2].flatMap((n) => [0, 0.35].map((m) => ({ niveau, n, m }))));
+  const bilans = new Map<string, any>(), file = [...lots], parHeros: Record<string, number[]> = {};
+  await Promise.all(Array.from({ length: Math.min(8, availableParallelism()) }, async () => {
+    for (let lot = file.shift(); lot; lot = file.shift()) bilans.set(`${lot.niveau}${lot.n}${lot.m}`, await new Promise((ok, non) => { new Worker(new URL(import.meta.url), { workerData: lot }).on('message', ok).on('error', non); }));
+  }));
+  for (const niveau of ['balade', 'nuit', 'cauchemar']) for (const n of [2, 3, 4]) {
+    const [bon, moyen] = [0, 0.35].map((m) => bilans.get(`${niveau}${n}${m}`));
+    for (const [id, g] of [...bon.heros, ...moyen.heros]) (parHeros[id] ??= []).push(g);
+    console.log(niveau, `${n} héros : bon joueur ${bon.victoires} %, maladroit ${moyen.victoires} %, tours ${moyen.tours}, tués ${moyen.tues}, trop tard ${moyen.tard} %`);
+  }
+  console.log('victoires par héros', Object.entries(parHeros).map(([k, v]) => `${k} ${pc(v.reduce((a, b) => a + b, 0), v.length)} %`).join(', '));
 }
-console.log('victoires par héros', Object.entries(parHeros).map(([k, v]) => `${k} ${Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100)} %`).join(', '));

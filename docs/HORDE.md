@@ -5,7 +5,7 @@ Version 2 publiée le 30/12/2026 sous le nom « Rue des Blêmes ». Renommé « 
 
 ## Règles de travail
 
-- Jeu **original** : ne rien reprendre de Zombicide, de Demeo ni d'une autre œuvre (nom, héros, cartes, règles, visuels), même modifié.
+- Jeu **original** : ne rien reprendre de Zombicide, de Demeo ni d'une autre œuvre (nom, héros, cartes, textes, tableaux de valeurs, visuels), même modifié. Depuis le 30/12/2026, l'utilisateur veut qu'on s'inspire des mécaniques de combat de Zombicide (armes à statistiques, jet pour toucher) ; valeurs, textes et critiques sont propres à Horde.
 - Avant tout push sur `main` : aperçu Vercel (`npx vercel deploy --yes`, sans `--prod`), lien envoyé à l'utilisateur, attendre sa validation. Un push sur `main` met en ligne.
 - Travailler dans une branche. Dépôt public `warlo51/BoardGames` : aucun secret, ni `.vercel/`, ni `.env`.
 - Aucune dépense (API payante) sans accord. Écrire en français.
@@ -15,11 +15,13 @@ Version 2 publiée le 30/12/2026 sous le nom « Rue des Blêmes ». Renommé « 
 
 De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un même écran, téléphone ou ordinateur. But : trouver 3 fusibles, les poser dans le transformateur, puis monter tous ensemble dans le dernier bus avant la limite de tours.
 
-- **Dés** : chaque héros lance les siens. Un dé sert à avancer, frapper (atteindre la résistance du zombie, dés additionnables), fouiller (3+), rallumer un lampadaire (4+).
+- **Dés** : chaque héros lance les siens. Un dé sert à avancer, attaquer, fouiller (3+), rallumer un lampadaire (4+).
+- **Attaque** : un dé du héros (n'importe lequel ; 5 ou 6 donne de l'élan, +1 pour toucher), puis les dés de l'arme. Chaque dé qui atteint « Toucher » inflige les dégâts, un dé critique (6, parfois 5) inflige les dégâts critiques, aucun dé réussi est un échec. Les blessures s'additionnent (`plaie`). Magie, coups d'éclat et bouteille de gaz ne ratent jamais.
+- **Viser** : un premier appui sur un zombie montre les chances exactes de toucher, de critique et d'éliminer ; un second appui ou « Attaquer » lance les dés.
 - **Lumière** : un zombie éclairé perd 2 de résistance (sauf le Vigile), et la magie des zombies est bloquée.
 - **Héros** : Nadia, Marcel, Inès, Tiago, Soline (feu, braises), Anselme (ombres). Chacun a un don, un coup d'éclat payé par un double, et un talent parmi deux à 5 de cran. À 12 de cran : un dé de plus.
 - **Zombies** : Traînard, Cavaleur, Vigile, Souffleur, Murmurante (maudit, relève), Passeur (surgit du noir).
-- **Armes au hasard** : base × état (rouillé, solide, d'exception) × particularité éventuelle.
+- **Armes au hasard** : base (dés, toucher, dégâts, critique, portée) × état (solide : +1 dégât ; d'exception : +1 dégât, +2 critique, touche plus facilement) × particularité éventuelle. Tables `ARMES` et `MAINS` (arme de départ de chaque héros).
 - **Vagues** : tous les 3 tours, 2 dés plus un bonus qui monte avec la nuit. Silence, Procession, Débandade, Messe noire, Cordon, Grande extinction.
 - **Difficultés** : Petite nuit, Nuit noire, Nuit blanche.
 
@@ -33,12 +35,12 @@ De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un mê
 | `utils/horde/sons.ts` | Sons fabriqués en Web Audio. |
 | `pages/horde/index.vue` | Interface (accueil, partie, fin). Sauvegarde : `horde-partie`, `horde-equipe` dans le localStorage (les anciennes clés `blemes-*` sont reprises). |
 | `utils/horde/images.ts` | Adresses et préchargement des illustrations. |
-| `components/Horde/` | Dé, fiche de héros et règles du jeu. |
-| `tests/horde.test.ts` | Règles et mesure de difficulté : `node tests/horde.test.ts` (Node 24, environ 2 minutes). |
+| `components/Horde/` | Dé, statistiques d'arme, fiche de héros et règles du jeu. |
+| `tests/horde.test.ts` | Règles et mesure de difficulté : `node tests/horde.test.ts` (Node 22.18 ou plus, environ 30 secondes sur 4 cœurs). |
 
 Dans `figurines.ts`, une couleur qui commence par `!` rend la pièce lumineuse. En développement, `window.horde` donne accès à l'état et à la scène.
 
-Taux de victoire simulés avec 4 héros (bon joueur / joueur maladroit) : Petite nuit 100 / 82 %, Nuit noire 96 / 30 %, Nuit blanche 79 / 11 %.
+Taux de victoire simulés avec 4 héros (bon joueur / joueur maladroit) : Petite nuit 100 / 79 %, Nuit noire 91 / 22 %, Nuit blanche 72 / 11 %.
 
 ## Direction artistique
 
