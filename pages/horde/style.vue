@@ -5,6 +5,7 @@
     <template v-else>
       <p class="mesure" aria-live="off"><b>{{ ips }}</b> images/s</p>
       <nav aria-label="Vue">
+        <div><button v-for="[k, t] in ETATS" :key="t" :aria-pressed="guerre === k" @click="bascule(k)">{{ t }}</button></div>
         <div><button v-for="[k, t] in VUES" :key="k" :aria-pressed="vue === k" @click="va(k)">{{ t }}</button></div>
       </nav>
     </template>
@@ -14,11 +15,13 @@
 <script setup lang="ts">
 // Essai de style « figurine peinte », à comparer avec /horde/essai. Aucune partie ici.
 useHead({ title: 'Horde, essai de style', meta: [{ name: 'robots', content: 'noindex' }] });
-type Cour = Awaited<ReturnType<typeof import('~/utils/horde/cour').creerCour>>; type Vue = 'cour' | 'heros' | 'zombie' | 'objets';
-const VUES: [Vue, string][] = [['cour', 'La cour'], ['heros', 'Le héros'], ['zombie', 'Les zombies'], ['objets', 'Les objets']];
-const toile = ref<HTMLCanvasElement>(), etat = ref('Chargement de la cour…'), ips = ref(0), vue = ref<Vue>('cour');
+type Cour = Awaited<ReturnType<typeof import('~/utils/horde/cour').creerCour>>; type Vue = 'cour' | 'heros' | 'zombie' | 'objets' | 'breche' | 'barricade';
+const ETATS: [boolean, string][] = [[true, 'Après la bataille'], [false, 'Avant']];
+const VUES = computed<[Vue, string][]>(() => [['cour', 'La cour'], ...(guerre.value ? [['breche', 'La brèche'], ['barricade', 'La barricade']] as [Vue, string][] : []), ['heros', 'Le héros'], ['zombie', 'Les zombies'], ['objets', 'Les objets']]);
+const toile = ref<HTMLCanvasElement>(), etat = ref('Chargement de la cour…'), ips = ref(0), vue = ref<Vue>('cour'), guerre = ref(true);
 let q: Cour | undefined, minuterie: ReturnType<typeof setInterval> | undefined, parti = false;
 const va = (k: Vue) => { vue.value = k; q?.vue(k); };
+const bascule = (g: boolean) => { guerre.value = g; q?.etat(g); if (!VUES.value.some(([k]) => k === vue.value)) va('cour'); };
 onMounted(async () => {
   try {
     const { creerCour } = await import('~/utils/horde/cour'); const cree = await creerCour(toile.value!);

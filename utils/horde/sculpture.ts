@@ -51,10 +51,11 @@ const LISERE = (f: string) => `#include <opaque_fragment>`.replace('#include', `
 
 /** Matière des objets sculptés : bois veiné, pierre moussue, métal usé, arêtes éclaircies au pinceau. */
 export function peinture() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 }), u = { guerre: { value: 0 }, eclat: { value: 1 }, foyers: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 1)) } }; m.userData.u = u;
   m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 teinte; attribute vec3 loc; varying vec4 vT; varying vec3 vL, vB, vM;').replace('#include <project_vertex>', '#include <project_vertex>\nvT = teinte; vL = loc; vB = mat3(modelMatrix) * normal; vM = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vT; varying vec3 vL, vB, vM; float rug = .8, met = 0.; ${BRUIT}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vT; varying vec3 vL, vB, vM; uniform float guerre, eclat; uniform vec4 foyers[6]; float rug = .8, met = 0.; ${BRUIT}`)
       .replace('#include <color_fragment>', `
         float k = floor(vT.a + .5), usure = smoothstep(.04, .26, 1. - length(vB)); vec3 nw = normalize(vB), col = vT.rgb; float gros = fb(vM.xz * 1.7 + vM.y * 1.3);
         if (k < 1.5) { // pierre : aplats irréguliers, fissures, mousse sur le dessus
@@ -67,9 +68,14 @@ export function peinture() {
         else if (k < 4.5) { col *= .34 + .62 * smoothstep(.1, 1.1, vM.y + gros * .4); col *= .85 + .4 * fract(vL.x * 3.7); rug = .8; }
         else if (k < 8.5) { float a = fb(vL.xy * 7. + vL.z * 6.); col *= .78 + a * .45; float ecaille = smoothstep(.70, .74, fb(vL.xy * 11. + 3.)); col = mix(col, vec3(.10, .08, .065), ecaille * .7); rug = .5 + a * .25; col = mix(col, vT.rgb * 1.6 + .04, usure * .7); }
         if (k < 8.5) { col *= mix(.55, 1., smoothstep(-.02, .45, vM.y)); col *= .90 + .22 * nw.y; }
+        if (guerre > .5 && k < 8.5) { // après la bataille : impacts sur les murs, suie autour des feux, crasse séchée au sol
+          vec2 q = (abs(nw.z) > abs(nw.x) ? vM.xy : vM.zy) * 4.6; vec2 ce = floor(q); float h = hs(ce + 17.), di = length(fract(q) - .5 - (vec2(hs(ce + 3.), hs(ce + 9.)) - .5) * .5), t = .05 + h * h * .09; float trou = step(.80, h) * (1. - smoothstep(.45, .75, abs(nw.y))) * step(k, 2.5);
+          col = mix(col, vT.rgb * 1.7 + .03, trou * smoothstep(t * 2.3, t * .9, di + (br(q * 9.) - .5) * .13) * .5); col = mix(col, vec3(.012), trou * smoothstep(t * .95, t * .45, di + (br(q * 13.) - .5) * .07));
+          float ta = smoothstep(.60, .66, fb(vM.xz * 1.15 + 21.)) * smoothstep(.5, .9, nw.y) * step(vM.y, .06); col = mix(col, vec3(.05, .018, .014), ta * .72); rug = mix(rug, .45, ta);
+          float su = 0.; for (int i = 0; i < 6; i++) su = max(su, smoothstep(1.05, .55, distance(vM, foyers[i].xyz) / foyers[i].w + (gros - .5) * .8)); col = mix(col, vec3(.011, .010, .010) + col * .05, su * .95); rug = mix(rug, .97, su); met *= 1. - su; }
         diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = met;')
-      .replace('#include <opaque_fragment>', LISERE('(k < 1.5 ? .16 : .34) * (.3 + diffuseColor.rgb * 2.)').replace('#include', 'if (k > 8.5) outgoingLight = vT.rgb * vec3(2.1, 1.8, 1.7);\n#include'));
+      .replace('#include <opaque_fragment>', LISERE('(k < 1.5 ? .16 : .34) * (.3 + diffuseColor.rgb * 2.)').replace('#include', 'if (k > 8.5) outgoingLight = vT.rgb * vec3(2.1, 1.8, 1.7) * eclat;\n#include'));
   };
   m.customProgramCacheKey = () => 'peinture'; return m;
 }
