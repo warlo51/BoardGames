@@ -137,8 +137,9 @@ def matiere(nom, couleur, rug=0.8, metal=0.0, bump=None, tache=None, ajoute=None
         for t, e, k in (tache if isinstance(tache, list) else [tache]): s = melange(seuil(grain(e, 8, 0.7), k, k + 0.07), s, lin(t))
     if ajoute: s = ajoute(N, Lk, s, lin, melange, seuil, grain)
     # creux assombris, arêtes usées
-    ao = N.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.09; ao.samples = 12
-    s = melange(seuil(ao.outputs['AO'], 0.25, 0.95), lin('#040405'), s) if metal < 2 else s
+    ao = N.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.035; ao.samples = 12; ao.only_local = True   # la pièce seule : ses voisines la noircissaient en grand
+    fonce = N.new('ShaderNodeMix'); fonce.data_type = 'RGBA'; fonce.blend_type = 'MULTIPLY'; fonce.inputs[0].default_value = 1; Lk.new(s, fonce.inputs[6]) if hasattr(s, 'links') else setattr(fonce.inputs[6], 'default_value', s); fonce.inputs[7].default_value = (.2, .18, .26, 1)
+    s = melange(seuil(ao.outputs['AO'], 0.25, 0.85), fonce.outputs[2], s)
     Lk.new(s, b.inputs['Base Color']); b.inputs['Roughness'].default_value = rug; b.inputs['Metallic'].default_value = metal
     m['rug'], m['metal'] = rug, metal
     if bump:

@@ -6,9 +6,9 @@ import type { Lueur } from './effets';
 import { borde, encre } from './miniature';
 
 export type Modele = 'nadia' | 'marcel' | 'ines' | 'tiago' | 'soline' | 'anselme' | 'trainard' | 'cavaleur' | 'vigile' | 'souffleur' | 'murmure' | 'passeur';
-// fichiers dont le nom diffère ; tiago.glb, l'ancien modèle, reste à côté pour revenir en arrière
-const FICHIER: Partial<Record<Modele, string>> = { murmure: 'murmurante', tiago: 'tiago-fournil' };
-const ECHELLE: Record<Modele, number> = { nadia: 0.68, marcel: 0.68, ines: 0.68, tiago: 0.75, soline: 0.69, anselme: 0.67, trainard: 0.665, cavaleur: 0.66, vigile: 0.71, souffleur: 0.78, murmure: 0.72, passeur: 0.72 };
+// fichiers dont le nom diffère ; les anciens héros (nadia.glb, tiago.glb…) restent à côté pour revenir en arrière
+const FICHIER: Partial<Record<Modele, string>> = { murmure: 'murmurante', nadia: 'nadia-bus', marcel: 'marcel-petanque', ines: 'ines-reseau', tiago: 'tiago-fournil', soline: 'soline-braise', anselme: 'anselme-mousse' };
+const ECHELLE: Record<Modele, number> = { nadia: 0.74, marcel: 0.74, ines: 0.74, tiago: 0.75, soline: 0.74, anselme: 0.74, trainard: 0.665, cavaleur: 0.66, vigile: 0.71, souffleur: 0.78, murmure: 0.72, passeur: 0.72 };
 type V = [number, number, number];
 // Une pose : direction de chaque membre, dans le repère du buste (x à gauche, y en haut, z devant), et inclinaisons en radians.
 // pg et pd orientent les mains : de l'index vers le petit doigt, donc aussi l'axe de l'arme tenue.
@@ -19,7 +19,7 @@ type Cle = [number, Partial<Pose>];
 type Style = { repos: Pose; mou: boolean; gestes: Record<string, Cle[]> };
 
 // --- héros : une garde commune, puis la tenue de chacun d'après sa planche ---
-const GARDE: Pose = { bassin: [0, 0.12, 0], buste: [0.05, 0.08, 0], tete: [0.02, 0.08, 0], bg: [0.3, -0.93, 0.05], ag: [0.05, -0.93, 0.32], bd: [-0.3, -0.93, 0.05], ad: [-0.05, -0.93, 0.32], cg: [0.15, -0.98, 0.1], mg: [0.03, -0.98, -0.12], cd: [-0.17, -0.97, -0.05], md: [-0.05, -0.97, -0.16], pg: [0.15, -0.2, -0.95], pd: [-0.15, -0.2, -0.95] };
+const GARDE: Pose = { bassin: [0, 0.12, 0], buste: [0.05, 0.08, 0], tete: [0.02, 0.08, 0], bg: [0.3, -0.93, 0.05], ag: [0.05, -0.93, 0.32], bd: [-0.3, -0.93, 0.05], ad: [-0.05, -0.93, 0.32], cg: [0.27, -0.95, 0.14], mg: [0.08, -0.98, -0.12], cd: [-0.27, -0.95, -0.08], md: [-0.08, -0.98, -0.14], pg: [0.15, -0.2, -0.95], pd: [-0.15, -0.2, -0.95] };
 const TOUCHE: Cle[] = [[0.25, { buste: [-0.3, -0.35, -0.15], tete: [-0.25, -0.3, 0.2], bg: [0.6, -0.5, 0.5], cd: [-0.2, -0.9, -0.4] }], [1, {}]];
 const FOUILLE: Cle[] = [[0.35, { buste: [0.75, 0, 0], tete: [-0.1, 0, 0], bg: [0.2, -0.6, 0.75], ag: [-0.1, -0.7, 0.7], cg: [0.15, -0.8, 0.55], mg: [0, -0.85, -0.5], cd: [-0.15, -0.85, 0.5], md: [0, -0.8, -0.6] }], [0.7, { buste: [0.75, 0.15, 0], bg: [0.2, -0.6, 0.75], ag: [0.1, -0.7, 0.7], cg: [0.15, -0.8, 0.55], mg: [0, -0.85, -0.5], cd: [-0.15, -0.85, 0.5], md: [0, -0.8, -0.6] }], [1, {}]];
 const FENTE: Partial<Pose> = { cg: [0.15, -0.8, 0.6], mg: [0.03, -0.98, -0.1], cd: [-0.2, -0.88, -0.45] };
@@ -43,7 +43,7 @@ const STYLES: Record<Modele, Style> = {
   marcel: heros({ bd: [-0.42, -0.72, 0.5], ad: [-0.12, 0.88, 0.45], pd: [-0.9, 0, 0.2] }, { frappe: JETTE, magie: JETTE }),
   ines: heros({ bg: [0.38, -0.85, 0.3], ag: [0.1, 0.02, 1], pg: [0.05, -1, 0.05] }, { frappe: [[0.45, { buste: [-0.05, 0.7, 0], tete: [0, -0.6, 0], bg: [0.5, -0.6, -0.55], ag: [0.1, -0.2, 0.95], pg: [-0.1, -0.15, -1], bd: [-0.2, -0.3, 0.9], ad: [0.6, 0.1, 0.75], cd: [-0.25, -0.93, -0.3] }], [0.6, { buste: [0.3, -0.45, 0], tete: [-0.15, 0.35, 0], bg: [0.15, -0.25, 0.95], ag: [0, 0, 1], pg: [0, 0.1, -1], bd: [-0.4, -0.6, 0.6], ...FENTE }], [0.75, { buste: [0.3, -0.45, 0], bg: [0.15, -0.25, 0.95], pg: [0, 0.1, -1], ...FENTE }], [1, {}]], signe: [[0.4, { buste: [-0.12, 0, 0], tete: [-0.2, 0, 0], bg: [0.45, 0.6, 0.4], ag: [0.05, 1, 0.15], pg: [0, -1, 0.1] }], [0.75, { bg: [0.45, 0.6, 0.4], ag: [0.05, 1, 0.15], pg: [0, -1, 0.1] }], [1, {}]] }),
   tiago: heros({ bassin: [0, 0.12, 0], buste: [0.02, -0.12, 0.02], tete: [-0.16, 0.42, 0.04], bd: [-0.45, -0.85, 0.25], ad: [0.45, -0.55, 0.7], pd: [-0.62, -0.77, -0.15], bg: [-0.08, -0.79, 0.62], ag: [-0.79, 0.4, 0.46], pg: [-0.62, -0.77, -0.15], cg: [0.32, -0.93, 0.16], mg: [0.1, -0.98, -0.1], cd: [-0.3, -0.95, -0.08], md: [-0.1, -0.98, -0.14] }, { frappe: ABAT }),
-  soline: heros({ bd: [-0.4, -0.84, 0.3], ad: [-0.12, 0.12, 0.97], pd: [0.02, -1, 0.03], bg: [0.38, -0.85, 0.32], ag: [0.35, 0.02, 0.95], pg: [-0.94, 0, 0.32] }, { frappe: FAUCHE, magie: LANCE }),
+  soline: heros({ bd: [-0.4, -0.84, 0.3], ad: [-0.12, 0.12, 0.97], pd: [0.02, -1, 0.03], bg: [0.38, -0.85, 0.32], ag: [0.35, 0.02, 0.95], pg: [-0.94, 0, 0.32] }, { frappe: ABAT, magie: LANCE }),
   anselme: heros({ bd: [-0.42, -0.85, 0.22], ad: [-0.1, 0.02, 0.97], pd: [0, -1, 0.04], bg: [0.38, -0.86, 0.3], ag: [0.4, 0.05, 0.92], pg: [-0.92, 0, 0.4] }, { frappe: FAUCHE, magie: LANCE }),
   trainard: zombie({}, true),
   cavaleur: zombie({ bassin: [0.25, 0, 0], buste: [0.6, -0.1, 0.05], tete: [-0.38, 0.1, -0.12], bd: [-0.4, -0.5, 0.78], ad: [0.15, -0.2, 0.95], bg: [0.55, -0.75, -0.3], ag: [0.1, -0.75, 0.65], cg: [0.1, -0.85, 0.5], mg: [0.03, -0.85, -0.55], cd: [-0.13, -0.9, -0.38], md: [-0.05, -0.85, -0.55] }, false),

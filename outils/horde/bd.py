@@ -47,13 +47,15 @@ def bande(c, S, q, os_, t, larg, ep=.004, r=.14):
     return ruban('bande', [x[0] for x in B], [x[1] for x in B], larg, ep, True, .003)
 def gants(c, coul, marge=.06, ep=.005):
     x = abs(c.tete('lowerarm_l')[0]); z = c.tete('lowerarm_l')[2]; v, f, _ = c.groupe('body', lambda p, q: abs(p[0]) > x + marge and p[2] < z); o = peint(subdiv(gonfle(objet('gants', v, f), ep)), matiere('gant', coul, .6, bump=('grain', 60, .3))); o['source'] = 'corps'; return o
-def lacets(c, z0, z1, coul='#b9ab90'):
+def lacets(c, z0, z1, bottes, coul='#b9ab90'):
     """Laçage croisé sur le devant des bottes."""
-    S = Surface(objet('_j', *c.groupe('body', lambda p, q: p[2] < z1 + .06)[:2])); l = []
+    bpy.context.view_layer.update(); S = Surface(bottes); q = pts(bottes); l = []
     for g in (-1, 1):
-        x0 = g * abs(c.tete('calf_l')[0] * .5 + c.tete('foot_l')[0] * .5)
         for z in np.arange(z0, z1, .028):
+            k = q[(np.abs(q[:, 2] - z) < .02) & (q[:, 0] * g > 0)]
+            if not len(k): continue
+            x0 = (k[:, 0].min() + k[:, 0].max()) / 2
             for s in (-1, 1):
-                H = [S.face(x0 + s * k * .017, z + k * .009)[0] for k in (-1, 0, 1)]
-                if all(H): l.append(tube('l', [h + Vector((0, -.02, 0)) for h in H], .0028, 4))
+                H = [S.face(x0 + s * j * .02, z + j * .01)[0] for j in (-1, 0, 1)]
+                if all(H): l.append(tube('l', [h + Vector((0, -.003, 0)) for h in H], .0036, 5))
     return l

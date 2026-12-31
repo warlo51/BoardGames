@@ -48,12 +48,12 @@ export const DESSIN_COULEUR = `
     vec3 t = aplat(vMapUv, lisse), a = aplat(vMapUv + vec2(e.x, 0.), lisse), b = aplat(vMapUv - vec2(e.x, 0.), lisse), h = aplat(vMapUv + vec2(0., e.y), lisse), d = aplat(vMapUv - vec2(0., e.y), lisse);
     trait = smoothstep(.13, .26, length(a - b) + length(h - d));
     float v = gris(t), q = v * 7., f = fract(q); v = (floor(q) + smoothstep(.32, .68, f)) / 7. + .02; t *= v / max(gris(t), .02);
-    t = max(vec3(0.), mix(vec3(gris(t)), t, 1.1)); diffuseColor.rgb = t * t; }`;
+    t = max(vec3(0.), mix(vec3(gris(t)), t, 1.02)); diffuseColor.rgb = t * t; }`;
 /** Lumière : trois valeurs nettes. L'ombre est une encre bleue, la lampe pose un aplat ambré, la lune un liseré. */
 export const DESSIN_LUMIERE = `
-  { vec3 a = max(diffuseColor.rgb, vec3(.015)), li = reflectedLight.directDiffuse / a; float i = max(li.r, max(li.g, li.b)) , chaud = clamp((li.r - li.b) / max(i, .05) * 1.6, 0., 1.);
+  { vec3 a = max(diffuseColor.rgb * (1. - metalnessFactor), vec3(.015)), li = reflectedLight.directDiffuse / a; float i = max(li.r, max(li.g, li.b)) , chaud = clamp((li.r - li.b) / max(i, .05) * 1.6, 0., 1.);
     float moyen = smoothstep(.2, .25, i), clair = smoothstep(.62, .7, i);
-    vec3 ton = mix(vec3(.2, .23, .36), mix(vec3(.58, .62, .74), vec3(.72, .58, .46), chaud), moyen); ton = mix(ton, mix(vec3(1.02, 1.05, 1.1), vec3(1.32, 1.04, .74), chaud), clair);
+    vec3 ton = mix(vec3(.2, .23, .36), mix(vec3(.58, .62, .74), vec3(.72, .58, .46), chaud), moyen); ton = mix(ton, mix(vec3(1.02, 1.05, 1.1), vec3(1.18, 1., .76), chaud), clair);
     float bordure = smoothstep(.3, .22, dot(nMonde, vueM)) * smoothstep(-.1, .15, nMonde.y + nMonde.x * .4);
     vec3 r = reflect(-vueM, nMonde); float eclat = metalnessFactor * smoothstep(.55, .62, r.y) + (1. - roughnessFactor) * .35 * smoothstep(.86, .9, r.y);
     vec3 c = diffuseColor.rgb * ton * .92; c += (diffuseColor.rgb * .7 + .05) * bordure * mix(vec3(.45, .62, .95), vec3(1., .72, .4), chaud) * .8; c = mix(c, vec3(.85, .92, 1.), eclat * .5 * (.35 + .65 * moyen));

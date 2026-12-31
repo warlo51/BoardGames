@@ -49,6 +49,8 @@ Demande de Maxime le 31/12/2026 à 11 h 49 : les modèles et le site ne respecta
 - `scene.ts` : `deplacer` soulève la figurine et la repose de case en case ; à terre, elle bascule avec son socle.
 - Tiago : pelle retournée, tête du côté du pouce, portée haute à deux mains ; geste `ABAT`. Visage dessiné par `outils/horde/visages/dessine.py` (`<nom>-encre.webp`, six héros), à la place de la photo.
 - Contrôles : règles (`tests/horde.test.ts`), `nuxt build`, repos sur trois côtés, frappe, touche, signe, déplacement, héros à terre, plateau sur téléphone. En rendu logiciel, donc fluidité sur un vrai téléphone non mesurée.
-- En cours : `nadia_bus.py`, `marcel_petanque.py`, `ines_reseau.py`, `soline_braise.py`, `anselme_mousse.py` sont des brouillons, pas encore dans le jeu.
+- Les cinq autres héros ont suivi le même jour : `nadia_bus.py`, `marcel_petanque.py`, `ines_reseau.py`, `soline_braise.py`, `anselme_mousse.py`, outils communs dans `bd.py`. Mêmes os que les anciens, 8 000 à 9 000 triangles, 460 à 700 Ko. Table `FICHIER` de `modeles.ts`.
+- `base.py` : l'ombre des creux ne regarde plus que la pièce elle-même et teinte au lieu de noircir. Avant, une cape ou un manteau noircissait tout ce qu'il couvrait.
+- Point faible : la chevelure de Soline, à reprendre avec une planche de face, profil et dos si Maxime en fournit une.
 
-Suite : validation du style sur Tiago, puis les cinq autres héros et les zombies, puis accueil, choix d'équipe et écran de jeu.
+Suite : validation des six héros, fabrication de la série sur le PC (relancer `Activer-Personnages-PC.cmd`), zombies, puis accueil, choix d'équipe et écran de jeu.

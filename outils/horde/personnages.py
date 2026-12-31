@@ -95,8 +95,8 @@ def drape(o, man, fige, images=28, ampleur=.06, raideur=8, plis=.5, masse=.3, ec
     borde(entier(o), bord); o = tissu(o, man, fige, images, ampleur, raideur, plis, masse, ecart=ecart); borde(o, 4); s = copie(o, 'simple'); return subdiv(epaisseur(lisse(o, 1), ep) if ep else lisse(o, 1)), s   # ep=0 : simple feuille, sans doublure qui traverse l'étoffe une fois allégée
 def manteau(c, man, ourlet, ample=.028, evase=.25, ouvert=None, manches=.95, fente=0.0, dechire=0.0, images=30, col=.02, **k):
     """Manteau ou veste ; ouvert(z) = demi-largeur de l'ouverture devant, fente = hauteur de la fente du dos."""
-    o = volume(c, ourlet, ample, ourlet, evase); g = lambda p: dechire * bruit((p.x, p.y, 0), 26, 2) if dechire else 0
-    enleve(o, lambda p: p.z < ourlet + g(p) or (p.z > c.cou - .02 and abs(p.x) < .2 and p.z > c.cou + col - p.y * .5)); poignets(o, c, manches)
+    o = volume(c, ourlet, ample, ourlet, evase); pente = k.pop('pente', .5); g = lambda p: dechire * bruit((p.x, p.y, 0), 26, 2) if dechire else 0
+    enleve(o, lambda p: p.z < ourlet + g(p) or (p.z > c.cou - .02 and abs(p.x) < .2 and p.z > c.cou + col - p.y * pente)); poignets(o, c, manches)
     if ouvert: enleve(o, lambda p: p.y < 0 and abs(p.x) < ouvert(p.z))
     if fente: enleve(o, lambda p: p.y > 0 and abs(p.x) < .012 and p.z < ourlet + fente)
     f = lambda p: 1.0 if p[2] > c.cou - .06 and abs(p[0]) < .17 else .12 if abs(p[0]) > .4 else 0.0
