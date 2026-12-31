@@ -64,6 +64,9 @@
     </ul>
     <p>Un zombie qui te rejoint n’attaque qu’au tour suivant, sauf le Cavaleur, qui attaque tout de suite.</p>
 
+    <h3>Les bulles</h3>
+    <p>Touche un héros ou un zombie sur le plateau pour voir ses caractéristiques à côté de lui.</p>
+
     <h3>Se déplacer sur le plateau</h3>
     <p>Un doigt pour glisser, deux doigts pour tourner et zoomer. À la souris : clic gauche, clic droit et molette.</p>
   </div>
