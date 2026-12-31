@@ -50,7 +50,7 @@ export async function creerCour(toile: HTMLCanvasElement) {
     gl_FragColor = vec4(vec3(1. - s / 16.), 1.); }`);
   const pDoux = passe(`void main(){ float z0 = lieu(v).z, s = 0., w = 0.; for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) { vec2 q = v + vec2(x, y) / taille; float k = exp(-abs(lieu(q).z - z0) * 14.); s += texture2D(o, q).r * k; w += k; } gl_FragColor = vec4(vec3(s / w), 1.); }`);
   const pFin = passe(`vec3 aces(vec3 x){ return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
-    void main(){ vec3 k = texture2D(c, v).rgb; float a = texture2D(o, v).r; k *= mix(vec3(.10, .09, .13), vec3(1.), pow(a, 1.6)); vec3 h = vec3(0.); vec2 e = 1. / taille; for (int i = 0; i < 12; i++) { float t = float(i) * 2.4, r = sqrt(float(i) + .5); vec2 d = vec2(cos(t), sin(t)) * r * e; vec3 b = textureLod(c, v + d * 9., 3.).rgb; h += b * smoothstep(.85, 1.6, dot(b, vec3(.3, .59, .11))); } k += min(h / 12., vec3(2.)) * .28;
+    void main(){ vec3 k = texture2D(c, v).rgb; float a = texture2D(o, v).r; k *= mix(vec3(.10, .09, .13), vec3(1.), pow(a, 1.6)); vec3 h = vec3(0.); vec2 e = 1. / taille; for (int i = 0; i < 28; i++) { float t = float(i) * 2.4, r = sqrt(float(i) + .5); vec2 d = vec2(cos(t), sin(t)) * r * e; vec3 b = textureLod(c, v + d * 5., 3.5).rgb * exp(-float(i) * .09); h += b * smoothstep(.85, 1.6, dot(b, vec3(.3, .59, .11))); } k += min(h / 10., vec3(2.)) * .26;
       k = aces(k * 1.2); float l = dot(k, vec3(.3, .59, .11)); k = mix(vec3(l), k, .93); k = mix(k, k * vec3(.86, 1.02, 1.12), (1. - smoothstep(0., .45, l)) * .6); vec2 q = v - .5; k *= 1. - dot(q, q) * 1.05; gl_FragColor = vec4(pow(k, vec3(1. / 2.2)), 1.); }`);
 
   // --- caméra, boucle ---
