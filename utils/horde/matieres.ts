@@ -1,6 +1,6 @@
 // Matières de la scène : relief, eau, brume, lumière chaude des lampadaires et leurs reflets dans le bitume mouillé.
 import * as THREE from 'three';
-import { H, L, LAMPES } from './regles';
+import * as R from './regles';
 import { DESSIN_COULEUR, DESSIN_FONCTIONS, DESSIN_LUMIERE } from './miniature';
 
 export type Genre = 'figurine' | 'perso' | 'ville' | 'sol';
@@ -9,7 +9,7 @@ function grain() {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; d[i * 4] = v[i]; d[i * 4 + 1] = v[((y + 17) % n) * n + ((x + 37) % n)]; d[i * 4 + 3] = 255; }
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
-export function creerMatieres(uLum: { value: THREE.Texture }, relief: THREE.Texture) {
+export function creerMatieres(uLum: { value: THREE.Texture }, relief: THREE.Texture, { L, H, LAMPES }: { L: number; H: number; LAMPES: { x: number; y: number }[] } = R) {
   const vierge = new THREE.DataArrayTexture(new Uint8Array(24).fill(128), 1, 1, 6); vierge.needsUpdate = true;
   const u = { uLum, uDetail: { value: vierge as THREE.Texture }, uRelief: { value: relief }, uTemps: { value: 0 }, uBruit: { value: grain() }, uLampes: { value: LAMPES.map((l) => new THREE.Vector3(l.x - (L - 1) / 2 - 0.4, l.y - (H - 1) / 2 - 0.38, 0)) } };
   // Bande de 6 carrés, rangée en couches pour se répéter sans couture.
