@@ -29,7 +29,7 @@
       <li>Confirme : les dés de ton arme roulent. Chaque dé qui atteint <b>Toucher</b> inflige les <b>Dégâts</b>. Un dé <b>critique</b> (souvent un 6) inflige bien plus.</li>
       <li>Aucun dé réussi : c’est raté, et l’action est perdue.</li>
     </ol>
-    <p>Le nombre au-dessus d’un zombie est sa résistance restante. Ses blessures restent d’une attaque à l’autre, et entre héros.</p>
+    <p>Le nombre au-dessus d’un zombie est la vie qui lui reste. Sa <b>résistance</b> est retirée de chaque coup reçu. Ses blessures restent d’une attaque à l’autre, et entre héros.</p>
 
     <h3>L’expérience et les niveaux</h3>
     <p>Au départ, un héros n’a que son arme et son don. Celui qui élimine un zombie gagne son <b>expérience</b> : 1 pour un zombie ordinaire, 2 ou 3 pour les plus coriaces. Les amis qui l’avaient blessé avant gagnent 1.</p>
@@ -53,13 +53,16 @@
     <ul class="traits"><li v-for="t in TRAITS" :key="t.nom"><b>{{ t.nom }}.</b> {{ t.texte }}</li></ul>
 
     <h3>La lumière</h3>
-    <p>Sous un lampadaire, un zombie perd <b>2 de résistance</b> et une case de déplacement. Une entrée éclairée retient la moitié des arrivants. Les sorciers éclairés perdent leur magie.</p>
+    <p>Sous un lampadaire, un zombie subit <b>2 dégâts de plus</b> à chaque coup et perd une case de mouvement. Une entrée éclairée retient la moitié des arrivants. Les sorciers éclairés perdent leur magie.</p>
 
     <h3>Les zombies</h3>
+    <p>Touche un zombie pour voir ses caractéristiques et, en rouge, les cases où il peut aller au prochain tour. Touche-le encore pour l’attaquer s’il est à portée.</p>
+    <p>Un zombie lance <b>un dé</b> pour attaquer. Trop bas, il rate. Un <b>6</b> est un coup critique. S’il touche et qu’il possède un malus, un <b>second dé</b> décide si le héros le subit.</p>
+    <ul class="traits"><li v-for="m in MALUS" :key="m.nom"><b>{{ m.nom }}.</b> {{ m.texte[0].toUpperCase() + m.texte.slice(1) }}.</li></ul>
     <ul class="bestiaire">
-      <li v-for="(b, k) in ZOMBIES" :key="k"><img :src="imgZombie(k)" alt="" loading="lazy"><div><b>{{ b.nom }}</b><span>Résistance {{ b.dur }}, expérience {{ b.xp }}, {{ b.pas }} cases, {{ b.mal }} cœur{{ b.mal > 1 ? 's' : '' }}</span><span>{{ b.texte }}</span></div></li>
+      <li v-for="(b, k) in ZOMBIES" :key="k"><img :src="imgZombie(k)" alt="" loading="lazy"><div><b>{{ b.nom }}</b><span>Vie {{ b.vie }}, résistance {{ b.dur }}, mouvement {{ b.pas }}</span><span>Puissance {{ b.mal }}<template v-if="b.critique > b.mal">, critique {{ b.critique }}</template>, touche à {{ b.toucher }}+</span><span>{{ b.malus ? `${MALUS[b.malus.m].nom} à ${b.malus.de}+` : 'Aucun malus' }}, expérience {{ b.xp }}</span><span>{{ b.texte }}</span></div></li>
     </ul>
-    <p>Un zombie qui te rejoint ne mord qu’au tour suivant, sauf le Cavaleur, qui mord tout de suite.</p>
+    <p>Un zombie qui te rejoint n’attaque qu’au tour suivant, sauf le Cavaleur, qui attaque tout de suite.</p>
 
     <h3>Se déplacer sur le plateau</h3>
     <p>Un doigt pour glisser, deux doigts pour tourner et zoomer. À la souris : clic gauche, clic droit et molette.</p>
@@ -68,7 +71,7 @@
 <script setup lang="ts">
 import HordePouvoir from '@/components/Horde/Pouvoir.vue';
 import HordeStats from '@/components/Horde/Stats.vue';
-import { ARMES, BOUCHES, HEROS, ORDRE, TRAITS, VAGUES, ZOMBIES, gain } from '@/utils/horde/regles';
+import { ARMES, BOUCHES, HEROS, MALUS, ORDRE, TRAITS, VAGUES, ZOMBIES, gain } from '@/utils/horde/regles';
 import { imgArme, imgVague, imgZombie } from '@/utils/horde/images';
 </script>
 <style scoped>

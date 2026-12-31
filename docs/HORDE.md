@@ -19,12 +19,16 @@ De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un mê
 - **Dés** : seulement pour attaquer, et pour tirer les vagues.
 - **Attaque** : une action, puis les dés de l'arme. Chaque dé qui atteint « Toucher » inflige les dégâts, un dé critique (6, parfois 5) inflige les dégâts critiques, aucun dé réussi est un échec. Les blessures s'additionnent (`plaie`). Magie, coups d'éclat et bouteille de gaz ne ratent jamais.
 - **Viser** : un premier appui sur un zombie montre les chances exactes de toucher, de critique et d'éliminer ; un second appui ou « Attaquer » lance les dés.
-- **Lumière** : un zombie éclairé perd 2 de résistance (sauf le Vigile), et la magie des zombies est bloquée.
+- **Lumière** : un zombie éclairé subit 2 dégâts de plus par coup (sauf le Vigile) et perd une case de mouvement, et la magie des zombies est bloquée.
 - **Héros** : Nadia, Marcel, Inès, Tiago, Soline (feu, braises), Anselme (ombres). Au départ, chacun n'a que son arme et son don ; le reste se débloque par niveaux.
 - **Expérience et niveaux** (demande de l'utilisateur, 31/12/2026) : seuls les zombies éliminés donnent de l'expérience (1 à 3 selon la sorte, champ `xp` de `ZOMBIES`), à celui qui achève ; les amis qui avaient blessé le zombie (`par`) gagnent 1. Seuils : `PALIERS` (1, 3, 4, 6, 8, 10). Niveaux 2, 4, 6 : une compétence ; 3 : un talent parmi deux ; 5 : le coup d'éclat ; 7 : une 4e action. `gain(id, niveau)` et `suivant(h)` décrivent ces étapes pour l'interface.
 - **Compétences** : trois par héros, dans `SORTS` (l'ordre du tableau est l'ordre de déblocage). Les mages paient en braises ou en ombres (`cout`) et commencent à en gagner au niveau 2 ; les autres attendent quelques tours (`repos`, décompté dans `debutTour`). Elles ne ratent jamais. Effets des non-mages : `metier()`. Animations : fait `skill` dans `scene.ts`.
 - **Anciennes sauvegardes** : `mettreAJour` change le « cran » en expérience.
 - **Zombies** : Traînard, Cavaleur, Vigile, Souffleur, Murmurante (maudit, appelle un Traînard), Passeur (surgit du noir).
+- **Caractéristiques des zombies** (demande de l'utilisateur, 31/12/2026), dans `ZOMBIES` : vie, résistance (`dur`, retirée de chaque coup, 1 dégât au minimum), mouvement (`pas`), puissance (`mal`, `critique` sur un 6), dé pour toucher, malus éventuel. `tient(e, b)` donne les dégâts à porter en un coup pour éliminer.
+- **Attaque d'un zombie** : un dé contre `toucher`. S'il touche et inflige des dégâts, un second dé contre `malus.de` décide du malus. Le Traînard n'en a pas. La malédiction de la Murmurante passe aussi par ce dé.
+- **Malus** (`MALUS`, champ `maux` du héros), effacés au début du tour des zombies suivant : étourdissement (une action de moins), entrave (2 cases de moins), saignement (un cœur perdu en fin de tour sauf soin, ne met jamais à terre), effroi (1 de plus pour toucher).
+- **Sélection d'un ennemi** : toucher un zombie, même hors de portée, montre ses caractéristiques et sa zone (`zoneDe`) en rouge. Le toucher encore attaque s'il est à portée.
 - **Armes au hasard** : base (dés, toucher, dégâts, critique, portée) × état (solide : +1 dégât ; d'exception : +1 dégât, +2 critique, touche plus facilement) × particularité éventuelle. Tables `ARMES` et `MAINS` (arme de départ de chaque héros).
 - **Maisons dans le noir** : à la demande de l'utilisateur (30/12/2026), l'intérieur d'une boutique est caché (caisses, zombies, armes au sol) jusqu'à ce qu'un héros y entre ; il est alors révélé à tous pour la partie (`vus`, `cache`, `visible`, fait `revele`). On s'arrête sur le seuil d'une maison inconnue. Un zombie caché ne se vise pas, sauf au contact.
 - **Entrées** : à la demande de l'utilisateur (30/12/2026), les zombies n'apparaissent que sur les cases de `BOUCHES`, hachurées en rouge avec un panneau : les cinq du départ, les vagues et l'appel de la Murmurante. Entrée pleine : ils attendent le tour suivant. Le Passeur se déplace toujours par magie, mais entre par une entrée.
@@ -48,7 +52,7 @@ De nos jours, quartier Saint-Loup, panne de courant. De 2 à 4 héros sur un mê
 
 Dans `figurines.ts`, une couleur qui commence par `!` rend la pièce lumineuse. En développement, `window.horde` donne accès à l'état et à la scène.
 
-Taux de victoire simulés avec 4 héros (bon joueur / joueur maladroit) : Petite nuit 98 / 63 %, Nuit noire 89 / 18 %, Nuit blanche 59 / 5 %. En fin de partie, les héros sont en moyenne au niveau 4 ou 5. Pour compenser les débuts sans pouvoir, le `flux` de zombies a été baissé d'environ 20 %.
+Taux de victoire simulés avec 4 héros (bon joueur / joueur maladroit) : Petite nuit 99 / 62 %, Nuit noire 89 / 21 %, Nuit blanche 59 / 4 %. En fin de partie, les héros sont en moyenne au niveau 4 ou 5. Pour compenser les débuts sans pouvoir, le `flux` de zombies a été baissé d'environ 20 %.
 
 ## Direction artistique
 

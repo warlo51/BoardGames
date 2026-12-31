@@ -45,18 +45,18 @@
       <div v-if="annonce?.nom" :key="annonce.nom" class="annonce" :class="{ pouvoir: annonce.pouvoir }" role="status"><HordePouvoir v-if="annonce.k" class="fond" :k="annonce.k" :couleur="couleurDe(annonce.k)" /><img v-else-if="annonce.image" :src="annonce.image" alt=""><small v-if="annonce.des[0]">{{ annonce.des[0] }} + {{ annonce.des[1] }}<template v-if="bonusNuit"> + {{ bonusNuit }} (la nuit avance)</template></small><b>{{ annonce.nom }}</b><span>{{ annonce.texte }}</span></div>
       <p v-if="message" class="message" :class="{ illustre: vignette }" role="status"><img v-if="vignette" :src="vignette" alt="">{{ message }}</p>
 
-      <div v-if="jet" :key="jet.cle" class="jet" :class="{ rate: !jet.degats }" role="status">
-        <small>{{ jet.arme }}, touche à {{ jet.toucher }}+</small>
-        <div class="faces"><span v-for="(d, i) in jet.des" :key="i" class="face" :class="d >= jet.critique ? 'crit' : d >= jet.toucher ? 'ok' : 'non'" :style="{ '--i': i }"><HordeDe :n="d" /></span></div>
-        <b>{{ !jet.degats ? 'Raté' : jet.des.some((d) => d >= jet!.critique) ? 'Coup critique' : 'Touché' }}</b>
-        <span>{{ jet.degats ? `${jet.degats} dégât${jet.degats > 1 ? 's' : ''}, ${jet.reste ? `encore ${jet.reste}` : 'éliminé'}` : 'Aucun dé n’a atteint la cible.' }}</span>
+      <div v-if="jet" :key="jet.cle" class="jet" :class="{ rate: jet.rate, ennemi: jet.ennemi }" role="status">
+        <small>{{ jet.titre }}</small>
+        <div class="faces"><span v-for="(d, i) in jet.des" :key="i" class="face" :class="d.c" :style="{ '--i': i }"><HordeDe :n="d.n" /></span></div>
+        <b>{{ jet.verdict }}</b><span>{{ jet.detail }}</span>
+        <div v-if="jet.malus" class="second"><span class="face" :class="jet.malus.ok ? 'crit' : 'non'"><HordeDe :n="jet.malus.de" /></span><p><b>{{ R.MALUS[jet.malus.m].nom }} {{ jet.malus.ok ? 'subi' + (jet.malus.m === 'entrave' ? 'e' : '') : 'évité' + (jet.malus.m === 'entrave' ? 'e' : '') }}</b>{{ jet.malus.ok ? R.MALUS[jet.malus.m].texte : `il fallait ${jet.malus.seuil} ou plus` }}</p></div>
       </div>
 
       <footer ref="bas" class="bas">
-        <p v-if="alerte" class="alerte">{{ alerte }}</p>
+        <p v-if="alerte && !vu" class="alerte">{{ alerte }}</p>
         <ul class="equipiers">
           <li v-for="h in etat.heros" :key="h.id" :class="{ actif: h.id === choisi }"><button :class="{ sol: h.sol, monte: h.monte }" :style="{ '--c': HEROS[h.id].couleur }" :disabled="occupe" :aria-label="h.id === choisi ? `Fiche de ${HEROS[h.id].nom}` : undefined" @click="h.id === choisi ? (fiche = true) : choisir(h.id)">
-            <span class="visage"><img :src="I.visageHeros(h.id)" alt=""><u v-if="h.id === choisi" aria-hidden="true">i</u><i v-if="h.id === choisi" class="niv" :aria-label="`niveau ${R.niveauHeros(h)}`">niv. {{ R.niveauHeros(h) }}</i><em v-else-if="etat.phase === 'jouer' && h.actions">{{ h.actions }}</em><em v-if="h.sol && !h.monte && h.id !== choisi" class="delai">{{ h.sol - 1 }}</em></span>
+            <span class="visage"><img :src="I.visageHeros(h.id)" alt=""><u v-if="h.id === choisi" aria-hidden="true">i</u><i v-if="h.id === choisi" class="niv" :aria-label="`niveau ${R.niveauHeros(h)}`">niv. {{ R.niveauHeros(h) }}</i><em v-else-if="etat.phase === 'jouer' && h.actions">{{ h.actions }}</em><span v-if="h.maux.length && R.actif(h)" class="maux"><svg v-for="m in h.maux" :key="m" viewBox="0 0 24 24" role="img" :aria-label="R.MALUS[m].nom"><path :d="MAUX[m]" /></svg></span><em v-if="h.sol && !h.monte && h.id !== choisi" class="delai">{{ h.sol - 1 }}</em></span>
             <span class="qui"><b>{{ h.joueur || HEROS[h.id].nom }}</b>
               <i v-if="h.monte">à bord</i><i v-else-if="h.sol" :aria-label="`à terre, encore ${h.sol - 1} tours pour le relever`">à terre</i><i v-else class="coeurs" :aria-label="`${h.pv} cœurs`"><s v-for="n in pvMax(etat, h)" :key="n" :class="{ vide: n > h.pv }" /></i>
               <template v-if="h.id === choisi && R.actif(h)">
@@ -69,9 +69,12 @@
         </ul>
 
         <div v-if="heros" class="tiroir">
-          <div v-if="prevision" class="visee">
-            <img :src="I.visageZombie(prevision.b.sorte)" alt=""><div class="quoi"><b>{{ R.ZOMBIES[prevision.b.sorte].nom }}, résistance {{ prevision.vie }}</b><span>{{ prevision.a.nom }} : {{ prevision.a.jets }} dé{{ prevision.a.jets > 1 ? 's' : '' }} à {{ prevision.a.toucher }}+, {{ prevision.a.degats }} dégâts</span></div>
-            <ul><li><b>{{ pour(prevision.c.toucher) }}</b>toucher</li><li><b>{{ pour(prevision.c.critique) }}</b>critique</li><li><b>{{ pour(prevision.c.tuer) }}</b>éliminer</li></ul>
+          <div v-if="vu" class="visee">
+            <img :src="I.visageZombie(vu.b.sorte)" alt=""><div class="quoi"><b>{{ vu.z.nom }}</b><span>{{ vu.etat }}</span></div>
+            <dl class="carac"><div><dt>Vie</dt><dd>{{ vu.vie }}<small v-if="vu.vie < vu.z.vie">/{{ vu.z.vie }}</small></dd></div><div><dt>Résistance</dt><dd>{{ vu.z.dur }}</dd></div><div><dt>Puissance</dt><dd>{{ vu.z.mal }}<small v-if="vu.z.critique > vu.z.mal">crit. {{ vu.z.critique }}</small></dd></div><div><dt>Mouvement</dt><dd>{{ vu.pas }}</dd></div></dl>
+            <p class="menace"><b>Attaque :</b> touche à {{ vu.z.toucher }}+.{{ ' ' }}<template v-if="vu.z.malus"><b>{{ R.MALUS[vu.z.malus.m].nom }}</b> à {{ vu.z.malus.de }}+ : {{ R.MALUS[vu.z.malus.m].texte }}.</template><template v-else>Aucun malus.</template></p>
+            <template v-if="prevision"><p class="menace toi"><b>{{ HEROS[heros.id].nom }}</b>, {{ prevision.a.nom }} : {{ prevision.a.jets }} dé{{ prevision.a.jets > 1 ? 's' : '' }} à {{ prevision.a.toucher }}+, {{ prevision.a.degats }} dégâts</p>
+            <ul><li><b>{{ pour(prevision.c.toucher) }}</b>toucher</li><li><b>{{ pour(prevision.c.critique) }}</b>critique</li><li><b>{{ pour(prevision.c.tuer) }}</b>éliminer</li></ul></template>
           </div>
           <p v-else-if="!R.actif(heros)" class="absent">{{ heros.monte ? 'À l’abri dans le bus.' : `À terre : un ami a ${heros.sol - 1} tour${heros.sol > 2 ? 's' : ''} pour venir le relever.` }}</p>
           <div v-else class="cases">
@@ -83,8 +86,9 @@
             <button v-for="[o, n] in sacDe(heros)" :key="o" class="case objet" :class="{ vise: visee === 'petard' && o === 'petard' }" :title="OBJETS[o].texte" :disabled="occupe" @click="prendreObjet(o)"><span class="vue"><img :src="I.imgObjet(o, true)" alt=""></span><b>{{ OBJETS[o].nom }}</b><i v-if="n > 1">×{{ n }}</i></button>
           </div>
           <div class="valider">
-            <template v-if="prevision"><button class="rond" aria-label="Ne pas attaquer" @click="proie = null"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+            <template v-if="prevision"><button class="rond" aria-label="Ne pas attaquer" @click="lacher"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
               <button class="gros attaquer" :disabled="occupe" @click="attaquer">Attaquer<small>{{ prevision.gratuit ? 'gratuit' : '1 action' }}</small></button></template>
+            <button v-else-if="vu" class="gros" @click="lacher">Fermer</button>
             <button v-else-if="visee" class="gros" @click="renoncer">Renoncer</button>
             <template v-else><button class="rond" aria-label="Annuler la dernière action" title="Annuler la dernière action" :disabled="!passe.length || occupe" @click="annuler"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3" /></svg></button>
               <button class="gros" :class="{ jaune: !actionsRestantes }" :disabled="occupe" @click="finirTour">{{ horde ? 'Les zombies avancent…' : 'Finir le tour' }}<small v-if="actionsRestantes && !occupe">{{ actionsRestantes }} action{{ actionsRestantes > 1 ? 's' : '' }} restante{{ actionsRestantes > 1 ? 's' : '' }}</small></button></template>
@@ -153,7 +157,7 @@ import * as R from '@/utils/horde/regles';
 import type { Arme, Zombie, Case, Etat, Fait, Geste, Heros, HerosId, Niveau, Objet, SortId, Talent } from '@/utils/horde/regles';
 import type { Scene, Tape } from '@/utils/horde/scene';
 import { creerSons } from '@/utils/horde/sons';
-import { DESSINS } from '@/utils/horde/icones';
+import { DESSINS, MAUX } from '@/utils/horde/icones';
 import * as I from '@/utils/horde/images';
 import HordeFiche from '@/components/Horde/Fiche.vue';
 import HordePouvoir from '@/components/Horde/Pouvoir.vue';
@@ -191,14 +195,33 @@ const particularite = (a: Arme) => (a.trait ? ` ${R.TRAITS[a.trait].nom} : ${R.T
 const decrire = (a: Arme) => { const s = R.statsArme(a); return `${s.jets} dé${s.jets > 1 ? 's' : ''}, touche à ${s.toucher}+. ${s.degats} dégâts, critique ${s.critique}. Portée ${s.loin}.${particularite(a)}`; };
 const pour = (p: number) => `${Math.round(p * 100)} %`;
 // Le zombie visé : on montre les chances avant de dépenser l'action.
-const proie = ref<number | null>(null), jet = ref<(Extract<Fait, { t: 'jet' }> & { cle: number }) | null>(null);
+const proie = ref<number | null>(null), jet = ref<Lancer | null>(null);
+// Une carte de dés, la même pour un héros et pour un zombie.
+interface Lancer { cle: number; titre: string; des: { n: number; c: 'crit' | 'ok' | 'non' }[]; verdict: string; detail: string; rate?: boolean; ennemi?: boolean; malus?: Extract<Fait, { t: 'mord' }>['malus'] }
+let cleJet = 0;
+function montrer(f: Extract<Fait, { t: 'jet' | 'mord' | 'malus' }>) {
+  clearTimeout(finJet); message.value = ''; const cle = ++cleJet, face = (n: number, toucher: number, critique = 6) => ({ n, c: n >= critique ? 'crit' as const : n >= toucher ? 'ok' as const : 'non' as const });
+  if (f.t === 'jet') { jet.value = { cle, titre: `${f.arme}, touche à ${f.toucher}+`, des: f.des.map((d) => face(d, f.toucher, f.critique)), rate: !f.degats, verdict: !f.degats ? 'Raté' : f.des.some((d) => d >= f.critique) ? 'Coup critique' : 'Touché', detail: f.degats ? `${f.degats} dégât${f.degats > 1 ? 's' : ''}, ${f.reste ? `encore ${f.reste} de vie` : 'éliminé'}` : 'Aucun dé n’a atteint la cible.' }; return; }
+  const z = R.ZOMBIES[etat.value!.zombies.find((b) => b.id === f.id)!.sorte], nom = HEROS[f.qui!].nom;
+  if (f.t === 'malus') { const { nom: quoi, texte } = R.MALUS[f.m]; jet.value = { cle, ennemi: true, titre: `${z.nom} maudit ${nom}, réussit à ${f.seuil}+`, des: [face(f.de, f.seuil, 7)], rate: !f.ok, verdict: f.ok ? quoi : 'Évité', detail: f.ok ? texte : 'La malédiction échoue.' }; return; }
+  const rate = f.de! < z.toucher;
+  jet.value = { cle, ennemi: true, titre: `${z.nom} attaque ${nom}, touche à ${z.toucher}+`, des: [face(f.de!, z.toucher)], rate, verdict: rate ? 'Raté' : f.de === 6 ? 'Coup critique' : 'Touché', detail: rate ? `${nom} esquive.` : f.mal ? `${f.mal} cœur${f.mal > 1 ? 's' : ''} perdu${f.mal > 1 ? 's' : ''}` : 'Le cuir encaisse tout.', malus: f.malus };
+}
 let finJet: ReturnType<typeof setTimeout> | undefined;
 const prevision = computed(() => {
   const e = etat.value, h = heros.value, b = e?.zombies.find((x) => x.id === proie.value);
   if (!e || !h || !b || e.phase !== 'jouer' || occupe.value) return null;
-  const a = h.actions ? R.attaque(e, h, b) : null, vie = R.resistance(e, b);
+  const a = h.actions && R.actif(h) ? R.attaque(e, h, b) : null, vie = R.tient(e, b);
   if (!a) return null;
   return { b, a, vie, gratuit: a.arme?.trait === 'rapide' && h.vif, c: R.chances(a, vie) };
+});
+// L'ennemi sélectionné, à portée ou non : ses caractéristiques, et sa zone de déplacement en rouge sur la rue.
+const vu = computed(() => {
+  const e = etat.value, h = heros.value, b = e?.zombies.find((x) => x.id === proie.value);
+  if (!e || !h || !b || e.phase !== 'jouer' || occupe.value) return null;
+  const colle = e.heros.some((x) => R.actif(x) && R.touche(x, b)), z = R.ZOMBIES[b.sorte];
+  const etatB = b.sonne ? 'Sonné : ne fera rien au prochain tour.' : colle ? 'Au contact : attaque au prochain tour.' : 'En rouge : sa zone au prochain tour.';
+  return { b, z, vie: R.vieDe(b), pas: R.pasDe(e, b), etat: etatB };
 });
 const arme = computed(() => { const h = etat.value?.heros.find((x) => x.trouvee); if (!h) return null;
   const a = h.trouvee!, genre = R.ARMES[a.base].genre, ancienne = h.armes[genre];
@@ -213,7 +236,7 @@ const nouveaute = computed(() => { const n = nouveautes.value[0]; if (!n) return
 const talent = computed(() => (etat.value?.phase === 'fin' ? undefined : etat.value?.heros.find((x) => x.choix)));
 const eclatPret = computed(() => !!etat.value && !!heros.value && R.eclatPret(etat.value, heros.value));
 const retenu = computed(() => (etat.value && heros.value ? R.retenu(etat.value, heros.value) : 0));
-const alerte = computed(() => (heros.value?.actions && retenu.value && !visee.value && !prevision.value && !occupe.value ? `Zombie au contact : partir coûte ${retenu.value + 1} actions` : ''));
+const alerte = computed(() => (heros.value?.maux.length && !vu.value && !visee.value && !occupe.value && !retenu.value ? heros.value.maux.map((m) => `${R.MALUS[m].nom} : ${R.MALUS[m].texte.replace(' au prochain tour', '').replace('du prochain tour', 'de ce tour')}`).join('. ') : heros.value?.actions && retenu.value && !visee.value && !prevision.value && !occupe.value ? `Zombie au contact : partir coûte ${retenu.value + 1} actions` : ''));
 const actionsRestantes = computed(() => etat.value?.heros.reduce((n, h) => n + h.actions, 0) ?? 0);
 const reste = computed(() => (etat.value ? R.dernierTour(etat.value) - etat.value.tour + 1 : 0));
 const heure = computed(() => { const m = 23 * 60 + 40 + (etat.value ? etat.value.tour - 1 : 0) * 10; return `${Math.floor(m / 60) % 24} h ${String(m % 60).padStart(2, '0')}`; });
@@ -233,8 +256,9 @@ function garder() { try { if (etat.value && etat.value.phase !== 'fin') localSto
 function reperer() {
   const e = etat.value, h = heros.value;
   if (!scene || !e) return;
-  const m = { cases: [] as number[], cibles: new Map<number, boolean>(), gestes: [] as Case[], heros: h && !h.monte ? h.id : null, visee: !!visee.value };
-  if (e.phase === 'jouer' && h && R.actif(h)) {
+  const m = { cases: [] as number[], cibles: new Map<number, boolean>(), gestes: [] as Case[], heros: h && !h.monte ? h.id : null, visee: !!visee.value, ennemi: undefined as number | undefined };
+  if (vu.value) { m.cases = R.zoneDe(e, vu.value.b).map((c) => c.y * R.L + c.x); m.cibles.set(vu.value.b.id, !!prevision.value); m.ennemi = vu.value.b.id; }
+  else if (e.phase === 'jouer' && h && R.actif(h)) {
     if (visee.value && visee.value !== 'petard') m.cases = (visee.value === 'eclat' ? R.ciblesEclat(e, h) : R.ciblesSort(e, h, visee.value)).map((c) => c.y * R.L + c.x);
     else if (visee.value) { for (let y = 0; y < R.H; y++) for (let x = 0; x < R.L; x++) if (Math.hypot(x - h.x, y - h.y) <= 5 && R.voit(h, { x, y })) m.cases.push(y * R.L + x); }
     else if (h.actions) {
@@ -288,13 +312,11 @@ async function taper(t: Tape) {
   if (t.quoi === 'heros') { const g = actions.value.find((x) => x.genre === 'relever' && e.heros[x.index].id === t.id); return g ? faire(g) : choisir(t.id); }
   if (t.quoi === 'geste') { const g = actions.value.find((x) => x.ou.x === t.ou.x && x.ou.y === t.ou.y); return g && faire(g); }
   if (t.quoi === 'zombie') {
-    const b = e.zombies.find((x) => x.id === t.id)!, a = R.attaque(e, h, b), n = R.ZOMBIES[b.sorte];
-    if (!a) return dire(`${n.nom} : résistance ${R.resistance(e, b)}. Trop loin pour ${HEROS[h.id].nom}.`, 3200, I.visageZombie(b.sorte));
-    if (!h.actions) return dire('Plus d’action pour ce héros.');
-    if (proie.value === b.id) return attaquer();
-    message.value = ''; proie.value = b.id; return;
+    const b = e.zombies.find((x) => x.id === t.id)!;
+    if (proie.value === b.id) return prevision.value ? attaquer() : lacher();
+    message.value = ''; proie.value = b.id; return reperer();
   }
-  if (proie.value !== null) { proie.value = null; if (!R.portee(e, h).has(t.ou.y * R.L + t.ou.x)) return; }
+  if (proie.value !== null) return lacher();
   // toucher une maison noire, c'est y entrer par la porte à portée
   if (R.cache(e, t.ou)) { const seuil = [...R.portee(e, h).keys()].map((k) => ({ x: k % R.L, y: Math.floor(k / R.L) })).find((c) => R.zone(c.x, c.y) === R.zone(t.ou.x, t.ou.y)); if (seuil) t = { quoi: 'case', ou: seuil }; }
   if (t.ou.x === h.x && t.ou.y === h.y) return;
@@ -308,6 +330,7 @@ async function attaquer() {
   const p = prevision.value; if (!p || occupe.value) return;
   await executer(photo(), R.frapper(etat.value!, heros.value!, p.b), 'Ce zombie n’est plus à portée.', true);
 }
+function lacher() { proie.value = null; reperer(); }
 function renoncer() { visee.value = null; message.value = ''; reperer(); }
 async function sort(k: SortId) {
   const e = etat.value!, h = heros.value!;
@@ -344,7 +367,7 @@ async function finirTour() {
   const { reglage } = scene!, v = reglage.vitesse;
   reglage.vitesse = v * (vite.value ? 2.2 : 1);
   await scene!.jouer(faits, toRaw(e));
-  reglage.vitesse = v;
+  reglage.vitesse = v; jet.value = null;
   occupe.value = horde.value = false; sons.tension = Math.min(1, e.zombies.length / 16 + (e.courant ? 0.3 : 0)); garder(); reperer();
   if (e.phase === 'fin') { sauvegarde.value = null; return; }
   if (avant === 1) dire('Les zombies arrivent par les entrées hachurées. Un panneau rouge annonce combien.', 6000);
@@ -394,7 +417,7 @@ onMounted(async () => {
   try {
     const { creerScene } = await import('@/utils/horde/scene');
     if (!toile.value) return;
-    scene = creerScene(toile.value, { tape: taper, son: sons.jouer, jet: (j) => { clearTimeout(finJet); message.value = ''; jet.value = { ...j, cle: Date.now() }; }, annonce: (a) => { annonce.value = a && { ...a, image: a.pouvoir ? '' : I.imgVague(a.nom), k: a.pouvoir, pouvoir: !!a.pouvoir }; } });
+    scene = creerScene(toile.value, { tape: taper, son: sons.jouer, jet: montrer, annonce: (a) => { if (a) jet.value = null; annonce.value = a && { ...a, image: a.pouvoir ? '' : I.imgVague(a.nom), k: a.pouvoir, pouvoir: !!a.pouvoir }; } });
   } catch (e) { console.error(e); panne.value = 'Ce navigateur n’arrive pas à afficher la 3D. Essaie avec Chrome ou Safari à jour.'; return; }
   scene.accorder(R.nouvellePartie((['nadia', 'marcel', 'soline', 'anselme'] as HerosId[]).map((id) => ({ id, joueur: '' })), 'nuit', 4));
   veilleur = new ResizeObserver(mesurer);
@@ -537,6 +560,10 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 .fin ul { display: flex; justify-content: center; gap: 8px; } .fin li { display: grid; justify-items: center; line-height: 1.15; flex: 1; min-width: 0; } .fin li img { width: 56px; height: 56px; border-radius: 4px; } .fin li b { font: 600 19px var(--plaque); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fin li span { font-size: 14px; }
 
 /* viser : les chances avant de dépenser l'action */
+.maux { position: absolute; top: -4px; left: -7px; display: grid; gap: 2px; z-index: 1; } .actif .maux { left: auto; right: 2px; top: 2px; } .maux svg { width: 21px; height: 21px; padding: 3px; border-radius: 5px; background: #6b2fa0; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.carac { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; } .carac div { background: #1d2428; border-radius: 4px; padding: 4px 2px; display: grid; } .carac dt { order: 2; font-size: 14px; line-height: 1.1; } .carac dd { font: 600 25px/1 var(--plaque); } .carac small { font-size: 15px; margin-left: 3px; color: #ff8d78; }
+.menace { grid-column: 1 / -1; font-size: 15px; line-height: 1.25; } .menace b { font-weight: 600; } .toi { border-top: 1px solid #39424a; padding-top: 6px; }
+.jet.ennemi { border-color: #a3261c; } .second { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #39424a; text-align: left; font-size: 15px; line-height: 1.2; max-width: 300px; animation: paraitre .2s .75s ease-out backwards; } .second b { display: block; font: 600 21px/1.05 var(--plaque); } .second .face { flex: none; width: 36px; height: 36px; }
 .visee { display: grid; grid-template-columns: 56px 1fr; gap: 8px 10px; align-items: center; }
 .visee > img { width: 56px; height: 56px; border-radius: 4px; } .quoi { min-width: 0; line-height: 1.2; } .quoi b { font: 600 23px/1.05 var(--plaque); display: block; } .quoi span { font-size: 15px; }
 .visee ul { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 14px; line-height: 1.15; } .visee li { background: #1d2428; border-radius: 4px; padding: 4px; } .visee li b { display: block; font: 600 25px/1 var(--plaque); color: var(--jaune); }
@@ -549,12 +576,15 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 @keyframes rouler { from { transform: translateX(-90px) rotate(-420deg); opacity: 0; background: #22282c; } }
 @media (prefers-reduced-motion: reduce) { .face, .jet > b, .jet > span { animation: none; } }
 
+@media (min-width: 1200px) {
+  .visee { grid-template-columns: 72px minmax(0, 1fr) 280px; gap: 8px 14px; } .visee > img { grid-row: 1 / 3; } .visee .carac { grid-column: 3; } .visee .menace { grid-column: 2 / -1; } .visee .toi { grid-column: 1 / 3; } .visee > img { width: 72px; height: 72px; } .visee ul { grid-column: 3; } .visee li { padding: 5px 4px; }
+}
 @media (min-width: 1000px) { /* ordinateur : une seule barre basse, la rue reste dégagée */
   .bas { max-width: min(1520px, 100vw - 32px); width: max-content; min-width: 940px; bottom: 14px; padding: 10px; border: 1px solid #39424a; border-radius: 6px; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
   .equipiers li { flex: none; width: 58px; } .equipiers li.actif { flex: none; width: 206px; } .equipiers button { height: 88px; } li:not(.actif) button { align-content: center; } .actif button { grid-template-columns: 76px 1fr; } .visage img { width: 46px; height: 46px; } .actif .visage img { width: 76px; height: 76px; } .actif .qui { gap: 7px; } .actif .qui b { font-size: 24px; } .points span { display: inline; }
   .tiroir { grid-template-columns: minmax(0, 1fr) 216px; gap: 16px; align-items: center; } .cases { display: flex; flex-wrap: wrap; } .case { width: 82px; height: 86px; grid-template-rows: 50px 1fr; } .case .vue img { height: 50px; }
   .valider .gros { min-height: 60px; flex-direction: column; gap: 1px; } .valider .rond { height: 60px; }
-  .visee { grid-template-columns: 72px minmax(200px, 1fr) 270px; gap: 14px; } .visee > img { width: 72px; height: 72px; } .visee ul { grid-column: auto; } .visee li { padding: 10px 4px; }
+  
 }
 @media (min-width: 900px) {
   .fond { left: 24%; } .fond img { object-position: 38% 50%; } .fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #07090b, #07090b00 34%); }

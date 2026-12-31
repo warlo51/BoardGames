@@ -29,7 +29,7 @@ if (isMainThread) {
     const { e, h, b } = arene(i * 7919, 'trainard'), f = R.frapper(e, h, b)!, j = f.find((x) => x.t === 'jet')!;
     const s = R.MAINS.nadia, attendu = j.des.reduce((t, d) => t + (d >= s.des ? s.critique : d >= s.toucher ? s.degats : 0), 0);
     assert.equal(j.degats, attendu); assert.equal(h.actions, 2);
-    if (attendu >= 4) { morts++; assert.equal(e.zombies.length, 0); } else { assert.equal(e.zombies[0].plaie ?? 0, attendu); assert.equal(R.resistance(e, e.zombies[0]), 4 - attendu); }
+    if (attendu >= 4) { morts++; assert.equal(e.zombies.length, 0); } else { assert.equal(e.zombies[0].plaie ?? 0, attendu); assert.equal(R.tient(e, e.zombies[0]), 4 - attendu); }
     if (!attendu) { echecs++; assert(!f.some((x) => x.t === 'blesse' || x.t === 'mort')); }
     if (j.des.some((d) => d >= s.des)) critiques++;
   }
@@ -57,6 +57,25 @@ if (isMainThread) {
     assert(h.xp === 1 && f.heros[1].xp === 1 && faits.filter((x) => x.t === 'niveau').length === 2); assert.deepEqual(R.connus(h), ['depart']);
     const vieux: any = JSON.parse(JSON.stringify(e)); for (const x of vieux.heros) { x.cran = 5; delete x.xp; delete x.repos; } R.mettreAJour(vieux); assert(vieux.heros.every((x: any) => x.xp === 5 && x.repos && x.choix && !('cran' in x)));
   }
+  { // zombies : vie, résistance, lumière, dés d'attaque, critiques et malus
+    const Z = R.ZOMBIES; assert(Object.values(Z).some((z) => !z.malus) && new Set(Object.values(Z).map((z) => [z.vie, z.dur, z.pas, z.mal, z.critique].join())).size === 6);
+    for (const sorte of Object.keys(Z) as R.Sorte[]) for (const clair of [false, true]) for (const plaie of [0, 1, Z[sorte].vie - 1]) {
+      const { e, h, b } = arene(8, sorte); b.plaie = plaie; Object.assign(b, { x: 11, y: 9 }); if (clair) e.feux.push({ x: 11, y: 9, reste: 3 }); Object.assign(h, { id: 'marcel', x: 8, y: 9, xp: 20 });
+      const faut = R.tient(e, b); R.lancerSort(e, h, 'plombee', { x: 11, y: 9 }); assert.equal(!e.zombies.length, 3 >= faut, `${sorte} ${clair} ${plaie}`); // 3 dégâts : la prévision dit vrai
+    }
+    const vus: Record<string, number> = {}; const tirs = 6000;
+    for (let i = 0; i < tirs; i++) {
+      const { e, h, b } = arene(i * 104729, 'vigile'); h.pv = 4; h.maux = ['effroi']; const f = R.tourDesZombies(e), m = f.find((x) => x.t === 'mord')!; assert(m.qui === 'nadia' && b.x === 9);
+      const mal = m.de! < 3 ? 0 : m.de === 6 ? 3 : 1; assert(m.mal === mal && h.pv === 4 - mal && !!m.malus === !!mal); assert.deepEqual(h.maux, m.malus?.ok ? ['etourdi'] : []); assert.equal(h.actions, m.malus?.ok ? 2 : 3);
+      vus[mal] = (vus[mal] ?? 0) + 1; if (m.malus?.ok) vus.malus = (vus.malus ?? 0) + 1;
+    }
+    for (const [k, p] of [['0', 2 / 6], ['1', 3 / 6], ['3', 1 / 6], ['malus', 4 / 6 * 2 / 6]] as const) assert(Math.abs(vus[k] / tirs - p) < 0.025, `dé des zombies ${k}`);
+    const { e, h, b } = arene(2); const loin = R.allonge(h), t = R.attaque(e, h, b)!.toucher; h.maux = ['entrave', 'effroi']; assert(R.allonge(h) === loin - 2 && R.attaque(e, h, b)!.toucher === t + 1);
+    e.zombies = []; h.maux = ['saigne']; h.pv = 2; R.tourDesZombies(e); assert(h.pv === 1 && !h.maux.length); h.maux = ['saigne']; R.tourDesZombies(e); assert.equal(h.pv, 1, 'le saignement ne met pas à terre');
+    h.maux = ['saigne']; h.sac = ['trousse']; h.pv = 1; assert(R.utiliser(e, h, 'trousse') && !h.maux.length);
+    // la zone annoncée contient toujours l'arrivée réelle
+    for (let i = 0; i < 400; i++) { const sorte = (Object.keys(Z) as R.Sorte[])[i % 6], { e, h, b } = arene(i, sorte); Object.assign(b, { x: 13, y: 9 }); Object.assign(h, { x: 5 + (i % 5), y: 9 }); const z = R.zoneDe(e, b), f = R.tourDesZombies(e); if (!f.some((x) => x.t === 'saut' && x.id === 900)) assert(z.some((c) => c.x === b.x && c.y === b.y) || (b.x === 13 && b.y === 9), sorte); }
+  }
   { // chaque compétence des non-mages : effet, repos, retour
     const monte = (id: R.HerosId, k: R.SortId, zs: [number, number, R.Sorte?][], vers: R.Case, amis: [number, number][] = []) => {
       const e = R.nouvellePartie([id, ...R.ORDRE.filter((x) => x !== id).slice(0, 1)].map((q) => ({ id: q, joueur: '' })), 'nuit', 9), h = e.heros[0]; e.lampes.forEach((l) => { l.reste = 0; });
@@ -64,7 +83,7 @@ if (isMainThread) {
       const f = R.lancerSort(e, h, k, vers); assert(f, `${k} refusé`); assert.equal(h.actions, 2, k); assert.equal(h.repos[k], R.SORTS[k].repos); assert(!R.peutLancer(e, h, k), `${k} doit se recharger`);
       for (let i = 0; i < R.SORTS[k].repos; i++) { assert(h.repos[k]); R.debutTour(e); } assert(!h.repos[k], `${k} rechargé`); return { e, h, f };
     };
-    const plaies = (e: R.Etat) => e.zombies.map((b) => b.plaie ?? 0);
+    const plaies = (e: R.Etat) => e.zombies.map((b) => (b.plaie ? b.plaie + R.ZOMBIES[b.sorte].dur : 0)); // dégâts portés, avant résistance
     { const { h } = monte('nadia', 'depart', [[9, 8]], { x: 2, y: 8 }); assert.equal(h.x, 2); }
     { const { e } = monte('nadia', 'portiere', [[9, 8]], { x: 9, y: 8 }); assert(e.zombies[0].x === 11 && e.zombies[0].sonne && plaies(e)[0] === 4); }
     { const { e, h } = monte('nadia', 'passage-force', [[9, 8], [10, 8], [9, 9]], { x: 11, y: 8 }); assert.equal(h.x, 11); assert.deepEqual(plaies(e), [5, 5, 0]); }
@@ -94,9 +113,9 @@ function jouer(e: R.Etat, maladresse = 0) {
       assert(h.actions <= 5);
       if (h.trouvee) { const g = R.ARMES[h.trouvee.base].genre, a = h.armes[g]; const m = (x: R.Stats) => R.chances(x).moyenne; R.prendreArme(e, h, (!a && g === 'tir' && h.id !== 'marcel') || m(R.statsArme(h.trouvee)) > m(a ? R.statsArme(a) : R.MAINS[h.id])); assert(!h.trouvee); }
       if (h.choix) { R.choisirTalent(e, h, R.HEROS[h.id].talents[e.graine & 1]); assert(h.talent && !h.choix); }
-      const viser = R.ciblesEclat(e, h); if (viser.length >= (h.id === 'marcel' ? 1 : 3) && R.eclat(e, h, [...viser].sort((a, b) => R.resistance(e, b) - R.resistance(e, a))[0])) continue;
+      const viser = R.ciblesEclat(e, h); if (viser.length >= (h.id === 'marcel' ? 1 : 3) && R.eclat(e, h, [...viser].sort((a, b) => R.tient(e, b) - R.tient(e, a))[0])) continue;
       if (!R.mage(h.id)) { // compétences : la plus utile d'abord, sans gâcher
-        const c = (k: R.SortId) => (R.peutLancer(e, h, k) ? R.ciblesSort(e, h, k) : []), z = (k: R.SortId) => (c(k) as R.Zombie[]).sort((a, b) => R.resistance(e, b) - R.resistance(e, a));
+        const c = (k: R.SortId) => (R.peutLancer(e, h, k) ? R.ciblesSort(e, h, k) : []), z = (k: R.SortId) => (c(k) as R.Zombie[]).sort((a, b) => R.tient(e, b) - R.tient(e, a));
         const joue = (k: R.SortId, ou?: R.Case) => !!R.lancerSort(e, h, k, ou), nb = (x: R.Case, d: number) => e.zombies.filter((b) => Math.hypot(b.x - x.x, b.y - x.y) <= d).length;
         if (h.id === 'nadia' && (c('passage-force').some((x) => nb(h, 5) > 1 && joue('passage-force', x)) || z('portiere').some((x) => joue('portiere', x)))) continue;
         if (h.id === 'marcel' && (c('cochonnet').some((x) => nb(x, 3) > 3 && joue('cochonnet', x)) || z('rafle').some((x) => joue('rafle', x)) || z('plombee').some((x) => joue('plombee', x)))) continue;
@@ -110,7 +129,7 @@ function jouer(e: R.Etat, maladresse = 0) {
       if (R.utiliser(e, h, 'cafe')) continue;
       const g = R.gestes(e, h).find((x) => x.genre !== 'allumer' && R.agir(e, h, x));
       if (g) continue;
-      const proche = e.zombies.filter((b) => R.touche(h, b)).sort((a, b) => R.resistance(e, a) - R.resistance(e, b)).find((b) => R.frapper(e, h, b));
+      const proche = e.zombies.filter((b) => R.touche(h, b)).sort((a, b) => R.tient(e, a) - R.tient(e, b)).find((b) => R.frapper(e, h, b));
       if (proche) continue;
       const ptd = e.zombies.find((b) => e.zombies.filter((c) => Math.hypot(b.x - c.x, b.y - c.y) < 1.5).length > 2);
       if (ptd && R.utiliser(e, h, 'petard', ptd)) continue;

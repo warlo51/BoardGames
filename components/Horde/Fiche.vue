@@ -2,6 +2,7 @@
   <article class="heros" :style="{ '--c': f.couleur }">
     <header><img :src="imgHeros(h.id)" alt=""><div><b>{{ f.nom }}</b><span>{{ f.metier }}</span></div></header>
     <p>{{ f.don }}</p>
+    <div v-if="h.maux.length" class="maux"><p v-for="m in h.maux" :key="m"><strong>{{ MALUS[m].nom }}.</strong> {{ MALUS[m].texte.replace('au prochain tour', 'pendant ce tour').replace('du prochain tour', 'de ce tour') }}</p></div>
     <h3>Niveau {{ niveauHeros(h) }}</h3>
     <p>{{ reste ? `Encore ${reste.manque} d’expérience pour le niveau ${reste.niveau}. Chaque zombie éliminé en donne.` : 'Niveau maximum atteint.' }}</p>
     <div v-for="g in gains" :key="g.n" class="pouvoir" :class="{ ferme: g.n > niveauHeros(h) }"><HordePouvoir :k="g.k" :couleur="f.couleur" /><div><b>{{ g.nom }}</b><i>{{ g.n > niveauHeros(h) ? `Au niveau ${g.n}` : g.prix }}</i><p>{{ g.texte }}</p></div></div>
@@ -16,7 +17,7 @@
 <script setup lang="ts">
 import HordePouvoir from '@/components/Horde/Pouvoir.vue';
 import HordeStats from '@/components/Horde/Stats.vue';
-import { HEROS, MAINS, OBJETS, PALIERS, SORTS, TALENTS, TRAITS, gain, niveauHeros, nomArme, prix, statsArme, suivant } from '@/utils/horde/regles';
+import { HEROS, MAINS, MALUS, OBJETS, PALIERS, SORTS, TALENTS, TRAITS, gain, niveauHeros, nomArme, prix, statsArme, suivant } from '@/utils/horde/regles';
 import type { Arme, Heros, SortId } from '@/utils/horde/regles';
 import { imgArme, imgHeros, imgObjet } from '@/utils/horde/images';
 const props = defineProps<{ h: Heros }>();
@@ -39,6 +40,7 @@ strong { font-weight: 600; }
 .pouvoir { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; background: #0c0f11; border: 1px solid #2b3237; border-radius: 5px; overflow: hidden; padding-right: 10px; }
 .pouvoir.sans { grid-template-columns: 1fr; padding: 0 10px; }
 .pouvoir img { width: 104px; height: 100%; min-height: 104px; object-fit: cover; }
+.maux { background: #3a1d55; border-radius: 5px; padding: 8px 12px; }
 .ferme { opacity: .62; } .ferme > :first-child { filter: grayscale(1); } .pouvoir > span { min-height: 104px; }
 .pouvoir > div { padding: 8px 0; } .pouvoir b { font: 600 24px/1 var(--plaque); display: block; } .pouvoir i { font-style: normal; font-size: 14px; color: var(--jaune); } .pouvoir p { font-size: 16px; line-height: 1.3; }
 @media (max-height: 480px) and (orientation: landscape) { header img { aspect-ratio: 2.2; object-position: 50% 14%; } }

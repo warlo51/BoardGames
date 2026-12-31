@@ -7,14 +7,14 @@ import { HAUT, bus, enseignes, sol, texture, ville, wx, wz } from './decor';
 import { cielReflets, creerMatieres } from './matieres';
 import { creerEffets } from './effets';
 import { creerModeles, type Figure, type Modele } from './modeles';
-import { ZOMBIES, BOUCHES, BOUTIQUES, CAISSES, H, HEROS, L, LAMPES, SORTS, TRANSFO, allumee, interieur, resistance, touche, voit, zone } from './regles';
-import type { Case, Etat, Fait, HerosId, Sorte, SortId } from './regles';
+import { ZOMBIES, BOUCHES, BOUTIQUES, CAISSES, H, HEROS, L, LAMPES, SORTS, TRANSFO, allumee, interieur, vieDe, touche, voit, zone } from './regles';
+import type { Case, Etat, Fait, HerosId, Malus, Sorte, SortId } from './regles';
 
-export interface Marques { cases: number[]; cibles: Map<number, boolean>; gestes: Case[]; heros: HerosId | null; visee: boolean }
+export interface Marques { cases: number[]; cibles: Map<number, boolean>; gestes: Case[]; heros: HerosId | null; visee: boolean; ennemi?: number }
 export type Tape = { quoi: 'zombie'; id: number } | { quoi: 'heros'; id: HerosId } | { quoi: 'geste'; ou: Case } | { quoi: 'case'; ou: Case };
 type Pion = { g: THREE.Group; corps: THREE.Mesh; badge?: THREE.Sprite; figure?: Figure; phase: number; sorte?: Sorte };
 
-export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) => void; son: (s: any) => void; annonce: (a: { des: [number, number]; nom: string; texte: string; pouvoir?: HerosId | SortId } | null) => void; jet: (j: Extract<Fait, { t: 'jet' }>) => void }) {
+export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) => void; son: (s: any) => void; annonce: (a: { des: [number, number]; nom: string; texte: string; pouvoir?: HerosId | SortId } | null) => void; jet: (j: Extract<Fait, { t: 'jet' | 'mord' | 'malus' }>) => void }) {
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = THREE.PCFShadowMap;
@@ -81,7 +81,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   const halo = image('halo', 128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, '#ffd9a0cc'); r.addColorStop(0.3, '#e88a3a48'); r.addColorStop(1, '#c8601a00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   const haloBlanc = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 1, 32, 32, 32); r.addColorStop(0, '#ffffff'); r.addColorStop(0.16, '#ffffff90'); r.addColorStop(0.45, '#ffffff22'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; };
   const brume = image('brume', 256, 128, (g) => { for (let i = 0; i < 9; i++) { const x = 50 + ((i * 47) % 156), y = 50 + ((i * 29) % 34), r = g.createRadialGradient(x, y, 2, x, y, 46); r.addColorStop(0, '#8d9aa640'); r.addColorStop(1, '#8d9aa600'); g.fillStyle = r; g.fillRect(0, 0, 256, 128); } });
-  const perte = (t: string, or = t.startsWith('Niv')) => image(`p${t}`, 160, 96, (g) => { g.font = `600 ${or ? 62 : 88}px "Saira Extra Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#050607'; g.lineJoin = 'round'; g.strokeText(t, 80, 52); g.fillStyle = or ? '#f5b32c' : '#d23a2c'; g.fillText(t, 80, 52); });
+  const perte = (t: string, or = t.startsWith('Niv'), petit = or || t.length > 5) => image(`p${t}`, 160, 96, (g) => { g.font = `600 ${petit ? 62 : 88}px "Saira Extra Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#050607'; g.lineJoin = 'round'; g.strokeText(t, 80, 52, 148); g.fillStyle = or ? '#f5b32c' : '#d23a2c'; g.fillText(t, 80, 52, 148); });
   const tache = image('tache', 128, 128, (g) => { for (let i = 0; i < 26; i++) { const a = i * 2.4, d = (i * 7) % 52; g.fillStyle = '#4a0d0a'; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, Math.max(2, 20 - d * 0.36), 0, 7); g.fill(); } });
   // une lanterne : verre lumineux, halo serré, grand halo dans la brume et cône de lumière où tombe la pluie
   const globe = new THREE.CylinderGeometry(0.1, 0.068, 0.24, 8), cone = new THREE.CylinderGeometry(0.1, 1.15, 1.55, 28, 1, true).translate(0, -0.78, 0), lueurLarge = image('lueur', 256, 256, (g) => { const r = g.createRadialGradient(128, 128, 2, 128, 128, 128); r.addColorStop(0, '#ffc98070'); r.addColorStop(0.12, '#f0a05030'); r.addColorStop(0.4, '#c8702a14'); r.addColorStop(1, '#a0501800'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
@@ -133,6 +133,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   const carre = image('carre', 128, 128, (g) => { g.fillStyle = '#ffffff2e'; g.strokeStyle = '#ffffffd0'; g.lineWidth = 5; g.beginPath(); g.roundRect(10, 10, 108, 108, 6); g.fill(); g.stroke(); });
   const dalles = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: carre, transparent: true, depthWrite: false, color: '#9fb4bd' }), L * H);
   dalles.count = 0; dalles.position.y = 0.022; dalles.frustumCulled = false; dalles.renderOrder = 5; scene.add(dalles);
+  const rond = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff4a32', transparent: true, depthWrite: false })); rond.visible = false; rond.renderOrder = 6; scene.add(rond); // l'ennemi sélectionné
   const anneau = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0e2c4', transparent: true, depthWrite: false })); anneau.position.y = 0.03; anneau.visible = false; scene.add(anneau);
   const loupe = image('geste', 96, 96, (g) => { g.fillStyle = '#050607'; g.beginPath(); g.roundRect(6, 6, 84, 84, 12); g.fill(); g.fillStyle = '#d98a34'; g.beginPath(); g.roundRect(12, 12, 72, 72, 7); g.fill(); g.fillStyle = '#050607'; g.beginPath(); g.moveTo(28, 38); g.lineTo(68, 38); g.lineTo(48, 68); g.fill(); });
   const fleches = Array.from({ length: 8 }, () => { const s = affiche(loupe); s.scale.setScalar(0.55); s.visible = false; scene.add(s); return s; });
@@ -312,8 +313,8 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     if (!etat) return;
     for (const b of etat.zombies) {
       const p = pionsB.get(b.id); if (!p) continue;
-      const n = resistance(etat, b), vise = marques.cibles.get(b.id);
-      p.badge!.material.map = vise ? pastille(n, '#a3261c', '#fff4e6') : b.sonne ? pastille(n, '#4f7488', '#e8f2f5') : n < ZOMBIES[b.sorte].dur ? pastille(n, '#c97a2b', '#14100a') : pastille(n, '#23282c', '#cfc9bb');
+      const n = vieDe(b), vise = marques.cibles.get(b.id);
+      p.badge!.material.map = vise ? pastille(n, '#a3261c', '#fff4e6') : b.sonne ? pastille(n, '#4f7488', '#e8f2f5') : n < ZOMBIES[b.sorte].vie ? pastille(n, '#c97a2b', '#14100a') : pastille(n, '#23282c', '#cfc9bb');
       p.badge!.scale.setScalar(vise ? 0.5 : 0.34); p.badge!.renderOrder = vise ? 12 : 10;
     }
   }
@@ -321,10 +322,17 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     marques = m;
     const o = new THREE.Object3D();
     dalles.count = m.cases.length; m.cases.forEach((k, i) => { o.position.set(wx(k % L), dansLeNoir(k % L, Math.floor(k / L)) ? PLAFOND : 0, wz(Math.floor(k / L))); o.updateMatrix(); dalles.setMatrixAt(i, o.matrix); }); dalles.instanceMatrix.needsUpdate = true;
-    (dalles.material as THREE.MeshBasicMaterial).color.set(m.visee ? '#d0632f' : '#a9bcc4');
+    (dalles.material as THREE.MeshBasicMaterial).color.set(m.ennemi !== undefined ? '#ff4630' : m.visee ? '#d0632f' : '#a9bcc4');
+    const vu = m.ennemi === undefined ? undefined : pionsB.get(m.ennemi); rond.visible = !!vu; if (vu) rond.position.set(vu.g.position.x, vu.g.position.y + 0.035, vu.g.position.z);
     fleches.forEach((f, i) => { f.visible = !!m.gestes[i]; if (m.gestes[i]) f.position.set(wx(m.gestes[i].x), 1.4, wz(m.gestes[i].y)); });
     for (const [id, p] of pionsH) if (p.bord) p.bord.material = id === m.heros ? traitVif : trait;
     badges();
+  }
+
+  // un malus tombe sur un héros : un halo à sa couleur et son effet en toutes lettres
+  async function frappeMalus(qui: HerosId, m: Malus) {
+    const g = pionsH.get(qui)!.g, col = { etourdi: '#f5d04c', entrave: '#a9836a', saigne: '#c8281a', effroi: '#a889e0' }[m]; rune(g.position.x, g.position.z, col, 2.2, 0.9);
+    void fx.bouffee('fumee', g.position.clone().setY(0.9), { taille: 0.6, vers: 1.7, duree: 0.8, monte: 0.4, couleur: col, force: 0.7 }); chiffre({ etourdi: '-1 action', entrave: '-2 cases', saigne: 'Saigne', effroi: 'Effroi' }[m], g.position.clone().setY(1.45)); await attendre(0.6);
   }
 
   // --- jouer les faits l'un après l'autre ---
@@ -388,7 +396,8 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       } else if (f.t === 'saut') {
         const p = f.qui ? pionsH.get(f.qui) : pionsB.get(f.id!); if (!p) continue; const g = p.g, col = f.qui ? OMBRE : '#a889e0'; options.son('souffle'); rune(g.position.x, g.position.z, col, 1.3, 0.6); const nuee = () => f.qui ? fx.noir(g.position.clone().setY(0.2)) : void fx.bouffee('fumee', g.position.clone().setY(0.6), { taille: 0.8, vers: 2, duree: 0.8, monte: 0.4, couleur: '#a889e0', force: 0.7 }); nuee();
         await anime(0.24, (t) => { g.scale.set(1 - t, 1 + t * 0.7, 1 - t); }); g.position.set(wx(f.vers.x), 0, wz(f.vers.y)); rune(g.position.x, g.position.z, col, 1.5, 0.7); nuee(); await anime(0.28, (t) => { g.scale.set(t, 1.7 - t * 0.7, t); }); g.scale.setScalar(1);
-      } else if (f.t === 'maudit') { const g = pionsH.get(f.qui)!.g; chiffre('-1 dé', g.position.clone().setY(1.2)); await attendre(0.3); }
+      } else if (f.t === 'malus') { options.son('des'); options.jet(f); await attendre(1); if (f.ok) await frappeMalus(f.qui, f.m); else await attendre(0.2); }
+      else if (f.t === 'saigne') { const g = pionsH.get(f.qui)!.g; options.son('mord'); chiffre('-1', g.position.clone().setY(1.2)); eparpille(g.position.clone().setY(0.8), '#7a1a12', 9); await attendre(0.45); }
       else if (f.t === 'arme') { if (f.caisse >= 0) { const k = coffres[f.caisse]; tourner(pionsH.get(f.qui)!.g, CAISSES[f.caisse]); await anime(0.28, (t) => { k.g.rotation.z = Math.sin(t * 30) * 0.05; }); k.g.rotation.z = 0; k.corps.geometry = k.bord.geometry = geoOuvert; } options.son('fouille'); }
       else if (f.t === 'vague') { await Promise.all(attentes.splice(0)); options.son('sirene'); options.annonce({ des: f.des, nom: '', texte: '' }); await roule([{ des: f.des, couleur: '#c23a2a' }], 1.5); options.annonce(f); options.son('horde'); secousse = 0.2; await attendre(1.9); options.annonce(null); }
       else if (f.t === 'noir') { options.son('souffle'); lampes.forEach((l) => { l.but = 0; }); peindre = true; await attendre(0.5); }
@@ -408,8 +417,10 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       else if (f.t === 'monte') { const p = pionsH.get(f.qui)!; options.son('fouille'); const z = p.g.position.z; await anime(0.35, (t) => { p.g.position.z = z + t * 0.7; p.g.scale.setScalar(1 - t); }); p.g.visible = false; p.g.scale.setScalar(1); }
       else if (f.t === 'mord') {
         await Promise.all(attentes.splice(0)); const p = pionsB.get(f.id)!; if (!f.qui) { await fente(p, f.vers!, 0.35); options.son('mord'); continue; } const h = pionsH.get(f.qui)!, c = { x: h.g.position.x + (L - 1) / 2, y: h.g.position.z + (H - 1) / 2 };
-        await fente(p, c, 0.35); options.son('mord'); secousse = 0.16; if (f.mal) { chiffre(`-${f.mal}`, h.g.position.clone().setY(1.2)); eparpille(h.g.position.clone().setY(0.8), '#7a1a12', 7); } fx.impact(h.g.position.clone().setY(0.8));
-        h.figure?.joue('touche', 0.55); const x = h.g.position.x; await anime(0.24, (t) => { h.g.position.x = x + Math.sin(t * 25) * 0.07 * (1 - t); }); h.g.position.x = x; await attendre(0.12);
+        tourner(p.g, c); options.son('des'); options.jet(f); await attendre(0.85);
+        if (!f.mal) { await fente(p, c, 0.2); options.son('souffle'); chiffre(f.de! < ZOMBIES[p.sorte!].toucher ? 'Raté' : '0', h.g.position.clone().setY(1.2)); await attendre(0.3); continue; }
+        await fente(p, c, 0.35); options.son(f.de === 6 ? 'boum' : 'mord'); secousse = 0.16; if (f.mal) { chiffre(`-${f.mal}`, h.g.position.clone().setY(1.2)); eparpille(h.g.position.clone().setY(0.8), '#7a1a12', 7); } fx.impact(h.g.position.clone().setY(0.8));
+        h.figure?.joue('touche', 0.55); const x = h.g.position.x; await anime(0.24, (t) => { h.g.position.x = x + Math.sin(t * 25) * 0.07 * (1 - t); }); h.g.position.x = x; if (f.malus?.ok) await frappeMalus(f.qui, f.malus.m); else await attendre(0.12);
       } else if (f.t === 'tombe') { const h = pionsH.get(f.qui)!; await anime(0.35, (t) => { h.g.rotation.z = (Math.PI / 2) * t * t; h.g.position.y = 0.12 * t; }); }
       else if (f.t === 'souffle') { await Promise.all(attentes.splice(0)); const p = pionsB.get(f.id)!; tourner(p.g, LAMPES[f.lampe]); options.son('souffle'); const l = LAMPES[f.lampe], cible = new THREE.Vector3(wx(l.x) - 0.4, 1.3, wz(l.y) - 0.38), bouche = p.g.position.clone().setY(1.2); if (p.figure) { p.figure.joue('souffle', 1.1); await attendre(0.5); }
         for (let i = 0; i < 6; i++) void fx.bouffee('brume', bouche.clone().lerp(cible, (i + 0.5) / 6), { taille: 0.5 + i * 0.12, vers: 1.3 + i * 0.2, duree: 0.9, retard: i * 0.05, couleur: '#a9c4d8' }); void fx.bouffee('fumee', cible, { taille: 0.3, vers: 1.2, duree: 1.2, monte: 0.7, retard: 0.4, force: 0.6 });
