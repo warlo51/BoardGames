@@ -57,4 +57,4 @@ def fabrique():
     c, P, infos = sculpte(corps, mac); return c, vers_blender(P), {}, infos
 if __name__ == '__main__':
     from personnages import rendu
-    rendu('mere_suie', fabrique, FACES, {'tete': 1.8})
+    rendu('mere-suie', fabrique, FACES, {'tete': 1.8})
