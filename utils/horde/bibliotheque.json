@@ -1,0 +1,380 @@
+[
+ {
+  "id": "mur-plein",
+  "nom": "Mur de pierre",
+  "famille": "Murs et portes",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Un pan de mur d'une case, à poser bout à bout. Pierres irrégulières et chaperon de pierre plate."
+ },
+ {
+  "id": "mur-abime",
+  "nom": "Mur abîmé",
+  "famille": "Murs et portes",
+  "lot": 1,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "Le même pan de mur après les combats : le haut s'est écroulé en escalier, les pierres sont au pied."
+ },
+ {
+  "id": "mur-perce",
+  "nom": "Mur percé",
+  "famille": "Murs et portes",
+  "lot": 1,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "Un trou assez grand pour laisser passer un ennemi. Pierres arrachées, poutre brisée et racines de suie dans la brèche."
+ },
+ {
+  "id": "mur-porte",
+  "nom": "Porte de quartier",
+  "famille": "Murs et portes",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Porte en arche avec quatre planches bleues, des ferrures et un anneau de laiton. Elle se pose au bout d'un pan de mur."
+ },
+ {
+  "id": "mur-porte-barricadee",
+  "nom": "Porte barricadée",
+  "famille": "Murs et portes",
+  "lot": 1,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "La même porte, clouée par les survivants : planches en travers, barre de fer et griffures."
+ },
+ {
+  "id": "mur-porte-defoncee",
+  "nom": "Porte défoncée",
+  "famille": "Murs et portes",
+  "lot": 1,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "La porte a cédé : deux planches restent debout, le reste est au sol avec des éclats de bois."
+ },
+ {
+  "id": "mur-fenetre",
+  "nom": "Fenêtre éclairée",
+  "famille": "Murs et portes",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Fenêtre à petits carreaux encore éclairée de l'intérieur, volets verts à ferrures. Une source de lumière pour les règles."
+ },
+ {
+  "id": "mur-fenetre-brisee",
+  "nom": "Fenêtre brisée",
+  "famille": "Murs et portes",
+  "lot": 1,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "La même fenêtre éteinte : vitres cassées, volet arraché, planches clouées et verre au sol."
+ },
+ {
+  "id": "reverbere-crosse",
+  "nom": "Réverbère à crosse",
+  "famille": "Lumières",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Lampadaire de fonte en forme de crosse, grosse lanterne suspendue et bagues de laiton. Une lampe à rallumer ou à éteindre."
+ },
+ {
+  "id": "reverbere-tombe",
+  "nom": "Réverbère abattu",
+  "famille": "Lumières",
+  "lot": 1,
+  "etat": "détruit",
+  "cases": "2 x 1",
+  "texte": "Le même réverbère couché en travers de deux cases, lanterne éteinte et cassée. On peut le faire tomber pour bloquer une rue."
+ },
+ {
+  "id": "lanternes-sol",
+  "nom": "Lanternes et bougies",
+  "famille": "Lumières",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Trois lanternes et des bougies posées sur des pavés, comme un petit autel pour garder la lumière."
+ },
+ {
+  "id": "charrette",
+  "nom": "Charrette de livraison",
+  "famille": "Rue",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Charrette à deux roues chargée de sacs et de bois. Peut servir de barricade ou de caisse à fouiller."
+ },
+ {
+  "id": "charrette-renversee",
+  "nom": "Charrette renversée",
+  "famille": "Rue",
+  "lot": 1,
+  "etat": "abîmé",
+  "cases": "2 x 1",
+  "texte": "La même charrette basculée sur le côté pour couper la rue, une roue arrachée et les sacs éventrés."
+ },
+ {
+  "id": "puits",
+  "nom": "Puits de quartier",
+  "famille": "Rue",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Puits de pierre rond à petit toit de tuiles, treuil et seau. Repère de carrefour et couverture solide."
+ },
+ {
+  "id": "grille",
+  "nom": "Grille de jardin",
+  "famille": "Rue",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Clôture d'une case : barreaux de fer à pointes entre deux piles de pierre. Elle gêne le passage sans cacher la vue."
+ },
+ {
+  "id": "grille-forcee",
+  "nom": "Grille forcée",
+  "famille": "Rue",
+  "lot": 1,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "La même grille tordue par la horde, deux barreaux arrachés au sol."
+ },
+ {
+  "id": "barricade-meubles",
+  "nom": "Barricade de meubles",
+  "famille": "Barricades",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Tables renversées, chaises, tiroirs et matelas empilés à la hâte pour fermer une rue."
+ },
+ {
+  "id": "chevaux-frise",
+  "nom": "Chevaux de frise",
+  "famille": "Barricades",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Pieux taillés croisés sur une poutre, liés par des cordes. Bas, pour laisser voir les figurines derrière."
+ },
+ {
+  "id": "sacs-sable",
+  "nom": "Mur de sacs",
+  "famille": "Barricades",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Trois rangs de sacs de sable avec une petite meurtrière et une lanterne accrochée. Bonne couverture."
+ },
+ {
+  "id": "etal",
+  "nom": "Étal de primeurs",
+  "famille": "Marché",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Étal de marché à toile rayée rouge et crème, quatre cageots de fruits et de légumes."
+ },
+ {
+  "id": "etal-pille",
+  "nom": "Étal pillé",
+  "famille": "Marché",
+  "lot": 1,
+  "etat": "abîmé",
+  "cases": "2 x 1",
+  "texte": "Le même étal après le pillage : toile arrachée, un pied cassé, cageots renversés et fruits écrasés."
+ },
+ {
+  "id": "comptoir",
+  "nom": "Comptoir de boutique",
+  "famille": "Boutiques",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Comptoir de bois et laiton avec balance, bocaux et cloche. Sert à la boulangerie, au café ou à la pharmacie."
+ },
+ {
+  "id": "etagere-fioles",
+  "nom": "Étagère d'apothicaire",
+  "famille": "Boutiques",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Haute étagère de bois remplie de fioles, de bocaux et de livres, avec une petite lampe. À poser contre un mur."
+ },
+ {
+  "id": "etagere-pillee",
+  "nom": "Étagère pillée",
+  "famille": "Boutiques",
+  "lot": 1,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "La même étagère vidée, penchée, une planche décrochée et le verre brisé au sol."
+ },
+ {
+  "id": "four-pain",
+  "nom": "Four à pain",
+  "famille": "Boutiques",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Grand four de briques et de pierre, bouche en arche avec le feu dedans, pelle et miches. Lumière et chaleur."
+ },
+ {
+  "id": "lit",
+  "nom": "Lit de fer",
+  "famille": "Maisons",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 2",
+  "texte": "Lit simple à barreaux de fer, couverture rapiécée et oreiller, une valise dessous. Pour les étages."
+ },
+ {
+  "id": "table-chaises",
+  "nom": "Table servie",
+  "famille": "Maisons",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Petite table avec deux chaises, une bougie, une miche et deux bols. Pour les logements et la guinguette."
+ },
+ {
+  "id": "cheminee",
+  "nom": "Cheminée allumée",
+  "famille": "Maisons",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Cheminée de pierre avec un vrai feu, manteau de bois, chandelier et pot de cuivre. L'ennemi appelé Conduit pourra en sortir quand elle s'éteint."
+ },
+ {
+  "id": "cheminee-eteinte",
+  "nom": "Cheminée infestée",
+  "famille": "Maisons",
+  "lot": 1,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "La même cheminée éteinte : la suie vivante sort du foyer et rampe sur la pierre. Entrée possible d'un ennemi."
+ },
+ {
+  "id": "pupitres",
+  "nom": "Pupitres d'école",
+  "famille": "École",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Deux pupitres d'écolier avec banc, encrier et cahier ouvert."
+ },
+ {
+  "id": "tableau-noir",
+  "nom": "Tableau de classe",
+  "famille": "École",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Tableau noir sur pied avec des dessins à la craie : une maison, un soleil et des bâtons de compte. Le seul dessin joyeux du quartier."
+ },
+ {
+  "id": "barque",
+  "nom": "Barque du canal",
+  "famille": "Canal",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 2",
+  "texte": "Barque à fond plat avec rames, filet et lanterne de proue. Sur l'eau ou échouée sur le quai."
+ },
+ {
+  "id": "ponton",
+  "nom": "Passerelle de bois",
+  "famille": "Canal",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 2",
+  "texte": "Passerelle de planches sur pilotis avec garde-corps de corde. Deux cases de long, à enchaîner au-dessus de l'eau. On peut la tenir ou la détruire."
+ },
+ {
+  "id": "ponton-rompu",
+  "nom": "Passerelle rompue",
+  "famille": "Canal",
+  "lot": 1,
+  "etat": "détruit",
+  "cases": "1 x 2",
+  "texte": "La même passerelle coupée au milieu, planches tombées et cordes pendantes. Le passage est fermé."
+ },
+ {
+  "id": "arbre-mort",
+  "nom": "Arbre mort",
+  "famille": "Végétation",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Arbre sec et tordu, étouffé par la suie, avec de grosses racines et quelques feuilles qui tiennent encore."
+ },
+ {
+  "id": "jardiniere",
+  "nom": "Jardinière fleurie",
+  "famille": "Végétation",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Bac de pierre rempli de feuillage et de fleurs orange. Une couverture basse et un peu de vie dans les ruines."
+ },
+ {
+  "id": "haie-ronces",
+  "nom": "Haie de ronces",
+  "famille": "Végétation",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Haie folle qui a mangé une clôture, avec de longues ronces. Elle bloque la vue mais pas la lumière."
+ },
+ {
+  "id": "suie-nid",
+  "nom": "Nid de suie",
+  "famille": "Suie vivante",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Boursouflure noire d'où partent des racines, avec des yeux de braise violette. Tant qu'il vit, la suie monte. À brûler."
+ },
+ {
+  "id": "suie-colonne",
+  "nom": "Pilier de suie",
+  "famille": "Suie vivante",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grosse torsade de racines noires qui monte du pavé comme une fumée figée. Marque l'entrée des vagues."
+ },
+ {
+  "id": "coffre-lueurs",
+  "nom": "Coffre à lueurs",
+  "famille": "À fouiller",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Coffre bombé entrouvert d'où sort une lumière chaude, avec trois bocaux de lueur. Le butin rare."
+ },
+ {
+  "id": "tas-bagages",
+  "nom": "Bagages abandonnés",
+  "famille": "À fouiller",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Valises, sac à dos et baluchon laissés par des habitants en fuite. Fouille rapide, butin modeste."
+ },
+ {
+  "id": "bus-phare",
+  "nom": "Bus-phare",
+  "famille": "Véhicules",
+  "lot": 1,
+  "etat": "intact",
+  "cases": "2 x 5",
+  "texte": "Le vieux bus du quartier transformé en phare : grosse lanterne sur le toit, plaques de tôle, pare-buffle et sacs sur la galerie. L'objectif des dernières missions."
+ }
+]
