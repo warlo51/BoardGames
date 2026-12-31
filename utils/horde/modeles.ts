@@ -7,7 +7,7 @@ import { borde, encre } from './miniature';
 
 export type Modele = 'nadia' | 'marcel' | 'ines' | 'tiago' | 'soline' | 'anselme' | 'trainard' | 'cavaleur' | 'vigile' | 'souffleur' | 'murmure' | 'passeur';
 // fichiers dont le nom diffère ; les anciens héros (nadia.glb, tiago.glb…) restent à côté pour revenir en arrière
-const FICHIER: Partial<Record<Modele, string>> = { murmure: 'murmurante', nadia: 'nadia-bus', marcel: 'marcel-sl05', ines: 'ines-reseau', tiago: 'tiago-sl04-pc', soline: 'soline-braise', anselme: 'anselme-mousse' };
+const FICHIER: Partial<Record<Modele, string>> = { murmure: 'murmurante', nadia: 'nadia-sl06', marcel: 'marcel-sl05', ines: 'ines-reseau', tiago: 'tiago-sl04-pc', soline: 'soline-braise', anselme: 'anselme-mousse' };
 const ECHELLE: Record<Modele, number> = { nadia: 0.74, marcel: 0.74, ines: 0.74, tiago: 0.75, soline: 0.74, anselme: 0.74, trainard: 0.665, cavaleur: 0.66, vigile: 0.71, souffleur: 0.78, murmure: 0.72, passeur: 0.72 };
 type V = [number, number, number];
 // Une pose : direction de chaque membre, dans le repère du buste (x à gauche, y en haut, z devant), et inclinaisons en radians.
@@ -39,7 +39,7 @@ const zombie = (repos: Partial<Pose>, mou: boolean, gestes: Record<string, Cle[]
 const PAUMES: Partial<Pose> = { bg: [0.5, -0.8, 0.2], ag: [0.75, 0.12, 0.65], bd: [-0.5, -0.8, 0.2], ad: [-0.75, 0.12, 0.65], pg: [-0.65, 0, 0.75], pd: [0.65, 0, 0.75] };
 
 const STYLES: Record<Modele, Style> = {
-  nadia: heros({ buste: [0.09, -0.42, 0.05], tete: [-0.14, 0.72, 0.05], cg: [0.35, -0.89, 0.29], md: [-0.03, -0.96, -0.28], bg: [0.42, -0.88, 0.05], ag: [-0.42, -0.3, 0.86], bd: [-0.42, -0.88, 0.02], ad: [0.38, 0, 0.92], pd: [0.35, -0.9, 0.1], pg: [0.3, -0.9, 0.2] }, { frappe: FAUCHE }),
+  nadia: heros({ buste: [0.03, -0.3, 0.02], tete: [-0.24, 0.62, 0.05], cg: [0.35, -0.89, 0.29], md: [-0.03, -0.96, -0.28], bd: [-0.5, -0.8, 0.3], ad: [0.72, -0.3, 0.6], pd: [-0.68, -0.73, 0.1], bg: [0.5, -0.8, 0.3], ag: [-0.72, -0.3, 0.6], pg: [0.68, -0.73, 0.1] }, { frappe: FAUCHE }),
   marcel: heros({ buste: [0.18, 0.41, -0.1], tete: [-0.22, -0.68, 0.02], cd: [-0.36, -0.9, 0.21], mg: [0.06, -0.95, -0.27], bd: [-0.42, -0.72, 0.5], ad: [-0.12, 0.88, 0.45], pd: [-0.9, 0, 0.2] }, { frappe: JETTE, magie: JETTE }),
   ines: heros({ buste: [0, -0.37, 0.04], tete: [-0.21, 0.6, -0.03], cg: [0.17, -0.95, 0.25], cd: [-0.27, -0.93, -0.12], bg: [0.38, -0.85, 0.3], ag: [0.1, 0.02, 1], pg: [-0.29, -1, 0.1] }, { frappe: [[0.45, { buste: [-0.05, 0.7, 0], tete: [0, -0.6, 0], bg: [0.5, -0.6, -0.55], ag: [0.1, -0.2, 0.95], pg: [-0.1, -0.15, -1], bd: [-0.2, -0.3, 0.9], ad: [0.6, 0.1, 0.75], cd: [-0.25, -0.93, -0.3] }], [0.6, { buste: [0.3, -0.45, 0], tete: [-0.15, 0.35, 0], bg: [0.15, -0.25, 0.95], ag: [0, 0, 1], pg: [0, 0.1, -1], bd: [-0.4, -0.6, 0.6], ...FENTE }], [0.75, { buste: [0.3, -0.45, 0], bg: [0.15, -0.25, 0.95], pg: [0, 0.1, -1], ...FENTE }], [1, {}]], signe: [[0.4, { buste: [-0.12, 0, 0], tete: [-0.2, 0, 0], bg: [0.45, 0.6, 0.4], ag: [0.05, 1, 0.15], pg: [0, -1, 0.1] }], [0.75, { bg: [0.45, 0.6, 0.4], ag: [0.05, 1, 0.15], pg: [0, -1, 0.1] }], [1, {}]] }),
   tiago: heros({ bassin: [0, 0.12, 0], buste: [0.02, -0.12, 0.02], tete: [-0.16, 0.42, 0.04], bd: [-0.45, -0.85, 0.25], ad: [0.45, -0.55, 0.7], pd: [-0.62, -0.77, -0.15], bg: [0.45, -0.75, 0.53], ag: [-0.38, 0.235, 0.88], pg: [-0.62, -0.77, -0.15], cg: [0.32, -0.93, 0.16], mg: [0.1, -0.98, -0.1], cd: [-0.3, -0.95, -0.08], md: [-0.1, -0.98, -0.14] }, { frappe: ABAT }),
