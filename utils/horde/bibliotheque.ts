@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { imageFinale } from './image';
+import { imageFinale, nettete } from './image';
 import { cielReflets } from './matieres';
 import { peinture, sculpte } from './sculpture';
 import fiches from './bibliotheque.json';
@@ -55,7 +55,8 @@ export async function creerBibliotheque(toile: HTMLCanvasElement, choisi: (id: s
   const lache = (e: PointerEvent) => { if (Math.hypot(e.clientX - bx, e.clientY - by) > 5) return; const r = toile.getBoundingClientRect(); souris.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); rayon.setFromCamera(souris, camera); const id = rayon.intersectObjects(scene.children, false).find((h) => h.object.userData.id)?.object.userData.id; if (id) choisi(id); };
   const roule = () => { but.reste = 0; }; toile.addEventListener('pointerdown', presse); toile.addEventListener('pointerup', lache); toile.addEventListener('wheel', roule, { passive: true });
 
-  const final = imageFinale(rendu, scene, camera), taille = () => { const w = toile.clientWidth, h = toile.clientHeight; if (!w || !h) return; const r = Math.min(2, devicePixelRatio); rendu.setPixelRatio(r); rendu.setSize(w, h, false); final.taille(Math.round(w * r), Math.round(h * r)); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  let part = 1; const regle = nettete((p) => { part = p; taille(); });
+  const final = imageFinale(rendu, scene, camera), taille = () => { const w = toile.clientWidth, h = toile.clientHeight; if (!w || !h) return; const r = Math.min(2, devicePixelRatio); rendu.setPixelRatio(r); rendu.setSize(w, h, false); final.taille(Math.round(w * r * part), Math.round(h * r * part)); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const veille = new ResizeObserver(taille); veille.observe(toile); taille(); tout(true);
   rendu.shadowMap.autoUpdate = false; let ombre = ''; // les ombres ne sont refaites que si la vue ou les objets changent
   const mesure = { ips: 0 }; let id = 0, avant = 0, images = 0, depuis = 0;
@@ -64,7 +65,7 @@ export async function creerBibliotheque(toile: HTMLCanvasElement, choisi: (id: s
     if (but.reste) { const k = 1 - Math.exp(-dt * 6); cam.target.lerp(but.cible, k); camera.position.lerp(but.place, k); if (camera.position.distanceTo(but.place) < 0.01) but.reste = 0; } cam.update();
     const r = Math.min(26, Math.max(5, camera.position.distanceTo(cam.target) * 0.75)), pas = r / 256, s = lune.shadow.camera; lune.target.position.set(Math.round(cam.target.x / pas) * pas, 0, Math.round(cam.target.z / pas) * pas); lune.position.copy(lune.target.position).add(new THREE.Vector3(14, 26, 12)); Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 70 }); s.updateProjectionMatrix();
     const cle = `${lune.target.position.x},${lune.target.position.z},${r.toFixed(2)},${objets.size}`; if (cle !== ombre) { ombre = cle; rendu.shadowMap.needsUpdate = true; }
-    final.rend(); images++; if (t - depuis > 1000) { mesure.ips = Math.round(images * 1000 / (t - depuis)); images = 0; depuis = t; }
+    final.rend(); images++; if (t - depuis > 1000) { mesure.ips = Math.round(images * 1000 / (t - depuis)); images = 0; depuis = t; if (objets.size === FICHES.length) regle(mesure.ips); }
   };
   id = requestAnimationFrame(image);
   return { va, tout, mesure, charge, detruire() { mort = true; cancelAnimationFrame(id); veille.disconnect(); toile.removeEventListener('pointerdown', presse); toile.removeEventListener('pointerup', lache); toile.removeEventListener('wheel', roule); cam.dispose(); scene.traverse((o: any) => o.geometry?.dispose()); textures.forEach((t) => t.dispose()); final.detruire(); rendu.dispose(); } };

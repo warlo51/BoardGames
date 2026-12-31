@@ -3,7 +3,7 @@
     <canvas ref="toile" aria-label="Exemple de plateau en 3D" />
     <p v-if="etat" class="attente" role="status">{{ etat }}</p>
     <template v-else>
-      <p class="mesure" aria-live="off"><b>{{ ips }}</b> images/s<small>{{ objets }} objets posés</small></p>
+      <p class="mesure" aria-live="off"><b>{{ ips }}</b> images/s<small>{{ objets }} objets posés, netteté {{ part }} %</small></p>
       <nav aria-label="Vue">
         <div><button v-for="[k, t] in VUES" :key="k" :aria-pressed="vue === k" @click="va(k)">{{ t }}</button><NuxtLink to="/horde/bibliotheque">Bibliothèque</NuxtLink></div>
       </nav>
@@ -16,14 +16,14 @@
 useHead({ title: 'Horde, exemple de plateau', meta: [{ name: 'robots', content: 'noindex' }] });
 type Exemple = Awaited<ReturnType<typeof import('~/utils/horde/exemple').creerExemple>>; type Vue = 'plateau' | 'marche' | 'fournil' | 'canal' | 'ecole';
 const VUES: [Vue, string][] = [['plateau', 'Le plateau'], ['fournil', 'Le fournil'], ['marche', 'Le marché'], ['canal', 'Le canal'], ['ecole', "L'école"]];
-const toile = ref<HTMLCanvasElement>(), etat = ref('Chargement du plateau…'), ips = ref(0), objets = ref(0), vue = ref<Vue>('plateau');
+const toile = ref<HTMLCanvasElement>(), etat = ref('Chargement du plateau…'), ips = ref(0), objets = ref(0), part = ref(100), vue = ref<Vue>('plateau');
 let q: Exemple | undefined, minuterie: ReturnType<typeof setInterval> | undefined, parti = false;
 const va = (k: Vue) => { vue.value = k; q?.vue(k); };
 onMounted(async () => {
   try {
     const { creerExemple } = await import('~/utils/horde/exemple'); const cree = await creerExemple(toile.value!);
     if (parti) return cree.detruire();
-    q = cree; etat.value = ''; objets.value = cree.mesure.objets; minuterie = setInterval(() => { ips.value = q!.mesure.ips; }, 500);
+    q = cree; etat.value = ''; objets.value = cree.mesure.objets; minuterie = setInterval(() => { ips.value = q!.mesure.ips; part.value = Math.round(q!.mesure.part * 100); }, 500);
   } catch (e) { console.error(e); etat.value = 'La 3D ne démarre pas sur cet appareil. Recharge la page, ou essaie un autre navigateur.'; }
 });
 onBeforeUnmount(() => { parti = true; clearInterval(minuterie); q?.detruire(); });

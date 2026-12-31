@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { imageFinale } from './image';
+import { imageFinale, nettete } from './image';
 import { cielReflets } from './matieres';
-import { peinture, sculpte } from './sculpture';
+import { peinture, profondeur, sculpte } from './sculpture';
 
 export const LX = 20, LZ = 12;
 type Pose = [id: string, x: number, z: number, tour?: number, y?: number];
@@ -35,7 +35,7 @@ export function plan(): Pose[] {
   return P;
 }
 
-export async function creerExemple(toile: HTMLCanvasElement) {
+export async function creerExemple(toile: HTMLCanvasElement, auto = true) {
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: false, powerPreference: 'high-performance' }); rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFShadowMap; rendu.setClearColor('#0a1319');
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.5, 120); scene.fog = new THREE.Fog('#0c1820', 26, 60); scene.add(new THREE.HemisphereLight('#86a6bc', '#3e2e22', 1.15)); scene.environment = cielReflets(rendu); scene.environmentIntensity = 0.55;
   const face = new THREE.DirectionalLight('#ffe2c0', 0.8); face.position.set(-3, 6, 10); scene.add(face);
@@ -45,15 +45,16 @@ export async function creerExemple(toile: HTMLCanvasElement) {
   const socle = new THREE.Mesh(new THREE.BoxGeometry(LX + 0.5, 0.5, LZ + 0.5), new THREE.MeshStandardMaterial({ color: '#2b2624', roughness: 0.9 })); socle.position.set(LX / 2, -0.455, LZ / 2); socle.receiveShadow = true; const fond = new THREE.Mesh(new THREE.CircleGeometry(60, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#1a2024', roughness: 1 })); fond.position.set(LX / 2, -0.71, LZ / 2); fond.receiveShadow = true; scene.add(socle, fond);
 
   // --- décor : un seul modèle par objet, répété sans recharger ---
-  const mat = peinture(); mat.userData.u.guerre.value = 1; [[8.6, 3.6, 3.0, 1.5], [9, 0, 9, 1.3], [1, 0.8, 1.6, 1.0], [14.6, 0.8, 1.7, 1.0], [1, 0, 9, 1.8], [2.5, 0.9, 3.1, 0.8]].forEach((f, i) => mat.userData.u.foyers.value[i].fromArray(f));
-  const lots = new Map<string, Pose[]>(); for (const p of plan()) lots.get(p[0])?.push(p) ?? lots.set(p[0], [p]); const ch = new GLTFLoader(), m = new THREE.Object3D(), mesure = { ips: 0, objets: 0, triangles: 0 };
-  await Promise.all([...lots].map(async ([id, ou]) => { try { const g = sculpte((await ch.loadAsync(`/horde/3d/decor/${id}.glb`)).scene), o = new THREE.InstancedMesh(g, mat, ou.length); ou.forEach(([, x, z, tour = 0, y = 0], i) => { m.position.set(x, y, z); m.rotation.y = tour * Math.PI / 180; m.updateMatrix(); o.setMatrixAt(i, m.matrix); }); o.computeBoundingSphere(); o.castShadow = !id.startsWith('sol-'); o.receiveShadow = true; scene.add(o); mesure.objets += ou.length; mesure.triangles += g.attributes.position.count / 3 * ou.length; } catch (e) { console.error(id, e); } }));
+  const mat = peinture(), fin = profondeur(); mat.userData.u.guerre.value = 1; [[8.6, 3.6, 3.0, 1.5], [9, 0, 9, 1.3], [1, 0.8, 1.6, 1.0], [14.6, 0.8, 1.7, 1.0], [1, 0, 9, 1.8], [2.5, 0.9, 3.1, 0.8]].forEach((f, i) => mat.userData.u.foyers.value[i].fromArray(f));
+  const lots = new Map<string, Pose[]>(); for (const p of plan()) lots.get(p[0])?.push(p) ?? lots.set(p[0], [p]); const ch = new GLTFLoader(), m = new THREE.Object3D(), mesure = { ips: 0, part: 1, objets: 0, triangles: 0 };
+  await Promise.all([...lots].map(async ([id, ou]) => { try { const g = sculpte((await ch.loadAsync(`/horde/3d/decor/${id}.glb`)).scene), o = new THREE.InstancedMesh(g, mat, ou.length); ou.forEach(([, x, z, tour = 0, y = 0], i) => { m.position.set(x, y, z); m.rotation.y = tour * Math.PI / 180; m.updateMatrix(); o.setMatrixAt(i, m.matrix); }); o.computeBoundingSphere(); o.castShadow = !id.startsWith('sol-'); o.receiveShadow = true; const cache = new THREE.InstancedMesh(g, fin, ou.length); cache.instanceMatrix = o.instanceMatrix; cache.boundingSphere = o.boundingSphere; cache.renderOrder = -1; scene.add(o, cache); mesure.objets += ou.length; mesure.triangles += g.attributes.position.count / 3 * ou.length; } catch (e) { console.error(id, e); } }));
 
   const cam = new MapControls(camera, toile); cam.enableDamping = true; cam.minDistance = 3; cam.maxDistance = 40; cam.maxPolarAngle = 1.35;
   const VUES = { plateau: [[LX / 2, 0, LZ / 2 + 0.3], [LX / 2 + 2, 17.5, LZ / 2 + 17.5]], marche: [[4.2, 0.5, 5.4], [6.5, 5.2, 12]], fournil: [[2.6, 0.6, 1.9], [4.2, 5, 7.4]], canal: [[13.2, 0.4, 6.4], [17.5, 5.6, 13.2]], ecole: [[17.1, 0.5, 2.2], [18.6, 5.2, 8.2]] } as const;
   const vue = (k: keyof typeof VUES) => { const [a, b] = VUES[k]; cam.target.set(...a); camera.position.set(...b); const r = 1.6 / camera.aspect; if (r > 1) camera.position.sub(cam.target).multiplyScalar(r).add(cam.target); cam.update(); };
-  const final = imageFinale(rendu, scene, camera), taille = () => { const w = toile.clientWidth, h = toile.clientHeight; if (!w || !h) return; const r = Math.min(2, devicePixelRatio); rendu.setPixelRatio(r); rendu.setSize(w, h, false); final.taille(Math.round(w * r), Math.round(h * r)); camera.aspect = w / h; camera.updateProjectionMatrix(); }; const veille = new ResizeObserver(taille); veille.observe(toile); taille(); vue('plateau');
+  const final = imageFinale(rendu, scene, camera), taille = () => { const w = toile.clientWidth, h = toile.clientHeight; if (!w || !h) return; const r = Math.min(2, devicePixelRatio); rendu.setPixelRatio(r); rendu.setSize(w, h, false); final.taille(Math.round(w * r * mesure.part), Math.round(h * r * mesure.part)); camera.aspect = w / h; camera.updateProjectionMatrix(); }; const veille = new ResizeObserver(taille); veille.observe(toile); taille(); vue('plateau');
+  const regle = nettete((p) => { mesure.part = p; taille(); });
   rendu.shadowMap.autoUpdate = false; rendu.shadowMap.needsUpdate = true; // décor immobile : les ombres sont calculées une seule fois
-  let id = 0, images = 0, depuis = 0; const image = (t: number) => { id = requestAnimationFrame(image); feux[0].intensity = 8 + Math.sin(t * 0.009) * 1.2 + Math.sin(t * 0.023) * 0.8; cam.update(); final.rend(); images++; if (t - depuis > 1000) { mesure.ips = Math.round(images * 1000 / (t - depuis)); images = 0; depuis = t; } }; id = requestAnimationFrame(image);
+  let id = 0, images = 0, depuis = 0; const image = (t: number) => { id = requestAnimationFrame(image); feux[0].intensity = 8 + Math.sin(t * 0.009) * 1.2 + Math.sin(t * 0.023) * 0.8; cam.update(); final.rend(); images++; if (t - depuis > 1000) { mesure.ips = Math.round(images * 1000 / (t - depuis)); images = 0; depuis = t; if (auto) regle(mesure.ips); } }; id = requestAnimationFrame(image);
   return { vue, mesure, detruire() { cancelAnimationFrame(id); veille.disconnect(); cam.dispose(); scene.traverse((o: any) => o.geometry?.dispose()); final.detruire(); rendu.dispose(); } };
 }

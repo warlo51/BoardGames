@@ -43,18 +43,28 @@ export function sculpte(scene: THREE.Object3D) {
   return mergeGeometries([...(P.length ? [g] : []), ...restes])!;
 }
 
+let grain: THREE.DataTexture | undefined;
+function imageGrain() {
+  if (grain) return grain; const d = new Uint16Array(65536), f = (x: number) => x - Math.floor(x);
+  for (let i = 0; i < 65536; i++) { let x = f((i & 255) * 123.34), y = f((i >> 8) * 456.21); const q = x * (x + 45.32) + y * (y + 45.32); x += q; y += q; d[i] = THREE.DataUtils.toHalfFloat(f(x * y)); }
+  grain = new THREE.DataTexture(d, 256, 256, THREE.RedFormat, THREE.HalfFloatType); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.magFilter = grain.minFilter = THREE.LinearFilter; grain.needsUpdate = true; return grain;
+}
 const BRUIT = `
   float hs(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-  float br(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1., 0.)), f.x), mix(hs(i + vec2(0., 1.)), hs(i + vec2(1., 1.)), f.x), f.y); }
+  uniform sampler2D grain; // le même bruit, lu dans une petite image au lieu d'être recalculé
+  float br(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return textureLod(grain, (i + f + .5) / 256., 0.).r; }
   float fb(vec2 p){ return br(p) * .55 + br(p * 2.1 + 3.7) * .3 + br(p * 4.3 + 9.1) * .15; }`;
 // Liseré froid qui détache les volumes du fond, comme une lampe placée derrière la table.
 const LISERE = (f: string) => `#include <opaque_fragment>`.replace('#include', `{ vec3 vw = normalize(vViewPosition); float ri = pow(1. - max(dot(normal, vw), 0.), 3.2); vec3 nw = inverseTransformDirection(normal, viewMatrix); outgoingLight += vec3(.34, .52, .72) * ri * ${f} * smoothstep(-.2, .7, nw.y + .35 * -nw.z); if (!(dot(outgoingLight, vec3(1.)) < 1e4)) outgoingLight = vec3(0.); outgoingLight = clamp(outgoingLight, 0., 6.); }\n#include`);
+
+// Une lampe trop loin n'éclaire pas : on saute son calcul.
+const LAMPES = THREE.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight/g, 'if ( directLight.visible ) RE_Direct( directLight');
 
 /** Matière des objets sculptés : bois veiné, pierre moussue, métal usé, arêtes éclaircies au pinceau. */
 export function peinture() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 }), u = { guerre: { value: 0 }, eclat: { value: 1 }, foyers: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 1)) } }; m.userData.u = u;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
+    Object.assign(s.uniforms, u, { grain: { value: imageGrain() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 teinte; attribute vec3 loc; varying vec4 vT; varying vec3 vL, vB, vM;').replace('#include <project_vertex>', '#include <project_vertex>\nvT = teinte; vL = loc; mat4 mm = modelMatrix;\n#ifdef USE_INSTANCING\nmm = modelMatrix * instanceMatrix;\n#endif\nvB = mat3(mm) * normal; vM = (mm * vec4(transformed, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vT; varying vec3 vL, vB, vM; uniform float guerre, eclat; uniform vec4 foyers[6]; float rug = .8, met = 0.; ${BRUIT}`)
       .replace('#include <color_fragment>', `
@@ -75,11 +85,13 @@ export function peinture() {
           float ta = smoothstep(.60, .66, fb(vM.xz * 1.15 + 21.)) * smoothstep(.5, .9, nw.y) * step(vM.y, .06); col = mix(col, vec3(.05, .018, .014), ta * .72); rug = mix(rug, .45, ta);
           float su = 0.; for (int i = 0; i < 6; i++) su = max(su, smoothstep(1.05, .55, distance(vM, foyers[i].xyz) / foyers[i].w + (gros - .5) * .8)); col = mix(col, vec3(.011, .010, .010) + col * .05, su * .95); rug = mix(rug, .97, su); met *= 1. - su; }
         diffuseColor.rgb = col;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = met;')
+      .replace('#include <lights_fragment_begin>', LAMPES).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = met;')
       .replace('#include <opaque_fragment>', LISERE('(k < 1.5 ? .16 : .34) * (.3 + diffuseColor.rgb * 2.)').replace('#include', 'if (k > 8.5) outgoingLight = vT.rgb * vec3(2.1, 1.8, 1.7) * eclat;\n#include'));
   };
   m.customProgramCacheKey = () => 'peinture'; return m;
 }
+/** Premier passage qui ne note que la profondeur : ensuite, seule la surface visible est peinte, jamais ce qui est caché derrière. */
+export function profondeur() { return new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); }
 /** Figurine : les textures du PC, sans trait d'encre, avec un pinceau plus contrasté et le liseré. */
 export function peau(p: THREE.MeshStandardMaterial) {
   const m = new THREE.MeshStandardMaterial({ map: p.map, normalMap: p.normalMap, roughnessMap: p.roughnessMap, metalnessMap: p.metalnessMap, roughness: 0.95, metalness: 0.45, side: THREE.DoubleSide, normalScale: new THREE.Vector2(1.5, 1.5) }); m.map!.anisotropy = 8;
