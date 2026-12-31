@@ -1,13 +1,15 @@
 """Suie vivante des Éteints : racines noires qui sortent des cratères et des brèches, avec quelques braises mauves."""
 from cour import *
 o = Objet(9); r = o.r; NOIR = ['17141B', '1E1A24', '120F15']
-def racine(x, y, z, cap, l, ep, monte=.0, n=6):
-    ep *= 1.55
-    """Suite de tronçons de plus en plus fins ; retombe vers le sol."""
+def racine(x, y, z, cap, l, ep, monte=.0, n=9):
+    """Suite de tronçons ronds de plus en plus fins, qui se chevauchent ; retombe vers le sol."""
+    ep *= 1.9
     for i in range(n):
-        k = 1 - i / n; pas = l / n; cap += r.uniform(-.55, .55); vz = monte * (1 - 2.1 * i / n)
-        q = (x + math.cos(cap) * pas, y + math.sin(cap) * pas, max(.015, z + vz * pas)); o.barre(r.choice(NOIR), (x, y, z), q, ep * (.25 + .75 * k)); o.p('boule', r.choice(NOIR), *q, *([ep * (.4 + 1.6 * k)] * 3))
-        if i == n // 2 and r.random() < .7: o.p('boule', '!8E6BD8', q[0], q[1], q[2] + ep * (.3 + .6 * k), .055, .055, .045)
+        k = 1 - i / n; pas = l / n; cap += r.uniform(-.5, .5); vz = monte * (1 - 2.1 * i / n); e = ep * (.16 + .84 * k)
+        q = (x + math.cos(cap) * pas, y + math.sin(cap) * pas, max(.012, z + vz * pas)); d = [b - a for a, b in zip((x, y, z), q)]; h = math.hypot(*d)
+        o.p('rond', r.choice(NOIR), *[(a + b) / 2 for a, b in zip((x, y, z), q)], e, e, h * 1.18 + e * .3, 0, math.degrees(math.acos(d[2] / h)), math.degrees(math.atan2(d[1], d[0])))
+        if i in (0, 2): o.p('boule', r.choice(NOIR), *q, e * 1.25, e * 1.25, e * 1.15)
+        if i == 4 and r.random() < .75: o.p('boule', '!4A22C8', q[0], q[1], q[2] + e * .35, .06, .06, .045)
         x, y, z = q
 def nid(cx, cy, z, n, l, ep, vers, ouvert=math.pi, monte=.8):
     for i in range(n): racine(cx + r.gauss(0, .1), cy + r.gauss(0, .1), z, vers + (i / max(1, n - 1) - .5) * 2 * ouvert, l * r.uniform(.6, 1.1), ep * r.uniform(.7, 1.1), monte * r.uniform(.2, 1))
