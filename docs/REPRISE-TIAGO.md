@@ -126,3 +126,15 @@ Le filtre cherchait rendu( en début de ligne. Les cinq variantes BD utilisaient
 https://board-games-my2l0yrgf-warlo51s-projects.vercel.app/horde — HTML et GLB vérifiés en HTTP 200 via Vercel, empreinte du GLB identique. Dans BoardGames-horde, python outils/horde/apercu_sl04.py avec NumPy reconstruit l’étude à partir de la topologie SL-03. Elle reprend la déformation de volumes_sl04.py sur les sommets existants, normales adaptées et pelle mesurée 1,50 × 0,32 m. Échelle transversale du jeu ramenée de 1,24 à 1,14. Rendus Three.js face, trois quarts, profil, dos et frappe contrôlés. Les règles passent sous Node 24. Le GLB de prévisualisation est une étude, distincte de la nouvelle cuisson Blender du PC. Ne pas remplacer le GLB sans comparer les deux. Vérifier docs/SL-04.sha256 (41 fichiers) et, depuis Blender-Horde, design/SL-04/atelier.sha256.
 
 Dernier reçu consulté encore ancien. Suite : installation Windows, vérification de node commander.mjs (installation.pret doit valoir true et les 19 recettes doivent être dans installation-personnages.json), revue de apercu-essai-personnages.png, redémarrage du conteneur IllustrationLab pour la nouvelle lecture du catalogue. Vérifier le GLB réellement fabriqué avant validation de la série. Ne pas pousser main sans accord.
+
+## 26. Installation Windows confirmée
+
+Maxime a installé et redémarré. Reçu du 31/12/2026 à 14 h 43 (Paris), SL-04, aucun écart de scripts ou visages. Les 8 empreintes de l’atelier sont conformes. 19 recettes et 19 entrées correspondantes dans le catalogue dont tiago-sl04. Test Windows 37 s, 9 028 triangles, quatre vues contrôlées. La pelle déborde sur certains cadrages de contrôle. Fabrication demandée via commander.mjs, identifiant tiago-sl04-pc-01.
+
+## 27. Fabrication réelle terminée et intégrée sur horde
+
+IllustrationLab/data/blender/resultats/tiago-sl04-pc-01/ contient modele.blend, modele.glb, aperçu et rapport. Temps dans la file active 97,6 s. Blender 5.3.1, 9 028 triangles, 523 944 octets. L’empreinte de la recette correspond à tiago_sl04.py. GLB copié à l’identique dans public/horde/3d/tiago-sl04-pc.glb et chargé par FICHIER. node tests/tiago-sl04.mjs confirme la compatibilité des 23 os, des matrices, des axes et paumes. Deux zéros de translation différaient uniquement par leur signe. Contrôle Three.js face, trois quarts, profil, dos, plongée et frappe. Variante d’étude toujours disponible pour comparaison.
+
+## 28. Prévisualisation SL-04 PC à valider
+
+https://board-games-kzjubwlg9-warlo51s-projects.vercel.app/horde — accès Vercel du projet. Build réussi, HTML et GLB servis en 200, fichier déployé identique octet par octet à celui du PC. docs/SL-04-PC.sha256 vérifie 43 fichiers. Scénario mobile simulé de l’étape 21 rejoué avec le GLB PC et capture du duel, 2 actions restantes, +1 XP, caméra fixe enregistrée. Pas de mesure de performance sur téléphone réel. Seul Tiago est remplacé. En attente de validation de Maxime avant publication et déclinaison sur les autres héros. Prochaine sculpture proposée pour Marcel.

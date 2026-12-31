@@ -7,7 +7,7 @@ import { borde, encre } from './miniature';
 
 export type Modele = 'nadia' | 'marcel' | 'ines' | 'tiago' | 'soline' | 'anselme' | 'trainard' | 'cavaleur' | 'vigile' | 'souffleur' | 'murmure' | 'passeur';
 // fichiers dont le nom diffère ; les anciens héros (nadia.glb, tiago.glb…) restent à côté pour revenir en arrière
-const FICHIER: Partial<Record<Modele, string>> = { murmure: 'murmurante', nadia: 'nadia-bus', marcel: 'marcel-petanque', ines: 'ines-reseau', tiago: 'tiago-etude-sl04', soline: 'soline-braise', anselme: 'anselme-mousse' };
+const FICHIER: Partial<Record<Modele, string>> = { murmure: 'murmurante', nadia: 'nadia-bus', marcel: 'marcel-petanque', ines: 'ines-reseau', tiago: 'tiago-sl04-pc', soline: 'soline-braise', anselme: 'anselme-mousse' };
 const ECHELLE: Record<Modele, number> = { nadia: 0.74, marcel: 0.74, ines: 0.74, tiago: 0.75, soline: 0.74, anselme: 0.74, trainard: 0.665, cavaleur: 0.66, vigile: 0.71, souffleur: 0.78, murmure: 0.72, passeur: 0.72 };
 type V = [number, number, number];
 // Une pose : direction de chaque membre, dans le repère du buste (x à gauche, y en haut, z devant), et inclinaisons en radians.
