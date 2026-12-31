@@ -164,3 +164,7 @@ Le script vérifie le SHA-256 source, élargit la taille et arrondit le ventre a
 [Version à valider](https://board-games-6grl9668i-warlo51s-projects.vercel.app/horde). Accès Vercel authentifié. HTTP 200 pour /horde et le GLB de Marcel, identique octet par octet à celui du dépôt. Les 47 empreintes de docs/SL-05.sha256 sont vérifiées.
 
 Comparaison Three.js avant/après en six vues, puis test local sous Chromium 390 × 844 avec rendu logiciel. Partie nuit, graine 42, Marcel et Inès, traînard blessé en (9,10), plaie 3. Lancer à deux cases, seuil 4+, 5 dégâts, élimination, 2 actions restantes et 1 XP. Caméra fixe sélectionnée et mémorisée. Tests de règles passés avec Node 24. Aucun relevé de performance sur téléphone physique. Valider le volume du ventre, la moustache et la lecture en plongée avant de décliner le style. Pas de publication en production.
+
+## 33. Validation de Maxime le 31 décembre 2026
+
+Maxime a validé ensemble Tiago SL-04 PC et Marcel SL-05 dans la prévisualisation de l’étape 32. Référence visuelle 4f0bd33, 47 empreintes dans docs/SL-05.sha256. Utiliser les GLB terminés pour les comparaisons. La recette brute de Marcel requiert encore la finition de l’étape 31. Conserver les réglages de caméra et d’encrage. Pour les autres héros, comparer les six vues et une attaque sur plateau avec ces références avant de demander une nouvelle validation. Nadia est proposée pour la prochaine étude.

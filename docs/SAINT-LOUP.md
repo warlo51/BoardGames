@@ -1,6 +1,6 @@
-# Horde · Saint-Loup · SL-05 en prévisualisation
+# Horde · Saint-Loup · SL-05 validé
 
-Lire les étapes 29 à 32 du journal REPRISE-TIAGO.md. Vérifier `sha256sum -c docs/SL-05.sha256`. [Prévisualisation](https://board-games-6grl9668i-warlo51s-projects.vercel.app/horde) avec Marcel SL-05 et Tiago SL-04 PC. Sélectionner Marcel et contrôler son profil, sa moustache et son lancer. La finition est appliquée au GLB après Blender. Attendre la validation de Maxime avant main.
+Lire les étapes 29 à 32 du journal REPRISE-TIAGO.md. Vérifier `sha256sum -c docs/SL-05.sha256`. [Prévisualisation](https://board-games-6grl9668i-warlo51s-projects.vercel.app/horde) avec Marcel SL-05 et Tiago SL-04 PC. Sélectionner Marcel et contrôler son profil, sa moustache et son lancer. La finition est appliquée au GLB après Blender. Maxime a validé les deux figurines le 31 décembre 2026, voir étape 33.
 
 ## Historique SL-04 PC
 
