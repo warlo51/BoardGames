@@ -103,3 +103,34 @@
   .email,.email.or { min-height:41px; font-size:19px; padding:6px 14px; }
   .equipe { grid-template-columns:repeat(6,minmax(0,1fr)); }
 }
+
+/* Le dé tourne autour de son centre puis montre la valeur tirée par les règles. */
+.arme-duel { display:grid; border-block:1px solid #b98c5355; padding:5px; font-size:14px; text-align:center; }
+.arme-duel strong { color:var(--jaune); font:700 21px/1.1 var(--plaque); }
+.jet.duel { grid-template-columns:auto auto; column-gap:18px; padding:9px 18px; border-width:2px; }
+.duel .faces { grid-area:1/1/4/2; align-self:center; gap:12px; }
+.duel > b { text-transform:uppercase; font-weight:700; font-size:29px; }
+.duel:not(.rate) > b { color:var(--jaune); }
+.jet .faces .face { --d:min(44px,9vw); width:var(--d); height:var(--d); perspective:320px; background:none; animation:none; }
+.cube { position:relative; display:block; width:100%; height:100%; transform-style:preserve-3d; animation:jet-duel .65s calc(var(--i)*45ms) cubic-bezier(.15,.55,.25,1) backwards; }
+.cube :deep(svg) { position:absolute; inset:0; width:100%; height:100%; backface-visibility:hidden; border:1px solid #cfa568; border-radius:14%; background:linear-gradient(130deg,#fff8e4,#ecc785); box-shadow:inset 0 0 5px #76451988; transform:translateZ(calc(var(--d)/2)); }
+.cube :deep(svg:nth-child(2)) { transform:rotateY(180deg) translateZ(calc(var(--d)/2)); }
+.cube :deep(svg:nth-child(3)) { transform:rotateY(90deg) translateZ(calc(var(--d)/2)); }
+.cube :deep(svg:nth-child(4)) { transform:rotateY(-90deg) translateZ(calc(var(--d)/2)); }
+.cube :deep(svg:nth-child(5)) { transform:rotateX(90deg) translateZ(calc(var(--d)/2)); }
+.cube :deep(svg:nth-child(6)) { transform:rotateX(-90deg) translateZ(calc(var(--d)/2)); }
+.non .cube :deep(svg) { color:#b6c4ce; background:linear-gradient(#364552,#172331); border-color:#60727c; }
+.crit .cube :deep(svg) { background:linear-gradient(#fff596,#ffa600); border-color:#ffcd59; }
+@keyframes jet-duel {
+  0% { transform:translateY(-28px) rotateX(-400deg) rotateY(510deg) scale(.5); }
+  65% { transform:translateY(4px) rotateX(38deg) rotateY(-27deg); }
+  83% { transform:translateY(-5px) rotateX(-11deg) rotateY(8deg); }
+  100% { transform:none; }
+}
+@media(max-width:700px) {
+  .jet.duel { grid-template-columns:1fr; gap:2px; padding:6px 12px; }
+  .duel .faces { grid-area:auto; }
+  .duel > b { font-size:23px; }
+  .duel > span,.duel small { font-size:14px; }
+}
+@media(prefers-reduced-motion:reduce) { .cube { animation:none; } }

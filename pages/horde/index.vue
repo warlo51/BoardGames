@@ -11,6 +11,7 @@
         <button class="email" :class="{ or: !sauvegarde }" @click="recruter(true)">Nouvelle partie <span>→</span></button>
         <button class="email" @click="regles = true">Comment jouer</button>
         <button class="email" @click="options = !options" :aria-expanded="options">Réglages <span>{{ options ? '−' : '+' }}</span></button>
+        <button v-if="options" class="vitesse" :aria-pressed="cameraCombat" @click="changerCamera">Caméra · {{ cameraCombat ? 'Duel' : 'Plateau fixe' }}</button>
         <button v-if="options" class="vitesse" :aria-pressed="vite" @click="vite = !vite">Vitesse des zombies · {{ vite ? 'Rapide' : 'Normale' }}</button>
         <p v-if="panne" role="alert">{{ panne }}</p>
       </div>
@@ -60,9 +61,13 @@
       <div v-if="annonce?.nom" :key="annonce.nom" class="annonce" :class="{ pouvoir: annonce.pouvoir }" role="status"><HordePouvoir v-if="annonce.k" class="fond" :k="annonce.k" :couleur="couleurDe(annonce.k)" /><img v-else-if="annonce.image" :src="annonce.image" alt=""><small v-if="annonce.des[0]">{{ annonce.des[0] }} + {{ annonce.des[1] }}<template v-if="bonusNuit"> + {{ bonusNuit }} (la nuit avance)</template></small><b>{{ annonce.nom }}</b><span>{{ annonce.texte }}</span></div>
       <p v-if="message" class="message" :class="{ illustre: vignette }" role="status"><img v-if="vignette" :src="vignette" alt="">{{ message }}</p>
 
-      <div v-if="jet" :key="jet.cle" class="jet" :class="{ rate: jet.rate, ennemi: jet.ennemi }" role="status">
+      <div v-if="jet" :key="jet.cle" class="jet" :class="{ duel: !jet.ennemi, rate: jet.rate, ennemi: jet.ennemi }" role="status">
         <small>{{ jet.titre }}</small>
-        <div class="faces"><span v-for="(d, i) in jet.des" :key="i" class="face" :class="d.c" :style="{ '--i': i }"><HordeDe :n="d.n" /></span></div>
+        <div class="faces"><span v-for="(d, i) in jet.des" :key="i" class="face" :class="d.c" :style="{ '--i': i }"><span class="cube" role="img" :aria-label="`Dé ${d.n}`">
+            <HordeDe :n="d.n" /><HordeDe :n="7 - d.n" />
+            <HordeDe :n="axeDe(d.n)" /><HordeDe :n="7 - axeDe(d.n)" />
+            <HordeDe :n="axeDe(axeDe(d.n))" /><HordeDe :n="7 - axeDe(axeDe(d.n))" />
+          </span></span></div>
         <b>{{ jet.verdict }}</b><span>{{ jet.detail }}</span>
         <div v-if="jet.malus" class="second"><span class="face" :class="jet.malus.ok ? 'crit' : 'non'"><HordeDe :n="jet.malus.de" /></span><p><b>{{ R.MALUS[jet.malus.m].nom }} {{ jet.malus.ok ? 'subi' + (jet.malus.m === 'entrave' ? 'e' : '') : 'évité' + (jet.malus.m === 'entrave' ? 'e' : '') }}</b>{{ jet.malus.ok ? R.MALUS[jet.malus.m].texte : `il fallait ${jet.malus.seuil} ou plus` }}</p></div>
       </div>
@@ -73,6 +78,7 @@
         <dl class="carac"><div><dt>Vie</dt><dd>{{ vu.vie }}<small v-if="vu.vie < vu.z.vie">/{{ vu.z.vie }}</small></dd></div><div><dt>Résistance</dt><dd>{{ vu.z.dur }}</dd></div><div><dt>Puissance</dt><dd>{{ vu.z.mal }}<small v-if="vu.z.critique > vu.z.mal">crit. {{ vu.z.critique }}</small></dd></div><div><dt>Mouvement</dt><dd>{{ vu.pas }}</dd></div></dl>
         <p class="menace">Touche à {{ vu.z.toucher }}+. <template v-if="vu.z.malus"><b>{{ R.MALUS[vu.z.malus.m].nom }}</b> à {{ vu.z.malus.de }}+ : {{ R.MALUS[vu.z.malus.m].texte }}.</template><template v-else>Aucun malus.</template></p>
         <template v-if="prevision">
+          <div class="arme-duel"><strong>{{ prevision.a.nom }}</strong><span>{{ prevision.a.jets }} dé{{ prevision.a.jets > 1 ? 's' : '' }} · touche à {{ prevision.a.toucher }}+ · critique à {{ prevision.a.des }}+</span></div>
           <ul><li><b>{{ pour(prevision.c.toucher) }}</b>toucher</li><li><b>{{ pour(prevision.c.critique) }}</b>critique</li><li><b>{{ pour(prevision.c.tuer) }}</b>éliminer</li></ul>
           <button class="gros attaquer" @click="attaquer">Attaquer<small>{{ HEROS[heros.id].nom }}, {{ prevision.gratuit ? 'gratuit' : '1 action' }}</small></button>
         </template>
@@ -172,6 +178,7 @@
       <div class="carte" role="dialog" aria-modal="true" aria-label="Menu">
         <button class="gros jaune" @click="menu = false">Continuer</button>
         <button class="gros" @click="regles = true">Comment jouer</button>
+        <button class="gros" :aria-pressed="cameraCombat" @click="changerCamera">Caméra · {{ cameraCombat ? 'Duel' : 'Plateau fixe' }}</button>
         <button class="gros" @click="vite = !vite">{{ vite ? 'Zombies : vitesse rapide' : 'Zombies : vitesse normale' }}</button>
         <button class="gros discret" @click="menu = false; quitter()">Quitter, la partie est gardée</button>
       </div>
@@ -209,6 +216,12 @@ const etat = ref<Etat | null>(null), sauvegarde = ref<Etat | null>(null);
 const choix = reactive(Object.fromEntries(ORDRE.map((id) => [id, { pris: ['nadia', 'tiago', 'soline', 'anselme'].includes(id), joueur: '' }])) as Record<HerosId, { pris: boolean; joueur: string }>);
 const niveau = ref<Niveau>('balade'), choisi = ref<HerosId>('nadia'), passe = ref<string[]>([]);
 const occupe = ref(false), horde = ref(false), visee = ref<null | 'petard' | 'eclat' | SortId>(null), annonce = ref<{ des: [number, number]; nom: string; texte: string; image?: string; k?: HerosId | SortId; pouvoir?: boolean } | null>(null), fiche = ref(false), vignette = ref(''), menu = ref(false), regles = ref(false), vite = ref(false), message = ref(''), trouvaille = ref<Objet | null>(null);
+const cameraCombat = ref(true);
+function changerCamera() {
+  cameraCombat.value = !cameraCombat.value;
+  if (scene) scene.reglage.combat = cameraCombat.value;
+  try { localStorage.setItem('horde-camera', cameraCombat.value ? 'duel' : 'fixe'); } catch { /* session seule */ }
+}
 let scene: Scene | undefined, minuterie: ReturnType<typeof setTimeout> | undefined;
 
 const heros = computed(() => etat.value?.heros.find((h) => h.id === choisi.value));
@@ -225,10 +238,12 @@ const pour = (p: number) => `${Math.round(p * 100)} %`;
 const proie = ref<number | null>(null), jet = ref<Lancer | null>(null);
 // Une carte de dés, la même pour un héros et pour un zombie.
 interface Lancer { cle: number; titre: string; des: { n: number; c: 'crit' | 'ok' | 'non' }[]; verdict: string; detail: string; rate?: boolean; ennemi?: boolean; malus?: Extract<Fait, { t: 'mord' }>['malus'] }
-let cleJet = 0;
+// Les faces opposées totalisent sept. La face de devant est le résultat du moteur.
+const axeDe = (n: number) => Math.min(n, 7 - n) % 3 + 1;
+let cleJet = 0, gainCombat = 0;
 function montrer(f: Extract<Fait, { t: 'jet' | 'mord' | 'malus' }>) {
   clearTimeout(finJet); message.value = ''; const cle = ++cleJet, face = (n: number, toucher: number, critique = 6) => ({ n, c: n >= critique ? 'crit' as const : n >= toucher ? 'ok' as const : 'non' as const });
-  if (f.t === 'jet') { jet.value = { cle, titre: `${f.arme}, touche à ${f.toucher}+`, des: f.des.map((d) => face(d, f.toucher, f.critique)), rate: !f.degats, verdict: !f.degats ? 'Raté' : f.des.some((d) => d >= f.critique) ? 'Coup critique' : 'Touché', detail: f.degats ? `${f.degats} dégât${f.degats > 1 ? 's' : ''}, ${f.reste ? `encore ${f.reste} de vie` : 'éliminé'}` : 'Aucun dé n’a atteint la cible.' }; return; }
+  if (f.t === 'jet') { jet.value = { cle, titre: `${f.arme}, touche à ${f.toucher}+`, des: f.des.map((d) => face(d, f.toucher, f.critique)), rate: !f.degats, verdict: !f.degats ? 'Raté' : f.des.some((d) => d >= f.critique) ? 'Coup critique' : 'Touché', detail: (f.degats ? `${f.degats} dégât${f.degats > 1 ? 's' : ''}, ${f.reste ? `encore ${f.reste} de vie` : 'éliminé'}` : 'Aucun dé n’a atteint la cible.') + (gainCombat ? ` · +${gainCombat} XP` : '') }; return; }
   const z = R.ZOMBIES[etat.value!.zombies.find((b) => b.id === f.id)!.sorte], nom = HEROS[f.qui!].nom;
   if (f.t === 'malus') { const { nom: quoi, texte } = R.MALUS[f.m]; jet.value = { cle, ennemi: true, titre: `${z.nom} maudit ${nom}, réussit à ${f.seuil}+`, des: [face(f.de, f.seuil, 7)], rate: !f.ok, verdict: f.ok ? quoi : 'Évité', detail: f.ok ? texte : 'La malédiction échoue.' }; return; }
   const rate = f.de! < z.toucher;
@@ -388,7 +403,10 @@ async function taper(t: Tape) {
 }
 async function attaquer() {
   const p = prevision.value; if (!p || occupe.value) return;
-  await executer(photo(), R.frapper(etat.value!, heros.value!, p.b), 'Ce zombie n’est plus à portée.', true);
+  const h = heros.value!, avant = photo(), xp = h.xp;
+  const faits = R.frapper(etat.value!, h, p.b);
+  gainCombat = h.xp - xp;
+  await executer(avant, faits, 'Ce zombie n’est plus à portée.', true);
 }
 function lacher() { proie.value = null; reperer(); }
 function renoncer() { visee.value = null; message.value = ''; reperer(); }
@@ -480,6 +498,11 @@ function mesurer() { // place prise par le tiroir : en bas, ou à droite sur un 
 let veilleur: ResizeObserver | undefined;
 watch(bas, (b) => { veilleur?.disconnect(); if (b) veilleur?.observe(b); });
 onMounted(async () => {
+  cameraCombat.value = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try {
+    const choixCamera = localStorage.getItem('horde-camera');
+    if (choixCamera) cameraCombat.value = choixCamera === 'duel';
+  } catch { /* stockage indisponible */ }
   try {
     const s = JSON.parse(localStorage.getItem(CLE_EQUIPE) ?? localStorage.getItem('blemes-equipe-2') ?? 'null'); if (s) { for (const id of ORDRE) Object.assign(choix[id], s.choix[id]); if (s.niveau in NIVEAUX) niveau.value = s.niveau; }
     // Le jeu s'est d'abord appelé « Rue des Blêmes » : une partie commencée sous ce nom est reprise telle quelle.
@@ -493,6 +516,7 @@ onMounted(async () => {
     if (!toile.value) return;
     scene = creerScene(toile.value, { tape: taper, jet: montrer, annonce: (a) => { if (a) jet.value = null; annonce.value = a && { ...a, image: a.pouvoir ? '' : I.imgVague(a.nom), k: a.pouvoir, pouvoir: !!a.pouvoir }; } });
   } catch (e) { console.error(e); panne.value = 'Ce navigateur n’arrive pas à afficher la 3D. Essaie avec Chrome ou Safari à jour.'; return; }
+  scene.reglage.combat = cameraCombat.value;
   scene.accorder(R.nouvellePartie((['nadia', 'marcel', 'soline', 'anselme'] as HerosId[]).map((id) => ({ id, joueur: '' })), 'nuit', 4));
   veilleur = new ResizeObserver(mesurer);
   pret.value = true;

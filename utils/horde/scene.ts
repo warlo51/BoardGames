@@ -153,7 +153,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   let etat: Etat | null = null, marques: Marques = { cases: [], cibles: new Map(), gestes: [], heros: null, visee: false };
 
   // --- moteur d'animation ---
-  const reglage = { vitesse: 1 };
+  const reglage = { vitesse: 1, combat: true };
   let ombres = 2;
   const doux = (t: number) => t * t * (3 - 2 * t);
   const attendre = (s: number) => anime(s, () => {});
@@ -229,7 +229,33 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     camera.position.copy(depart); camera.updateMatrixWorld();
     void viser({ x: cam.target.x + mx + (L - 1) / 2, y: cam.target.z + mz + (H - 1) / 2 }, camera.position.distanceTo(cam.target));
   }
-  cam.addEventListener('start', () => { vol++; });
+  // Vue temporaire distincte : le panoramique et le zoom du joueur restent intacts.
+  const duel = camera.clone(), centre = new THREE.Vector3(), axe = new THREE.Vector3();
+  const pivot = new THREE.Vector3(), direction = new THREE.Vector3();
+  let fondu = 0, distanceDuel = 0, interrompu = false;
+  cam.addEventListener('start', () => { vol++; interrompu = true; fondu = 0; });
+  function preparerDuel(depart: THREE.Vector3, cible: Case) {
+    const fin = new THREE.Vector3(wx(cible.x), 0, wz(cible.y));
+    centre.lerpVectors(depart, fin, 0.5).y = 0.78;
+    axe.subVectors(fin, depart).setY(0);
+    const ecart = axe.length();
+    // Trois quarts depuis le côté le plus proche de la vue du joueur.
+    axe.set(-axe.z, 0, axe.x).normalize();
+    if (axe.dot(direction.subVectors(camera.position, cam.target)) < 0) axe.negate();
+    axe.y = 0.83; axe.normalize();
+    distanceDuel = Math.max(4.3, (ecart + 1.65) / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * (1 - cote / toile.clientWidth)));
+    interrompu = false;
+  }
+  function vueCombat() {
+    if (!fondu || interrompu || !reglage.combat) return camera;
+    duel.copy(camera, false);
+    pivot.lerpVectors(cam.target, centre, fondu);
+    const distance = direction.subVectors(camera.position, cam.target).length();
+    direction.normalize().lerp(axe, fondu).normalize();
+    duel.position.copy(pivot).addScaledVector(direction, THREE.MathUtils.lerp(distance, distanceDuel, fondu));
+    duel.lookAt(pivot);
+    return duel;
+  }
   function cadrer(c: Case) { demo = false; dimensionner(); const p = toile.clientHeight > toile.clientWidth; camera.position.set(wx(c.x) + 0.5, 12.5, wz(c.y) + 10); cam.target.set(wx(c.x), 0, wz(c.y)); return viser(c, p ? 17 : 14); }
 
   // --- toucher : la figurine ou le repère le plus proche du doigt, sinon la case ---
@@ -359,7 +385,13 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       } else if (f.t === 'avance') { // les zombies partent presque ensemble
         attentes.push(saute(pionsB.get(f.id)!, f.chemin, 0.21)); await attendre(0.07);
       } else if (f.t === 'jet') { // les dés de l'arme roulent dans l'interface, puis le coup part
-        crit = f.des.some((d) => d >= f.critique); tourner(pionsH.get(f.qui)!.g, f.vers); options.jet(f); await attendre(1);
+        crit = f.des.some((d) => d >= f.critique);
+        const acteur = pionsH.get(f.qui)!.g;
+        tourner(acteur, f.vers); options.jet(f);
+        if (reglage.combat) {
+          preparerDuel(acteur.position, f.vers);
+          await anime(1, t => { if (!interrompu) fondu = doux(Math.min(1, t / 0.74)); });
+        } else await attendre(1);
       } else if (f.t === 'blesse') {
         const p = pionsB.get(f.id); if (!p) continue; const x = p.g.position.x; p.figure?.joue('touche', 0.5);
         if (arc) { const z = p.g.position.clone().setY(0.75); if (arc.distanceTo(z) > 0.5) await projectile(arc, z, '#9fdcff', 0.5, 0.6); fx.foudre(z, 2); arc = z; }
@@ -443,6 +475,8 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       else if (f.t === 'fin') { await attendre(0.8); }
     }
     await Promise.all(attentes); await attendre(0.05);
+    if (fondu) await anime(0.38, t => { if (!interrompu) fondu = 1 - doux(t); });
+    fondu = 0;
     accorder(apres);
   }
 
@@ -520,7 +554,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     (dalles.material as THREE.MeshBasicMaterial).opacity = 0.62 + Math.sin(vie * 3) * 0.12;
     if (actifs || ombres > 0) { rendu.shadowMap.needsUpdate = true; ombres--; }
     const px = camera.position.x, pz = camera.position.z; if (secousse > 0.01) { camera.position.x += (Math.random() - 0.5) * secousse; camera.position.z += (Math.random() - 0.5) * secousse; secousse *= 0.86; }
-    rendu.render(scene, camera); camera.position.x = px; camera.position.z = pz;
+    rendu.render(scene, vueCombat()); camera.position.x = px; camera.position.z = pz;
   }
 
   dimensionner();

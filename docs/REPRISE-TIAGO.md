@@ -82,3 +82,29 @@ Rendus isolés WebGL des six GLB du dépôt. Cinq héros partageaient la même o
 ## 15. Preview à valider
 
 https://board-games-du7vf7hzx-warlo51s-projects.vercel.app/horde — accès Vercel du projet, redirection pour les visiteurs anonymes. Build Nuxt réussi, vercel curl /horde 200, titre et nouveau fond confirmés. tests/horde.test.ts OK avec Node 24 hors NAS. Second test Chromium logiciel, douze GLB et matieres.jpg présents, équipe, difficulté, entrée sur le plateau, quitter et reprendre OK. Pas de test sur téléphone physique ni de partie complète manuelle. Les illustrations de butin, le décor 3D et la chorégraphie des combats restent ceux du jeu. Le modèle de Tiago n’a pas été refabriqué. Suite : attendre validation explicite de Maxime avant main. Pour la sculpture, commencer par les épaules de Tiago, puis veste et ventre de Marcel, cheveux de Soline, comparaison face/profil/dos et plongée. Conserver les socles et les jambes fixes. Utiliser la file PC si régénération, jamais de Blender sur NAS.
+
+## 16. Fiches partagées SL-01, proposition à valider
+
+Constructeur repéré dans IllustrationLab-3d/3d, test-prompt3d.mjs OK (105 champs). Aucun déploiement d’IllustrationLab ici. Sur le NAS, Blender-Horde/design/SL-01 contient six héros et le zombie en JSON v1 réimportables et en Markdown. Vérification avec node Blender-Horde/design/figer.mjs SL-01 --verifier depuis la racine. Le script détecte les écarts de sources, références, fiches et prompts. Ne jamais écraser SL-01. Le socle et l’accessoire séparé servent au travail Blender. À l’export jeu, socle géré par Three.js, équipement pondéré, squelette conservé. La fiche décrit une cible, pas les mesures des anciens GLB.
+
+## 17. Correction de référence et Tiago
+
+SL-01 est obsolète. Le contrôle a détecté une modification des préréglages pendant le travail (socle de Nadia passé de 1,30 × 0,15 m à 0,97 × 0,12 m). SL-02 est la proposition à utiliser. Sept allers-retours JSON et 77 blocs vérifiés. Ne pas suivre automatiquement les préréglages les plus récents. Comparer les écarts avant de créer une version.
+
+node outils/horde/tiago-sans-bandeau.mjs retire 220 triangles du dessin de Tiago en filtrant les indices de l’export connu. 8 175 triangles restent visibles. Contrôle du visage sous Three.js. Le script refuse un GLB source différent. Pour une nouvelle sculpture, supprimer la pièce bandeau dans Blender à la source. Retour possible via FICHIER dans modeles.ts.
+
+## 18. SL-03 remplace SL-01 et SL-02
+
+Nouveau changement des valeurs par défaut et du texte produit dans IllustrationLab-3d. SL-03 fige désormais aussi le générateur et le schéma (moteur/), au lieu de dépendre de la version en chantier. Depuis Blender-Horde/design/SL-03, exécuter node verifier.mjs puis sha256sum -c sources.sha256. Les sept JSON redonnent exactement les sept Markdown. Budget explicite 12 000, 6,5 têtes, socle de contrôle exclu du GLB, A-pose, arme séparée. Le GLB de sculpture est intermédiaire et non articulé. Seul l’export ultérieur adapté aux os du jeu peut remplacer une figurine. Ne pas utiliser figer.mjs pour vérifier SL-03. Statut proposé.
+
+## 19. Caméra de duel
+
+scene.ts calcule une vue de combat indépendante de la caméra tactique. Centre entre attaquant et cible, Y 0,78, direction latérale la plus proche avec composante verticale 0,83, distance minimale 4,3 ajustée à la portée et au format. Entrée 0,74 s pendant le jet, retour 0,38 s. Le geste du joueur annule le plan. index.vue ajoute le choix Duel ou Plateau fixe aux deux menus, clé horde-camera. Préférence système de réduction des mouvements respectée par défaut. Suite : dés et validation de scène.
+
+## 20. Lecture du combat
+
+index.vue et saint-loup.css affichent arme, seuils et nombre de dés avant l’attaque en conservant les probabilités. Les cubes CSS montrent les valeurs de R.frapper sans relancer les dés. Animation de 650 ms, décalage 45 ms par dé, désactivée en mouvement réduit. Le gain affiché est le delta réel d’XP du héros actif après résolution. Contrôle en vue mobile 390 × 844 avec Tiago contre un traînard blessé, graine 42, dés 2 et 4, 5 dégâts calculés, +1 XP. Aucun changement dans les règles.
+
+## 21. Livraison SL-03 à valider
+
+https://board-games-e13z9cm9k-warlo51s-projects.vercel.app/horde — build réussi. Accès authentifié 200 pour /horde et le GLB de Tiago, empreinte identique à la variante testée. Voir SAINT-LOUP.md et SL-03.sha256 (36 contrôles). Test Node 24 des règles réussi. Chromium logiciel, scénario de contrôle Tiago (9,8), Inès (10,9), traînard (9,9) avec plaie 3, Nuit noire, graine 42. Le jet 2 et 4 laisse 2 actions et donne 1 XP. Vue rapprochée rendue et réglage fixe enregistré. En rendu logiciel, le test ralenti image par image a dépassé 40 s. Contrôle terminé en ne rendant que les images utiles. La fenêtre de niveau doit être fermée avant d’ouvrir le menu en utilisation normale. Pas de mesure de fluidité sur téléphone, pas de test de tous les angles, occultations possibles. Aucun lancement PC, aucune nouvelle sculpture complète ni publication de l’onglet IllustrationLab. Prochaine étape après retour de Maxime : comparer les volumes et contrôler les obstacles de caméra avant de décliner une sculpture sur les six héros.
