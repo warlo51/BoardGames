@@ -4,9 +4,10 @@ import { DESSINS } from './icones';
 import type { ArmeId, HerosId, Objet, Sorte, SortId } from './regles';
 
 const lien = (p: string) => `/horde/img/${p}.webp`;
+const portrait = (id: HerosId) => id === 'tiago' ? 'tiago-fournil' : id;
 export const ACCUEIL = lien('accueil'), ACCUEIL_LARGE = lien('accueil-large'), VICTOIRE = lien('victoire'), DEFAITE = lien('defaite');
-export const imgHeros = (id: HerosId) => lien(`heros/${id}`);
-export const visageHeros = (id: HerosId) => lien(`heros/${id}-visage`);
+export const imgHeros = (id: HerosId) => lien(`heros/${portrait(id)}`);
+export const visageHeros = (id: HerosId) => lien(`heros/${portrait(id)}-visage`);
 export const imgZombie = (s: Sorte) => lien(`zombies/${s}`);
 export const visageZombie = (s: Sorte) => lien(`zombies/${s}-visage`);
 export const imgArme = (a: ArmeId, mini = false) => lien(`armes/${a}${mini ? '-mini' : ''}`);
