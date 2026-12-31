@@ -54,13 +54,38 @@ Dans `figurines.ts`, une couleur qui commence par `!` rend la pièce lumineuse. 
 
 Taux de victoire simulés avec 4 héros (bon joueur / joueur maladroit) : Petite nuit 99 / 62 %, Nuit noire 89 / 21 %, Nuit blanche 59 / 4 %. En fin de partie, les héros sont en moyenne au niveau 4 ou 5. Pour compenser les débuts sans pouvoir, le `flux` de zombies a été baissé d'environ 20 %.
 
-## Direction artistique
+## Direction artistique en production
 
 Retour de l'utilisateur sur la V1 : « ça fait trop enfant ». Donc : sombre, adulte, proportions réalistes, jamais mignon.
 
 - Nuit de pluie froide, bleu nuit et noir, une seule lumière chaude ambre. Matières usées, flaques, débris, un peu de sang séché, pas de gore.
 - Couleurs : nuit `#0b0d0f`, bleu `#15273a`, ambre `#d98a34`, rouge rare `#a3261c`, os `#ddd6c6`. Feu `#ff8a30`, ombres `#8fd08a`, magie des zombies `#7fd4e6` et `#b48cff`.
 - Titres en Saira Extra Condensed.
+
+## Nouvelle direction artistique du 31 décembre 2026
+
+Cible de refonte, encore à intégrer. Sur le NAS, lire `Blender-Horde/README.md` et ouvrir les cinq WebP de `Blender-Horde/references/` depuis la racine Projets Dev. Ce sont des maquettes. Les règles, les valeurs, les sauvegardes et les actions viennent du jeu actuel. Conserver le mode silencieux demandé par Maxime.
+
+**Saint-Loup sous la pluie.** BD franco-belge adulte, gouache et ombres à l’encre, figurines de collection peintes sur des socles pavés à liseré coloré. Garde-robe de quartier, outils du quotidien et magie. Lisibilité en plongée avant le détail des visages. Bleu pétrole #101923, lune #426486, réverbères #FFB454, texte ivoire #F2E8D5. Plaques émaillées sombres, coins coupés, filet laiton, titres condensés, boutons jaune signal, anciens tickets de bus comme motif discret. Réserver le turquoise aux déplacements et au focus, le rouge au danger. Associer formes et symboles aux couleurs.
+
+| Référence | Ce qu’il faut traduire dans le jeu |
+| --- | --- |
+| heros.webp | Comparer chaque portrait à la silhouette de sa figurine à l’échelle réelle du plateau. |
+| accueil.webp | Nadia et Inès face au bus dans la pluie. Menu à gauche. Garder la reprise de partie, les règles et un accueil utilisable si WebGL échoue. |
+| equipe.webp | Six grandes cartes, sélection cochée distincte du focus, don de la carte consultée, difficulté et lancement. Préserver 2 à 4 héros, noms des joueurs et accès tactile aux détails. |
+| plateau.webp | Diorama, commerces en coupe, reflets contenus, lumière ambre localisée. Objectif, phase et départ en haut. Portrait, PV, niveau, XP, actions, équipiers et fin du tour en bas. Garder la vague, les coûts, l’inventaire et les pouvoirs accessibles. Conserver le brouillard des maisons. Adapter à un petit écran. |
+| combat.webp | Reprendre les figurines et les dés du jeu. Avant le jet, garder les probabilités. Distinguer échec, touche et critique. Gros plan bref pour les moments forts, évitable. Afficher dégâts et XP sans bloquer chaque attaque. |
+
+| Héros | Silhouette et accessoire |
+| --- | --- |
+| Nadia | Casquette, parka bordeaux, foulard moutarde au vent, clé en croix. Mobilité. |
+| Marcel | Silhouette ramassée, moustache blanche, béret, veste brique et boule acier. Tir. |
+| Inès | Casque jaune à lampe frontale, veste turquoise, gants et perche isolante. Soutien. |
+| Tiago | Carrure large, barbe et boucles noires, manches ivoire retroussées, tablier violet fariné et pelle à four. Mêlée. |
+| Soline | Cheveux roux, cape orange, canne et flamme dans la main. Feu. |
+| Anselme | Grand chapeau, manteau vert mousse, pelle et lueur spectrale. Ombres. |
+
+**Reprise.** Commencer par une variante isolée de Tiago quand Maxime le demandera. Les douze GLB animés existent déjà. Préserver le squelette, les noms d’os, les points lumineux, les poses, l’échelle et le chargement actuel. Tester le portrait et le pion ensemble, la marche, la frappe et une foule sur mobile. Les réverbères de test restent hors production. Prévisualisation et validation avant publication.
 
 ## Images
 
