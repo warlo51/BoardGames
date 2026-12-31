@@ -33,8 +33,10 @@ export class Acteur {
   get occupe() { return !!this.geste; }
   joue(cles: Cle[], duree: number, faits: [number, () => void][] = [], tient = false, fin?: () => void) { this.avant = this.copie(this.pose); this.fondu = 0; this.geste = { cles, t: 0, duree, faits: [...faits].sort((a, b) => a[0] - b[0]), tient, fin }; }
   repose() { if (this.geste) { this.avant = this.copie(this.pose); this.fondu = 0; } this.geste = null; }
+  directionArme?: number[];
   maj(dt: number) {
     this.vie += dt; const p = this.copie(this.base), L = this.allure, s = Math.sin(this.vie * 1.7), l = Math.sin(this.vie * 0.63);
+    if(this.directionArme) p.fd = [...this.directionArme];
     p.buste[0] += s * 0.018; p.buste[1] += l * 0.035; p.buste[2] += l * (L.roule ?? 0) * 0.35; p.tete[1] += Math.sin(this.vie * 0.41) * 0.16; p.tete[2] += Math.sin(this.vie * 0.9) * (L.roule ?? 0) * 0.5; p.c[1] += -0.006 + s * 0.006; for (const c of ['ag', 'ad'] as const) p[c][1] += s * 0.03;
     if (L.flotte) { this.vol = 0.05 + Math.sin(this.vie * 2.1) * 0.035; p.t[1] += this.vie * 0.25; }
     const g = this.geste;
