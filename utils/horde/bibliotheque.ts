@@ -37,7 +37,7 @@ export async function creerBibliotheque(toile: HTMLCanvasElement, choisi: (id: s
   // --- caméra ---
   const cam = new MapControls(camera, toile), but = { cible: new THREE.Vector3(), place: new THREE.Vector3(), reste: 0 }; cam.enableDamping = true; cam.minDistance = 1.8; cam.maxDistance = 60; cam.maxPolarAngle = 1.4;
   const vise = (c: THREE.Vector3, p: THREE.Vector3, net = false) => { but.cible.copy(c); but.place.copy(p); but.reste = net ? 0 : 1; if (net) { cam.target.copy(c); camera.position.copy(p); cam.update(); } };
-  function tout(net = false) { cadre.visible = false; chaude.intensity = 0; const c = new THREE.Vector3(LARGE + 0.8, 0, Math.min(bas / 2, 9)), k = Math.max(1, 1.6 / camera.aspect); vise(c, c.clone().add(new THREE.Vector3(0, 23 * k, 18 * k)), net); }
+  function tout(net = false) { cadre.visible = false; chaude.intensity = 0; const c = new THREE.Vector3(LARGE + 0.8, 0, Math.min(bas / 2, 10)), k = Math.max(1, 1.6 / camera.aspect); vise(c, c.clone().add(new THREE.Vector3(0, 28 * k, 20 * k)), net); }
   function va(id: string, net = false) {
     const l = lieux.get(id); if (!l) return; const t = Math.max(l.l, l.p * 0.8, 1.35), c = new THREE.Vector3(l.x, 0.55 + t * 0.08, l.z), o = objets.get(id); if (o) { o.geometry.computeBoundingBox(); c.y = Math.max(0.3, o.geometry.boundingBox!.max.y * 0.48); }
     cadre.visible = true; cadre.scale.set(l.l + 0.42, 1, l.p + 0.42); cadre.position.set(l.x, -0.055, l.z); chaude.position.set(l.x - 0.9, 1.7, l.z + l.p / 2 + 0.9); chaude.intensity = 5; vise(c, c.clone().add(new THREE.Vector3(0.75, 0.95, 1.9).multiplyScalar(t * 1.45 * Math.max(1, 1.2 / camera.aspect))), net);
@@ -45,7 +45,8 @@ export async function creerBibliotheque(toile: HTMLCanvasElement, choisi: (id: s
 
   // --- chargement, quelques objets à la fois ---
   const ch = new GLTFLoader(), mat = peinture(), objets = new Map<string, THREE.Mesh>(), file = [...FICHES]; let fini = 0, mort = false;
-  const ouvrier = async () => { for (let f = file.shift(); f && !mort; f = file.shift()) { try { const g = sculpte((await ch.loadAsync(`/horde/3d/decor/${f.id}.glb`)).scene); g.computeBoundingSphere(); const o = new THREE.Mesh(g, mat), l = lieux.get(f.id)!; o.position.set(l.x, 0, l.z); o.castShadow = o.receiveShadow = true; o.userData.id = f.id; scene.add(o); objets.set(f.id, o); } catch (e) { console.error(f.id, e); } avance(++fini); await new Promise((r) => setTimeout(r)); } };
+  const ouvrier = async () => { for (let f = file.shift(); f && !mort; f = file.shift()) { try { const g = sculpte((await ch.loadAsync(`/horde/3d/decor/${f.id}.glb`)).scene); g.computeBoundingSphere(); g.computeBoundingBox(); const o = new THREE.Mesh(g, mat), l = lieux.get(f.id)!; o.position.set(l.x, Math.max(0, -g.boundingBox!.min.y - 0.01), l.z); // l'eau et les bateaux descendent sous le sol : ici on les remonte
+      o.castShadow = o.receiveShadow = true; o.userData.id = f.id; scene.add(o); objets.set(f.id, o); } catch (e) { console.error(f.id, e); } avance(++fini); await new Promise((r) => setTimeout(r)); } };
   const charge = Promise.all([1, 2, 3, 4].map(ouvrier));
 
   // --- choix à la souris : un clic sans glisser ---
@@ -56,11 +57,13 @@ export async function creerBibliotheque(toile: HTMLCanvasElement, choisi: (id: s
 
   const final = imageFinale(rendu, scene, camera), taille = () => { const w = toile.clientWidth, h = toile.clientHeight; if (!w || !h) return; const r = Math.min(2, devicePixelRatio); rendu.setPixelRatio(r); rendu.setSize(w, h, false); final.taille(Math.round(w * r), Math.round(h * r)); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const veille = new ResizeObserver(taille); veille.observe(toile); taille(); tout(true);
+  rendu.shadowMap.autoUpdate = false; let ombre = ''; // les ombres ne sont refaites que si la vue ou les objets changent
   const mesure = { ips: 0 }; let id = 0, avant = 0, images = 0, depuis = 0;
   const image = (t: number) => {
     id = requestAnimationFrame(image); const dt = Math.min(0.1, (t - avant) / 1000); avant = t;
     if (but.reste) { const k = 1 - Math.exp(-dt * 6); cam.target.lerp(but.cible, k); camera.position.lerp(but.place, k); if (camera.position.distanceTo(but.place) < 0.01) but.reste = 0; } cam.update();
-    const r = Math.min(22, Math.max(5, camera.position.distanceTo(cam.target) * 0.75)), pas = r / 256, s = lune.shadow.camera; lune.target.position.set(Math.round(cam.target.x / pas) * pas, 0, Math.round(cam.target.z / pas) * pas); lune.position.copy(lune.target.position).add(new THREE.Vector3(14, 26, 12)); Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 70 }); s.updateProjectionMatrix();
+    const r = Math.min(26, Math.max(5, camera.position.distanceTo(cam.target) * 0.75)), pas = r / 256, s = lune.shadow.camera; lune.target.position.set(Math.round(cam.target.x / pas) * pas, 0, Math.round(cam.target.z / pas) * pas); lune.position.copy(lune.target.position).add(new THREE.Vector3(14, 26, 12)); Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 70 }); s.updateProjectionMatrix();
+    const cle = `${lune.target.position.x},${lune.target.position.z},${r.toFixed(2)},${objets.size}`; if (cle !== ombre) { ombre = cle; rendu.shadowMap.needsUpdate = true; }
     final.rend(); images++; if (t - depuis > 1000) { mesure.ips = Math.round(images * 1000 / (t - depuis)); images = 0; depuis = t; }
   };
   id = requestAnimationFrame(image);
