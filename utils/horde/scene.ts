@@ -7,6 +7,7 @@ import { HAUT, bus, enseignes, sol, texture, ville, wx, wz } from './decor';
 import { cielReflets, creerMatieres } from './matieres';
 import { creerEffets } from './effets';
 import { creerModeles, type Figure, type Modele } from './modeles';
+import { SOCLE, socle } from './miniature';
 import { ZOMBIES, BOUCHES, BOUTIQUES, CAISSES, H, HEROS, L, LAMPES, SORTS, TRANSFO, allumee, interieur, vieDe, touche, voit, zone } from './regles';
 import type { Case, Etat, Fait, HerosId, Malus, Sorte, SortId } from './regles';
 
@@ -49,7 +50,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     m.customProgramCacheKey = () => `contour${e}`;
     return m;
   };
-  const trait = contour(0.004), traitVif = contour(0.02, '#f0e2c4');
+  const contourSocle = contour(0.009, '#07080c'), trait = contour(0.004), traitVif = contour(0.02, '#f0e2c4');
   function piece(geo: THREE.BufferGeometry, t: THREE.Material = trait, m: THREE.Material = chair) {
     const g = new THREE.Group(), corps = new THREE.Mesh(geo, m), bord = new THREE.Mesh(geo, t);
     corps.castShadow = true; corps.receiveShadow = true;
@@ -134,7 +135,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   const dalles = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: carre, transparent: true, depthWrite: false, color: '#9fb4bd' }), L * H);
   dalles.count = 0; dalles.position.y = 0.022; dalles.frustumCulled = false; dalles.renderOrder = 5; scene.add(dalles);
   const rond = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff4a32', transparent: true, depthWrite: false })); rond.visible = false; rond.renderOrder = 6; scene.add(rond); // l'ennemi sélectionné
-  const anneau = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0e2c4', transparent: true, depthWrite: false })); anneau.position.y = 0.03; anneau.visible = false; scene.add(anneau);
+  const anneau = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.45, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0e2c4', transparent: true, depthWrite: false })); anneau.position.y = 0.03; anneau.visible = false; scene.add(anneau);
   const loupe = image('geste', 96, 96, (g) => { g.fillStyle = '#050607'; g.beginPath(); g.roundRect(6, 6, 84, 84, 12); g.fill(); g.fillStyle = '#d98a34'; g.beginPath(); g.roundRect(12, 12, 72, 72, 7); g.fill(); g.fillStyle = '#050607'; g.beginPath(); g.moveTo(28, 38); g.lineTo(68, 38); g.lineTo(48, 68); g.fill(); });
   const fleches = Array.from({ length: 8 }, () => { const s = affiche(loupe); s.scale.setScalar(0.55); s.visible = false; scene.add(s); return s; });
 
@@ -147,7 +148,6 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   const geos = new Map<string, THREE.BufferGeometry>();
   const geo = (cle: string, f: () => THREE.BufferGeometry) => { if (!geos.has(cle)) geos.set(cle, f()); return geos.get(cle)!; };
   const contact = image('contact', 64, 64, (g) => { const r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, '#000000c8'); r.addColorStop(0.45, '#00000070'); r.addColorStop(1, '#00000000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-  const cerclage = new THREE.RingGeometry(0.31, 0.335, 48).rotateX(-Math.PI / 2);
   const modeles = creerModeles((p, t) => matiere(p, 'perso', t), (l) => fx.lueur(l), () => { if (etat && !anims.size) { accorder(etat); marquer(marques); } });
   const pionsH = new Map<HerosId, Pion & { bord?: THREE.Mesh }>(), pionsB = new Map<number, Pion>();
   let etat: Etat | null = null, marques: Marques = { cases: [], cibles: new Map(), gestes: [], heros: null, visee: false };
@@ -159,7 +159,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   const attendre = (s: number) => anime(s, () => {});
   const tourner = (g: THREE.Group, vers: Case) => { const dx = wx(vers.x) - g.position.x, dz = wz(vers.y) - g.position.z; if (Math.hypot(dx, dz) > 0.05) g.rotation.y = Math.atan2(dx, dz); };
   async function saute(p: Pion, chemin: Case[], duree: number) {
-    if (p.figure) return marcher(p, p.figure, chemin, duree * (p.sorte ? 2.6 : 1.7));
+    if (p.figure) return deplacer(p, chemin, duree * (p.sorte ? 1.9 : 1.5));
     for (const c of chemin) {
       tourner(p.g, c);
       const x = p.g.position.x, z = p.g.position.z;
@@ -168,15 +168,14 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
 
     }
   }
-  // Un personnage articulé marche pour de bon : pas de saut, il pivote vers sa route et garde son élan d'une case à l'autre.
-  async function marcher(p: Pion, f: Figure, chemin: Case[], duree: number) {
-    f.marche++;
+  // Une figurine se déplace d'un bloc, jambes fixes : elle se soulève, se penche vers sa route et se repose sur la case.
+  async function deplacer(p: Pion, chemin: Case[], duree: number) {
     for (const c of chemin) {
       const x = p.g.position.x, z = p.g.position.z, dx = wx(c.x) - x, dz = wz(c.y) - z, a = p.g.rotation.y, b = a + Math.atan2(Math.sin(Math.atan2(dx, dz) - a), Math.cos(Math.atan2(dx, dz) - a));
-      await anime(duree, (t) => { p.g.position.set(x + dx * t, 0, z + dz * t); p.g.rotation.y = a + (b - a) * doux(Math.min(1, t * 3)); });
- if (!interieur(c.x, c.y) && p.g.visible) fx.eclabousse(p.g.position.clone(), 0.5);
+      p.g.rotation.order = 'YXZ';
+      await anime(duree, (t) => { const k = doux(t), h = Math.sin(t * Math.PI); p.g.position.set(x + dx * k, h * 0.13, z + dz * k); p.g.rotation.set(h * 0.13, a + (b - a) * doux(Math.min(1, t * 2.5)), 0); });
+      if (!interieur(c.x, c.y) && p.g.visible) fx.eclabousse(p.g.position.clone(), 0.5);
     }
-    f.marche--;
   }
   async function fente(p: Pion, vers: Case, force = 0.42) {
     const g = p.g; tourner(g, vers);
@@ -267,8 +266,8 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   // Un modèle 3D remplace la figurine dès qu'il est chargé ; les autres personnages gardent la leur.
   function habiller(nom: Modele, variante = 0, couleur = '') {
     const { objet, corps, figure } = modeles.cree(nom, variante), g = new THREE.Group(); g.add(objet);
-    const pied = new THREE.Mesh(planTache, new THREE.MeshBasicMaterial({ map: contact, transparent: true, depthWrite: false })); pied.position.y = 0.014; pied.scale.setScalar(0.95); g.add(pied);
-    if (couleur) { const c = new THREE.Mesh(cerclage, new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 0.85, depthWrite: false })); c.position.y = 0.018; g.add(c); }
+    const base = piece(geo(`socle${nom}${couleur}`, () => socle(couleur || '#8e2a22', nom === 'vigile' || nom === 'souffleur' ? 0.41 : 0.36)), contourSocle, chair); g.add(base.g); objet.position.y = SOCLE;
+    const pied = new THREE.Mesh(planTache, new THREE.MeshBasicMaterial({ map: contact, transparent: true, depthWrite: false })); pied.position.y = 0.014; pied.scale.setScalar(1.15); g.add(pied);
     return { g, corps: corps as THREE.Mesh, figure };
   }
   function pionZombie(id: number, sorte: Sorte, x: number, y: number) {
@@ -309,7 +308,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       let p = pionsH.get(h.id);
       if (modeles.a(h.id) && !p?.figure) { if (p) scene.remove(p.g); p = { ...habiller(h.id, 0, HEROS[h.id].couleur), phase: 0 }; p.g.rotation.y = 0.5; scene.add(p.g); pionsH.set(h.id, p); }
       if (!p) { const q = piece(geo(h.id, () => heros(h.id, HEROS[h.id].couleur))); scene.add(q.g); p = { ...q, phase: pionsH.size * 2 }; pionsH.set(h.id, p); }
-      p.g.visible = !h.monte; p.g.position.set(wx(h.x), h.sol ? 0.12 : 0, wz(h.y)); p.g.rotation.z = h.sol ? Math.PI / 2 : 0; p.g.rotation.x = 0;
+      p.g.visible = !h.monte; p.g.position.set(wx(h.x), h.sol ? (p.figure ? 0.36 : 0.12) : 0, wz(h.y)); p.g.rotation.z = h.sol ? (p.figure ? 1.72 : Math.PI / 2) : 0; p.g.rotation.x = 0;
     }
     for (const [id, p] of [...pionsB]) if (!e.zombies.some((b) => b.id === id) || (modeles.a(p.sorte!) && !p.figure)) retirer(id);
     for (const b of e.zombies) { const p = pionsB.get(b.id) ?? pionZombie(b.id, b.sorte, b.x, b.y); p.g.position.set(wx(b.x), 0, wz(b.y)); p.g.rotation.x = 0; p.g.scale.setScalar(1); }
@@ -415,7 +414,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       else if (f.t === 'mort') {
         const p = pionsB.get(f.id); if (!p) continue;
         p.badge!.visible = false; eparpille(p.g.position.clone().setY(0.7), '#5c120d', 14); saigne(p.g.position.x, p.g.position.z); pionsB.delete(f.id); const chute = p.g.position.clone(); void attendre(0.55).then(() => fx.poussiere(chute));
-        const r = p.g.rotation.y; if (p.figure) { p.figure.joue('chute', 0.75, true); void anime(1.5, (t) => { const k = Math.min(1, t * 2), q = Math.max(0, t - 0.6) / 0.4; p.g.rotation.set(-1.52 * k * k * k, r, 0, 'YXZ'); p.g.position.y = 0.1 * k * k - q * 0.4; }).then(() => { scene.remove(p.g, p.badge!); }); } else void anime(0.5, (t) => { p.g.rotation.set(-1.5 * t * t, r, 0); p.g.position.y = t > 0.6 ? -0.5 * (t - 0.6) : 0; }).then(() => { scene.remove(p.g, p.badge!); });
+        const r = p.g.rotation.y; if (p.figure) { p.figure.joue('chute', 0.75, true); void anime(1.5, (t) => { const k = Math.min(1, t * 2), q = Math.max(0, t - 0.6) / 0.4; p.g.rotation.set(-1.52 * k * k * k, r, 0, 'YXZ'); p.g.position.y = 0.36 * k * k - q * 0.9; }).then(() => { scene.remove(p.g, p.badge!); }); } else void anime(0.5, (t) => { p.g.rotation.set(-1.5 * t * t, r, 0); p.g.position.y = t > 0.6 ? -0.5 * (t - 0.6) : 0; }).then(() => { scene.remove(p.g, p.badge!); });
         await attendre(0.2);
       } else if (f.t === 'trouve') {
         const k = coffres[f.caisse]; tourner(pionsH.get(f.qui)!.g, CAISSES[f.caisse]); pionsH.get(f.qui)!.figure?.joue('fouille', 0.9); await anime(0.28, (t) => { k.g.rotation.z = Math.sin(t * 30) * 0.08; k.g.position.y = Math.sin(t * Math.PI) * 0.12; }); k.g.rotation.z = 0; k.corps.geometry = k.bord.geometry = geoOuvert;
@@ -508,13 +507,13 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
       (l.m.material as THREE.MeshBasicMaterial).color.set('#23282c').lerp(new THREE.Color('#ffd9a0'), l.force); l.s.material.opacity = l.force * 0.8; l.s.visible = l.force > 0.03; l.grand.visible = l.faisceau.visible = l.s.visible; l.grand.material.opacity = l.force; l.faisceau.material.uniforms.f.value = l.force;
     });
     if (change) { peindreLumiere(); peindre = false; }
-    for (const [hid, p] of pionsH) { if (p.figure) p.figure.maj(pasT * reglage.vitesse, 15); else p.corps.parent!.scale.x = 1 + (hid === marques.heros ? Math.sin(vie * 4) * 0.012 : 0); if (hid === marques.heros) { anneau.position.set(p.g.position.x, 0.03, p.g.position.z); } }
+    for (const [hid, p] of pionsH) { if (p.figure) p.figure.maj(pasT * reglage.vitesse); else p.corps.parent!.scale.x = 1 + (hid === marques.heros ? Math.sin(vie * 4) * 0.012 : 0); if (hid === marques.heros) { anneau.position.set(p.g.position.x, 0.03, p.g.position.z); } }
     anneau.visible = !!marques.heros && !!pionsH.get(marques.heros)?.g.visible; anneau.scale.setScalar(1 + Math.sin(vie * 4) * 0.05);
     for (const p of pionsB.values()) {
       const c = { x: Math.round(p.g.position.x + (L - 1) / 2), y: Math.round(p.g.position.z + (H - 1) / 2) };
       p.g.visible = !dansLeNoir(c.x, c.y) || !!etat?.heros.some((h) => !h.sol && !h.monte && touche(h, c)); p.badge!.material.opacity = p.g.visible ? 1 : 0;
-      if (p.figure) p.figure.maj(pasT * reglage.vitesse, 9); else p.g.rotation.z = Math.sin(vie * (p.sorte === 'cavaleur' ? 3.4 : 1.5) + p.phase) * 0.055;
-      p.badge!.position.set(p.g.position.x, p.g.position.y + (p.figure ? modeles.hauteur(p.sorte!) + 0.24 : p.sorte === 'souffleur' ? 1.62 : 1.34), p.g.position.z);
+      if (p.figure) p.figure.maj(pasT * reglage.vitesse); else p.g.rotation.z = Math.sin(vie * (p.sorte === 'cavaleur' ? 3.4 : 1.5) + p.phase) * 0.055;
+      p.badge!.position.set(p.g.position.x, p.g.position.y + (p.figure ? modeles.hauteur(p.sorte!) + SOCLE + 0.24 : p.sorte === 'souffleur' ? 1.62 : 1.34), p.g.position.z);
     }
     bouches.forEach((b, i) => { b.s.position.x = wx(BOUCHES[i].x) + Math.sin(vie * 0.6 + i) * 0.15; b.n.position.y = 1.5 + Math.sin(vie * 2 + i) * 0.06; });
     fleches.forEach((f, i) => { if (f.visible) f.position.y = 1.32 + Math.sin(vie * 4 + i) * 0.08; });

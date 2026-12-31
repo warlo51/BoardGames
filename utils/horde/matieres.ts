@@ -1,6 +1,7 @@
 // Matières de la scène : relief, eau, brume, lumière chaude des lampadaires et leurs reflets dans le bitume mouillé.
 import * as THREE from 'three';
 import { H, L, LAMPES } from './regles';
+import { DESSIN_COULEUR, DESSIN_FONCTIONS, DESSIN_LUMIERE } from './miniature';
 
 export type Genre = 'figurine' | 'perso' | 'ville' | 'sol';
 function grain() {
@@ -33,6 +34,7 @@ export function creerMatieres(uLum: { value: THREE.Texture }, relief: THREE.Text
         // une goutte par carré : anneau qui s'élargit puis s'efface
         vec2 goutte(vec2 p, float t){ vec2 i = floor(p), f = fract(p) - .5; float k = h3(vec3(i, 1.)), a = fract(t + k); f -= (vec2(h3(vec3(i, floor(t + k))), h3(vec3(i, floor(t + k) + 7.))) - .5) * .5; float r = length(f); return f / max(r, .01) * sin((r - a * .42) * 60.) * smoothstep(.07, 0., abs(r - a * .42)) * (1. - a) * step(a, .8); }
         float flaque = 0.; vec3 nMonde = vec3(0., 1., 0.); vec3 vueM = vec3(0., 1., 0.);`)
+        .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>\n${genre === 'perso' ? DESSIN_FONCTIONS : ''}`).replace('#include <map_fragment>', genre === 'perso' ? DESSIN_COULEUR : '#include <map_fragment>')
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec3 nG = normalize(cross(dFdx(vMonde), dFdy(vMonde))), detail = vec3(0.); vec3 axeX = vec3(1., 0., 0.), axeY = vec3(0., 1., 0.);
           ${genre === 'figurine' ? 'diffuseColor.rgb *= .62 + .45 * bruit(vMonde * 26.);' : ''}
@@ -47,7 +49,7 @@ export function creerMatieres(uLum: { value: THREE.Texture }, relief: THREE.Text
           ${genre === 'perso' ? 'diffuseColor.rgb *= 1. - .25 * smoothstep(.35, 0., vMonde.y);' : ''}`)
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
           ${genre === 'perso' && teinte ? 'float tissu = texture2D(roughnessMap, vRoughnessMapUv).r; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uTeinte * 1.1, tissu);' : ''}
-          ${genre === 'sol' ? 'roughnessFactor = mix(mix(.85, .4, dehors), .06, flaque);' : genre === 'ville' ? `roughnessFactor *= mix(1., .62, smoothstep(.45, .7, coulure)); ${vif ? 'if (genreM > 6.5) { roughnessFactor = .12 + .3 * bruit(vMonde * 11.); metalnessFactor = .25; }' : ''}` : genre === 'perso' ? `roughnessFactor = max(roughnessFactor * .9, mix(.46, .3, metalnessFactor)); diffuseColor.rgb *= ${teinte ? '.72' : '.95'};` : 'roughnessFactor *= .8;'}`)
+          ${genre === 'sol' ? 'roughnessFactor = mix(mix(.85, .4, dehors), .06, flaque);' : genre === 'ville' ? `roughnessFactor *= mix(1., .62, smoothstep(.45, .7, coulure)); ${vif ? 'if (genreM > 6.5) { roughnessFactor = .12 + .3 * bruit(vMonde * 11.); metalnessFactor = .25; }' : ''}` : genre === 'perso' ? `roughnessFactor = max(roughnessFactor * .9, mix(.46, .3, metalnessFactor)); ` : 'roughnessFactor *= .8;'}`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           nMonde = normalize(inverseTransformDirection(normal, viewMatrix)); vueM = normalize(cameraPosition - vMonde);
           ${genre === 'sol' ? 'if (flaque > .02) { vec2 o = goutte(vMonde.xz * 7.3, uTemps * 1.5) + goutte(vMonde.xz * 9.7 + 7.7, uTemps * 1.9); detail.xy += o * .2 * flaque; }' : ''}
@@ -62,9 +64,9 @@ export function creerMatieres(uLum: { value: THREE.Texture }, relief: THREE.Text
             ${genre === 'sol' ? `vec3 rf = reflect(-vueM, nMonde), eclat = vec3(0.); float fr = .04 + .96 * pow(1. - max(dot(vueM, nMonde), 0.), 4.);
             for (int i = 0; i < ${LAMPES.length}; i++) { vec3 c = vec3(uLampes[i].x, 1.6, uLampes[i].y) - vMonde; float t = max(dot(c, rf), 0.), d = length(c - rf * t), w = mix(.62, .13, flaque) ; eclat += vec3(1., .62, .3) * uLampes[i].z * (exp(-d * d / (w * w)) * mix(.45, 2.3, flaque) + exp(-d * d / .5) * .1 * dehors); }
             reflectedLight.directSpecular += eclat * (.12 + fr * 1.6) * smoothstep(.0, .12, lampe(vMonde.xz).r + .06) * dehors;` : ''}
-            ${genre === 'perso' || genre === 'figurine' ? 'float bordure = pow(1. - max(dot(nMonde, vueM), 0.), 3.2); reflectedLight.directSpecular += bordure * (.12 + diffuseColor.rgb * 1.6) * (vec3(.42, .6, .85) * smoothstep(-.1, .8, nMonde.y + .35) + l0 * .9 * smoothstep(-.2, .6, nl));' : ''}
+            ${genre === 'figurine' ? 'float bordure = pow(1. - max(dot(nMonde, vueM), 0.), 3.2); reflectedLight.directSpecular += bordure * (.12 + diffuseColor.rgb * 1.6) * (vec3(.42, .6, .85) * smoothstep(-.1, .8, nMonde.y + .35) + l0 * .9 * smoothstep(-.2, .6, nl));' : ''}
           }`)
-        .replace('#include <opaque_fragment>', `${vif ? 'outgoingLight = mix(outgoingLight, vColor.rgb * 2.6, vLueur);' : ''}\n#include <opaque_fragment>`)
+        .replace('#include <opaque_fragment>', `${genre === 'perso' ? DESSIN_LUMIERE : ''}${vif ? 'outgoingLight = mix(outgoingLight, vColor.rgb * 2.6, vLueur);' : ''}\n#include <opaque_fragment>`)
         .replace('#include <fog_fragment>', `{ // brume basse, teintée d'ambre près des lampes
           float nappe = bruit(vec3(vMonde.x * .55 + uTemps * .05, vMonde.y * 1.2 - uTemps * .02, vMonde.z * .55 - uTemps * .03)); float k = smoothstep(.75, 0., vMonde.y) * smoothstep(.35, .85, nappe) * .42; gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.1, .135, .17) + lampe(vMonde.xz) * vec3(.3, .2, .12), k); }
           #include <fog_fragment>`);

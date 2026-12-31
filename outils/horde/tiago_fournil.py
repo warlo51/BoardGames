@@ -39,7 +39,7 @@ def raies(z0):
 
 def fabrique():
     c = carrure(corps({**mac(am_y=.35, cm_y=.65, um_yxa=.75, um_yax=.25), 'chin/chin-width-incr': .4, 'head/head-square': .4}, 10)); P = {}; man = mannequin(c); e = c.oeil
-    P['peau'] = peau_visage(c, 'tiago', tete_mains(c, -.02, .16), '#a06848', '#8a4a3c', '#120c0a', '#4a2a1e', fin=1, haut=.042, large=.054, bas=-.075, force=1.22, teinte='#a86c4b'); P['yeux'] = yeux(c, '#2a1509', '#d8cfc2'); P['yeux']['os'] = 'head'
+    P['peau'] = peau_visage(c, 'tiago-encre', tete_mains(c, -.02, .16), '#a06848', '#8a4a3c', '#120c0a', '#4a2a1e', fin=1, haut=.042, large=.054, bas=-.075, force=1, teinte='#b0713f'); P['yeux'] = yeux(c, '#2a1509', '#d8cfc2'); P['yeux']['os'] = 'head'
     P['pantalon'] = peint(pantalon_drape(c, man, .016, .05), matiere('pantalon', ('#252b38', '#343c4c'), .85, bump=('toile', 60, .15), tache=('#1a1f2a', 5, .6)))
     # chemise ivoire, manches roulées en bourrelet au-dessus du coude
     o, s = manteau(c, man, c.bassin - .06, .023, .2, lambda z: .004 + max(0, z - c.cou + .1) * .6, .24, col=.018, images=26)
@@ -92,7 +92,8 @@ def fabrique():
     m = [tube('manche', [(0, 0, z) for z in np.linspace(-.3, .62, 8)], .0155, 8), tube('douille', [(0, 0, .53), (0, 0, .64), (0, 0, .76)], [.021, .02, .009], 8, .8)]
     B2 = [(-.035, .6), (.035, .6), (.085, .645), (.125, .7), (.13, .92), (.12, .965), (.09, .985), (-.09, .985), (-.12, .965), (-.13, .92), (-.125, .7), (-.085, .645)]; N2 = len(B2)
     pl = objet('plateau', [(x, y, z) for y in (-.008, .008) for x, z in B2], [list(range(N2)), list(range(N2, 2 * N2))[::-1]] + [[i, i + N2, (i + 1) % N2 + N2, (i + 1) % N2] for i in range(N2)])
-    P['arme'] = peint(joindre('arme', *m, pl), matiere('bois', ('#a06a38', '#c98f52'), .7, bump=('cotes', 40, .25), tache=('#85532a', 9, .6), ajoute=farine(.5, .85))); en_main(c, P['arme'], 'r'); plie(c, [P['peau']], 'r', *POING); plie(c, [P['peau']], 'l', *POING)
+    for x in (*m, pl): x.data.transform(Matrix.Rotation(math.pi, 4, 'X'))   # plateau du côté du pouce : la pelle se porte haute
+    P['arme'] = peint(joindre('arme', *m, pl), matiere('bois', ('#a06a38', '#c98f52'), .7, bump=('cotes', 40, .25), ajoute=farine(.6, .75))); en_main(c, P['arme'], 'r'); plie(c, [P['peau']], 'r', *POING); plie(c, [P['peau']], 'l', *POING)
     for x in ('liens', 'boutons', 'bandeau', 'cheveux', 'barbe', 'arme'): dehors(P[x])
     # coiffure et barbe : une seule peau bosselée dans le jeu, les boucles fines sont cuites dessus
     s3 = lisse(remaille(copie(P['cheveux'], 'simple3'), .011), 1); s4 = lisse(remaille(copie(P['barbe'], 'simple4'), .008), 3)

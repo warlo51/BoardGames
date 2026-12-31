@@ -143,10 +143,26 @@ def plie(c, objets, s, angles, pouce=(10, 15, 10), ecart=0.0):
         pose(o, r + p[:, :3] * reste[:, None])
 
 OS = ['Root', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']
+def endroit(o):
+    """Volumes fermés remis à l'endroit : à l'envers, la cuisson prend leur intérieur, noir ou vide."""
+    b = bmesh.new(); b.from_mesh(o.data); vus = set(); F = []
+    for f in b.faces:
+        if f in vus: continue
+        ile, pile, ferme = [], [f], True; vus.add(f)
+        while pile:
+            g = pile.pop(); ile.append(g)
+            for e in g.edges:
+                if len(e.link_faces) != 2: ferme = False
+                for h in e.link_faces:
+                    if h not in vus: vus.add(h); pile.append(h)
+        if ferme: F += ile
+    if F: bmesh.ops.recalc_face_normals(b, faces=F); b.to_mesh(o.data)
+    b.free()
 def finir(c, P, sortie, faces, details=None, allege=None, taille=1024, teintes=(), infos=None):
     """Allège chaque pièce, cuit couleur, relief et matière dans des images, puis écrit un fichier GLB articulé.
     details : place donnée à une pièce dans l'image ; teintes : pièces dont le jeu peut changer la couleur."""
     import struct, tempfile, time; t0 = time.time(); sc = bpy.context.scene; bas = {}
+    for o in {*P.values(), *(allege or {}).values()}: endroit(o)
     for i, (n, o) in enumerate(P.items()):
         b = copie((allege or {}).get(n, o), 'bas_' + n); b.data.materials.clear(); mod(b, 'TRIANGULATE'); k = faces[n] / len(b.data.polygons)
         if k < 1: mod(b, 'DECIMATE', ratio=k)

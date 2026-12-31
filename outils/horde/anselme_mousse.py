@@ -1,0 +1,35 @@
+"""Anselme, fossoyeur, style BD : grand feutre, long manteau vert mousse déchiré et boueux, gilet brun, hautes bottes, pelle rouillée. Mêmes os que anselme.py."""
+from bd import *
+def fabrique():
+    c = corps({**mac(cm_o=.6, cm_y=.2, am_o=.2, um_ona=.45, um_oan=.35, um_yan=.2), 'cheek/*-cheek-volume-decr': .5, 'cheek/*-cheek-bones-incr': .5, 'head/head-age-incr': .4}, 16); P = {}; man = mannequin(c); e = c.oeil
+    P['peau'] = peau_visage(c, 'anselme', tete_mains(c, .07, .2), '#a67c60', '#8a5040', '#5a5048', '#5a382a', haut=.035, bas=-.075, large=.054, force=1.3, teinte='#ae8468'); P['yeux'] = yeux(c, '#3a2c1c', '#d0c6b8'); P['yeux']['os'] = 'head'
+    P['pantalon'] = peint(pantalon_drape(c, man, .02, .26, .0), matiere('pantalon', ('#3a322c', '#51463d'), .85, bump=('toile', 60, .15), tache=('#2a231e', 7, .6)))
+    P['gilet'] = peint(gilet(c, .014, x=.16, v_=.12), matiere('gilet', ('#4f4236', '#6b5a49'), .8, bump=('toile', 80, .15), tache=('#3b3027', 7, .6))); G_ = Surface(P['gilet'], objet('_b', *c.groupe('body', lambda p, q: p[2] > c.cou - .25 and abs(p[0]) < .2)[:2]))
+    V = [((G_.face(x, z)[0] or Vector((x, -.09, z))) + Vector((0, -.004, 0))) for z in np.linspace(c.cou + .0, c.cou - .15, 8) for x in np.linspace(-1, 1, 7) * (.05 * (1 - (c.cou - z) / .18) + .012)]; P['chemise'] = peint(epaisseur(devant(objet('plastron', V, [[j * 7 + i, j * 7 + i + 1, j * 7 + i + 8, j * 7 + i + 7] for j in range(7) for i in range(6)])), .003), matiere('chemise', ('#8f8672', '#b1a78f'), .85))
+    ourlet = .27; ouv = lambda z: .04 + max(0, z - c.cou + .14) * .22 + max(0, c.taillez + .1 - z) * .12; mousse = matiere('manteau', ('#4d5c24', '#6d7e36'), .72, bump=('grain', 28, .35), tache=[('#37431a', 5, .57), ('#8b9a50', 12, .69)], ajoute=poudre('#54402a', .42, .9, 7, (ourlet, .34)))
+    o, s = manteau(c, man, ourlet, .031, .3, ouv, .95, fente=.4, dechire=.05, images=30, col=.012, raideur=9, plis=1.0, masse=.35, ecart=.02); S = Surface(o); col = revers(c, S, .085, .27, x0=.05, ep=.005, haut=.03); re = [anneau(c, q, 'lowerarm', .84, .05, .012, 2.2, 20, 8) for q in 'lr']; l = []
+    for g in (-1, 1):
+        h, m = S.face(g * .16, c.bassin - .0)
+        if h: l.append(place(bloc('rabat', .12, .012, .045, .005), h + m * .004, m))
+    s = joindre('s', s, copie(col, 'c'), *[copie(x, 'r2') for x in re + l]); P['manteau'] = peint(joindre('manteau', o, col, *re, *l), mousse); P['manteau']['source'] = 'tout'; P['manteau']['jupe'] = 1; P['manteau']['lissew'] = 4
+    T = Surface(P['manteau'], P['gilet']); bt = [T.face(g * (ouv(z) + .03), z) for g in (-1, 1) for z in np.linspace(c.cou - .3, c.bassin - .12, 4)] + [G_.face(0, z) for z in np.linspace(c.cou - .15, c.taillez + .03, 5)]; bt = [tube('bt', [h - m * .002, h + m * .007], .0095, 9) for h, m in bt if h]
+    H = Surface(P['gilet'], P['pantalon']); z = c.taillez; P['ceinture'] = peint(ceinture(H, z, .036, .006, 40, 0, portee=.19), matiere('cuir', ('#3b281a', '#573d28'), .5)); P['ceinture']['source'] = 'tout'; h = H.face(0, z)[0]
+    P['boutons'] = peint(joindre('boutons', *bt, place(bloc('boucle', .045, .008, .04, .004), h + Vector((0, -.016, 0)))), matiere('laiton', ('#8f7436', '#b89a54'), .4, .7)); P['boutons']['source'] = 'tout'
+    # grand feutre mou
+    cz, cy = e[2] + .05, e[1] + .088; f = [(.2, .212, .012), (.196, .208, .002), (.14, .155, -.004), (.087, .107, .003), (.086, .106, .035), (.081, .102, .08), (.071, .091, .108), (.05, .062, .114), (.02, .03, .102), (.001, .001, .098)]
+    h = subdiv(tourne('feutre', [(a, b, z_) for a, b, z_ in f], 44), 1); p = pts(h); q = p.copy(); p[:, 2] += np.where(p[:, 2] < .02, .03 * np.abs(q[:, 0] / .2) ** 2 - .014 * np.clip(-q[:, 1] / .2, 0, 1) ** 2, 0); p[:, 0] *= 1 - .16 * np.clip((p[:, 2] - .08) / .03, 0, 1) * np.clip(-q[:, 1] / .08, 0, 1); p += [0, cy, cz]; pose(h, p); deplace(h, lambda p: .005 * bruit(p, 13)); epaisseur(h, .006)
+    P['chapeau'] = peint(h, matiere('feutre', ('#35361f', '#4d4f30'), .8, bump=('grain', 50, .35), tache=('#262714', 9, .6))); P['chapeau']['os'] = 'head'
+    ru = tourne('ruban', [(.089, .109, .006), (.09, .11, .02), (.088, .108, .038)], 40); p = pts(ru); p += [0, cy, cz]; pose(ru, p); P['ruban'] = peint(deplace(subdiv(epaisseur(ru, -.004), 1), lambda p: .002 * bruit(p, 34)), matiere('ruban', ('#231c14', '#3a2f22'), .6)); P['ruban']['os'] = 'head'
+    gris = matiere('cheveux', ('#6b665e', '#99938a'), .85, bump=('grain', 90, .4)); hz = lambda p: p[1] > e[1] + .046 and p[2] > e[2] - .055 and p[2] < cz + .02; G, r = seme(c, hz, 190, 3); P['cheveux'] = peint(joindre('cheveux', crane(c, hz, .006), colle(c, G, r, .055, .0055)), gris); P['cheveux']['os'] = 'head'
+    bz = lambda p: p[1] < e[1] + .05 and p[2] < e[2] - .075 and p[2] > e[2] - .128 and not (abs(p[0]) < .024 and p[2] > e[2] - .088) and (p[2] < e[2] - .088 or abs(p[0]) > .03); P['barbe'] = peint(joindre('barbe', crane(c, bz, .004, 2), barbe(c, bz, 420, .016, .0036, 5)), gris); P['barbe']['os'] = 'head'
+    P['bottes'], P['semelles'] = godillots(c, .34, .013, matiere('soulier', ('#3a2a1e', '#543e2c'), .5, bump=('grain', 45, .3), ajoute=poudre('#6b5338', .45, .8, 9, (0, .16)))); P['lacets'] = peint(joindre('lacets', *lacets(c, .1, .24, '#8d7c5e')), matiere('lacet', '#8d7c5e', .8)); P['lacets']['source'] = 'corps'
+    # pelle : z vers le bas, poignée en D
+    D = [(.0, 0, -.27), (.045, 0, -.31), (.05, 0, -.36), (-.05, 0, -.36), (-.045, 0, -.31), (0, 0, -.27)]; m = [tube('manche', [(0, 0, z) for z in np.linspace(-.28, .82, 8)], .0155, 8), tube('d', D, .0105, 8), tube('t', [(-.058, 0, -.36), (.058, 0, -.36)], .0145, 8)]; P['arme'] = peint(joindre('arme', *m), matiere('bois', ('#7d5430', '#a87848'), .65, bump=('cotes', 40, .3), tache=('#5e3c1f', 9, .6)))
+    n, k = 9, 10; V = []
+    for j in range(k):
+        f = j / (k - 1); L = .1 * (1 if f < .5 else math.sqrt(max(0, 1 - ((f - .5) / .5) ** 2.1))) + .004
+        for t in np.linspace(-1, 1, n): V.append((t * L, .022 * t * t - .012 * (1 - f) * (1 - abs(t)), .8 + .29 * f))
+    fer = subdiv(epaisseur(objet('fer', V, [[j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i] for j in range(k - 1) for i in range(n - 1)]), .006), 1); do = tube('douille', [(0, 0, .64), (0, 0, .78), (0, -.004, .9), (0, -.002, 1.0)], [.02, .021, .016, .004], 8)
+    P['arme2'] = peint(joindre('arme2', fer, do), matiere('fer', ('#8a8580', '#aaa49c'), .45, .6, tache=('#8a4e26', 9, .55))); en_main(c, P['arme'], 'r'); en_main(c, P['arme2'], 'r'); plie(c, [P['peau']], 'r', *POING); plie(c, [P['peau']], 'l', *OUVERTE)
+    return c, P, {'manteau': s, 'cheveux': fond(P['cheveux'], .009), 'barbe': fond(P['barbe'], .007)}, {'lueurs': [{'os': 'hand_l', 'p': creux(c, 'l', .1), 'c': '#a8e070', 't': .05, 'f': 'eclat'}]}
+if __name__ == '__main__': rendu('anselme-mousse', fabrique, {'peau': 2200, 'yeux': 100, 'pantalon': 380, 'gilet': 180, 'chemise': 40, 'manteau': 2300, 'boutons': 160, 'ceinture': 100, 'chapeau': 560, 'ruban': 120, 'cheveux': 300, 'barbe': 300, 'bottes': 460, 'semelles': 80, 'lacets': 160, 'arme': 200, 'arme2': 200}, {'peau': 1.9, 'yeux': 2, 'semelles': .4, 'gilet': .7})

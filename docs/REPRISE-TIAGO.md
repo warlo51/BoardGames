@@ -39,3 +39,16 @@ Suite : aperçu Vercel à faire valider par Maxime, puis mise en production seul
 ## 7. Mise en ligne
 
 Validé par Maxime le 31/12/2026 à 11 h 39 (« c'est ok »), poussé sur `main`. Version précédente : `c399192`. Suite à décider avec lui : les cinq autres héros dans le même style, fabriqués sur le PC.
+
+## 8. Changement de cap : figurines dessinées
+
+Demande de Maxime le 31/12/2026 à 11 h 49 : les modèles et le site ne respectaient pas ses maquettes. Il veut un style dessiné, des personnages sur socle, jambes fixes, et seul le haut du corps animé.
+
+- `utils/horde/miniature.ts` : le style. Texture ramenée à des aplats, trait d'encre là où la couleur change, lumière en trois valeurs, coque noire autour de la silhouette, socle pavé à liseré coloré (rouge pour les zombies). S'applique aux douze personnages (genre `perso` de `matieres.ts`).
+- `modeles.ts` : la marche a disparu. Bassin et jambes gardent la pose de repos pendant tous les gestes. Tête agrandie de 10 %. Os et poids inchangés.
+- `scene.ts` : `deplacer` soulève la figurine et la repose de case en case ; à terre, elle bascule avec son socle.
+- Tiago : pelle retournée, tête du côté du pouce, portée haute à deux mains ; geste `ABAT`. Visage dessiné par `outils/horde/visages/dessine.py` (`<nom>-encre.webp`, six héros), à la place de la photo.
+- Contrôles : règles (`tests/horde.test.ts`), `nuxt build`, repos sur trois côtés, frappe, touche, signe, déplacement, héros à terre, plateau sur téléphone. En rendu logiciel, donc fluidité sur un vrai téléphone non mesurée.
+- En cours : `nadia_bus.py`, `marcel_petanque.py`, `ines_reseau.py`, `soline_braise.py`, `anselme_mousse.py` sont des brouillons, pas encore dans le jeu.
+
+Suite : validation du style sur Tiago, puis les cinq autres héros et les zombies, puis accueil, choix d'équipe et écran de jeu.

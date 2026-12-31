@@ -87,6 +87,8 @@ Cible de refonte, encore à intégrer. Sur le NAS, lire `Blender-Horde/README.md
 | Soline | Cheveux roux, cape orange, canne et flamme dans la main. Feu. |
 | Anselme | Grand chapeau, manteau vert mousse, pelle et lueur spectrale. Ombres. |
 
+**Figurines (31/12/2026).** Style dessiné sur socle, jambes fixes, haut du corps animé : voir `utils/horde/miniature.ts` et la section 8 du journal. Cela remplace la consigne de garder la marche.
+
 **Reprise.** Commencer par une variante isolée de Tiago quand Maxime le demandera. Les douze GLB animés existent déjà. Préserver le squelette, les noms d’os, les points lumineux, les poses, l’échelle et le chargement actuel. Tester le portrait et le pion ensemble, la marche, la frappe et une foule sur mobile. Les réverbères de test restent hors production. Prévisualisation et validation avant publication.
 
 ## Images
