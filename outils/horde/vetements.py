@@ -182,9 +182,12 @@ def finir(c, P, sortie, faces, details=None, allege=None, taille=1024, teintes=(
                 T.links.new(em.outputs[0], out.inputs[0])
             bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); b.hide_render = False; b.select_set(True); bpy.context.view_layer.objects.active = b
             bpy.ops.object.bake(type='NORMAL' if quoi == 'relief' else 'EMIT', cage_extrusion=0.02 if n not in ('yeux', 'peau', 'cle', 'boucle', 'arme', 'arme2') else 0.006, max_ray_distance=0.06, use_selected_to_active=True, margin=6, use_clear=False); b.hide_render = True
+    # points manqués par la cuisson (noirs, et lisses comme un miroir) : repris sur le point cuit le plus proche
+    from scipy.ndimage import distance_transform_edt
+    a = np.empty(taille * taille * 4, 'f'); img['matiere'].pixels.foreach_get(a); pris = tuple(distance_transform_edt(a.reshape(taille, taille, 4)[..., 1] < .3, return_distances=False, return_indices=True))
     os.makedirs(os.path.dirname(sortie), exist_ok=True); fichiers = {}
     for k, im in img.items():
-        a = np.empty(taille * taille * 4, 'f'); im.pixels.foreach_get(a); a = (np.clip(a.reshape(taille, taille, 4)[::-1, :, :3], 0, 1) * 255 + .5).astype('uint8'); I = Image.fromarray(a)
+        a = np.empty(taille * taille * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(taille, taille, 4)[pris]; a = (np.clip(a.reshape(taille, taille, 4)[::-1, :, :3], 0, 1) * 255 + .5).astype('uint8'); I = Image.fromarray(a)
         if k != 'couleur': I = I.resize((taille // 2 if k == 'matiere' else taille * 3 // 4,) * 2, Image.LANCZOS)
         f = f'/tmp/{os.getpid()}-{k}.webp'; I.save(f, quality={'couleur': 84, 'relief': 86, 'matiere': 80}[k], method=6); fichiers[k] = open(f, 'rb').read()
     # sommets dédoublés aux coutures

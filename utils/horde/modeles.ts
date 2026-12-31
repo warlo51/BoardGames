@@ -5,6 +5,8 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Lueur } from './effets';
 
 export type Modele = 'nadia' | 'marcel' | 'ines' | 'tiago' | 'soline' | 'anselme' | 'trainard' | 'cavaleur' | 'vigile' | 'souffleur' | 'murmure' | 'passeur';
+// fichiers dont le nom diffère ; tiago.glb, l'ancien modèle, reste à côté pour revenir en arrière
+const FICHIER: Partial<Record<Modele, string>> = { murmure: 'murmurante', tiago: 'tiago-fournil' };
 const ECHELLE: Record<Modele, number> = { nadia: 0.68, marcel: 0.68, ines: 0.68, tiago: 0.68, soline: 0.69, anselme: 0.67, trainard: 0.665, cavaleur: 0.66, vigile: 0.71, souffleur: 0.78, murmure: 0.72, passeur: 0.72 };
 type V = [number, number, number];
 // Une pose : direction de chaque membre, dans le repère du buste (x à gauche, y en haut, z devant), et inclinaisons en radians.
@@ -122,7 +124,7 @@ export function creerModeles(matiere: (p: THREE.MeshStandardMaterialParameters, 
   const faits = new Map<Modele, { scene: THREE.Object3D; matieres: THREE.Material[]; extras: Extras }>(), chargeur = new GLTFLoader();
   const TEINTES: Partial<Record<Modele, string[]>> = { trainard: ['#ffffff', '#8fa3bd', '#b98f6c'] };
   const charge = async (n: Modele) => {
-    const { scene } = await chargeur.loadAsync(`/horde/3d/${n === 'murmure' ? 'murmurante' : n}.glb`); let m!: THREE.MeshStandardMaterial, extras!: Extras; scene.traverse((o: any) => { if (o.isMesh) { m = o.material; extras = o.userData as Extras; } });
+    const { scene } = await chargeur.loadAsync(`/horde/3d/${FICHIER[n] ?? n}.glb`); let m!: THREE.MeshStandardMaterial, extras!: Extras; scene.traverse((o: any) => { if (o.isMesh) { m = o.material; extras = o.userData as Extras; } });
     for (const t of [m.map!, m.normalMap!]) t.anisotropy = 4;
     faits.set(n, { scene, extras, matieres: (TEINTES[n] ?? [null]).map((t) => matiere({ map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, roughness: 1, metalness: 1, side: THREE.DoubleSide }, t ? new THREE.Color(t) : null)) }); m.dispose(); pret();
   };

@@ -12,3 +12,22 @@ Deux WebP vérifiés par SHA-256, tiago-fournil.webp (600 × 900) et tiago-fourn
 ## 3. Repérage et référence animée
 
 11 546 sommets, 8 087 triangles, 23 os. Plages de sommets identifiées par composantes dans Blender-Horde/validation-tiago/inspect.mjs. Référence rendue hors NAS dans Blender à partir des poses Three.js du jeu. Le modèle d’origine est très sombre de face. Suite : éclaircir la chemise, différencier le tablier, conserver les poids et les axes.
+
+## 4. Variante du modèle
+
+Fait par Claude le 31/12/2026, sur `horde` et `claude/project-thread-b9zn3q` (même historique).
+
+- Nouveau script `outils/horde/tiago_fournil.py` (copie travaillée de `tiago.py`, conservé). Il écrit `public/horde/3d/tiago-fournil.glb`. Carrure élargie autour des os sans déplacer d'articulation, chemise ivoire à manches roulées, tablier violet fariné, nœud et boutons de laiton, torchon rayé, boucles et barbe fournies, pelle claire plus grande.
+- Fabrication dans le cloud avec bpy. Ni le PC ni le NAS n'ont calculé : l'atelier Windows ne prend que des formes statiques.
+- Contrôle : 23 os, mêmes noms, écart nul sur les matrices et les positions, axes des mains identiques. 8 395 triangles (8 087 avant), environ 500 Ko (515 avant).
+- `utils/horde/modeles.ts` : la table `FICHIER` charge `tiago-fournil`. Retour en arrière : retirer cette ligne et la fonction `portrait` de `images.ts`. `tiago.glb` reste en place.
+- Cause du modèle « très sombre de face » (étape 3) : ce n'était pas la lumière. Les faces du tablier et du bandeau étaient à l'envers, donc la cuisson prenait leur intérieur, noir ou vide. Corrigé par `dehors()` et `devant()`. `vetements.py` reprend aussi les points manqués par la cuisson sur le point voisin. Les autres héros ont sans doute le même défaut par endroits : à regarder quand on les refera.
+
+## 5. Poses et plateau
+
+- Vérifiés dans le jeu : repos, marche, frappe (armé et coup), touche, fouille, dos. Pelle bien en main, chemise sans déchirure bras levé. Animations inchangées. Vue du plateau sur téléphone (390 × 844) : Tiago se distingue nettement des autres.
+- Limite connue, déjà présente avant : un genou peut traverser le tablier dans les poses très fléchies.
+- Petit reflet gris sur la pommette droite, visible seulement de tout près.
+- Pas testé : fluidité sur un vrai téléphone.
+
+Suite : aperçu Vercel à faire valider par Maxime, puis mise en production seulement après son accord. Ensuite, décider si les cinq autres héros suivent la même direction.
