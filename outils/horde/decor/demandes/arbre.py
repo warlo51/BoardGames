@@ -13,7 +13,7 @@ for nom, g in (('arbre', 5), ('arbre-2', 11)):
         for d in (-.65, .6): branche(q, a + d + r.uniform(-.2, .2), pente * .8 + r.uniform(-.25, .3), l * .72, e * .62, n - 1)
     for i in range(5): branche((pts[2 + i % 2][0], pts[2 + i % 2][1], pts[2 + i % 2][2] - .02), i * T / 5 + r.uniform(-.2, .2), r.uniform(.6, .95), .34, .07, 2)
     branche(pts[3], 1, 1.45, .34, .08, 2)
-    for i in range(215):
-        b = r.choice(bouts); x, y, z = [v + r.gauss(0, .085) for v in b]; k = min(1, .70 / math.hypot(x, y)); t = r.uniform(.10, .17); o.p('bloc', r.choice(F), x * k, y * k, max(1.25, z), t, t * .7, .012, r.uniform(-50, 50), r.uniform(-50, 50), r.uniform(-180, 180))
-    for i in range(9): a, d = r.uniform(0, T), r.uniform(.2, .45); o.p('bloc', r.choice(F), d * math.cos(a), d * math.sin(a), .05, .08, .055, .008, 0, 0, r.uniform(-180, 180))
+    for i in range(400):
+        b = r.choice(bouts); x, y, z = [v + r.gauss(0, .085) for v in b]; k = min(1, .70 / math.hypot(x, y)); t = r.uniform(.075, .125); o.p('pan', r.choice(F), x * k, y * k, max(1.25, z), t, t * .62, .008, r.uniform(-50, 50), r.uniform(-50, 50), r.uniform(-180, 180))
+    for i in range(9): a, d = r.uniform(0, T), r.uniform(.2, .45); o.p('pan', r.choice(F), d * math.cos(a), d * math.sin(a), .05, .08, .055, .008, 0, 0, r.uniform(-180, 180))
     o.ecrire(nom)
