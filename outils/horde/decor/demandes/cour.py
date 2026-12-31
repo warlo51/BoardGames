@@ -104,4 +104,5 @@ def feuillage():
             z = 1 - (i + .5) / n * 1.45; a = i * 2.39996; q = math.sqrt(max(0, 1 - z * z)); k = R * r.uniform(.86, 1.06); t = r.uniform(.12, .19)
             o.p('pan', r.choice(F), cx + k * q * math.cos(a), cy + k * q * math.sin(a), max(.05, cz + k * z), t, t * .62, .014, 0, math.degrees(math.acos(z)) - 22, math.degrees(a))
     o.ecrire('cour-feuillage')
-for f in (mur, sol, caisses, etabli, brasero, tonneau, malle, feuillage): f()
+if __name__ == "__main__":
+  for f in (mur, sol, caisses, etabli, brasero, tonneau, malle, feuillage): f()
