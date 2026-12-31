@@ -1,8 +1,12 @@
 """Pièces communes aux héros et aux zombies : visage repris des planches de Mansuy, manteaux, chapeaux, barbes, longues mèches, prises en main."""
 from vetements import *
+import tempfile
 from mathutils.bvhtree import BVHTree
 M = 'macrodetails/'; U_ = 'universal-'; ICI = os.path.dirname(os.path.abspath(__file__))
-PLANCHES = os.environ.get('PLANCHES', '/mnt/project-files/planches-3d')
+VUES = '/tmp/w' if os.path.isdir('/tmp/w') else tempfile.gettempdir()
+def image_visage(nom):
+    """Visage de face, recadré de la planche (outils/horde/visages, 240 x 280) ; rend aussi le coin du cadre dans la planche."""
+    a, b = REPERES[nom][:2]; return np.asarray(Image.open(f'{ICI}/visages/{nom}.webp').convert('RGB')) / 255., (max(0, int((a[0] + b[0]) / 2 - 120)), max(0, int((a[1] + b[1]) / 2 - 120)))
 # œil à gauche de l'image, œil à droite, bouche : en pixels sur la vue de face de chaque planche
 REPERES = {'anselme': ((288, 168), (333.6, 170), (315, 214.5)), 'ines': ((260.8, 160.7), (303.5, 161.6), (280.7, 206)), 'marcel': ((288.6, 147), (330, 146.4), (312, 192)), 'nadia': ((258.8, 147), (305, 147), (281, 195)),
     'soline': ((278, 188), (320.4, 188), (300, 231)), 'tiago': ((249.5, 143.3), (292.5, 143.7), (270.4, 194)), 'cavaleur': ((278.7, 282), (323.6, 293), (290, 343)), 'trainard': ((400, 181), (430, 206), (386, 232)), 'vigile': ((312, 185), (346, 185), (324, 221)), 'souffleur': ((300, 133), (340.6, 129), (331, 172))}
@@ -26,8 +30,8 @@ def corps(cibles, bras=0):
     c.cou, c.bassin, c.genou, c.taillez = c.tete('neck_01')[2], c.tete('pelvis')[2], c.tete('calf_l')[2], c.tete('spine_01')[2]; c.oeil = c.groupe('helper-l-eye')[0].mean(0); c.xm = abs(c.tete('hand_l')[0]); return c
 def visage(c, o, nom, haut=0.075, large=0.07, bas=-0.125, force=1.0, base=None, lisse_=0):
     """Projette la vue de face de la planche sur la peau, calée sur les yeux et la bouche ; le reste de la peau prend la teinte des joues."""
-    im = np.asarray(Image.open(f'{PLANCHES}/{nom}.webp').convert('RGB')) / 255.; p, n = pts(o), nor(o); U = uv_moyens(c); v, f, ids = c.groupe('body'); L = masque('lips', [U.get(i, (0, 0)) for i in ids]); L = 1 - L if L.mean() > .5 else L; bo = v[L > .6].mean(0)
-    e = c.oeil; A = np.array([[-e[0], e[2], 1], [e[0], e[2], 1], [0, bo[2], 1]]); X = np.linalg.solve(A, np.array(REPERES[nom])); q = np.c_[p[:, 0], p[:, 2], np.ones(len(p))] @ X; h, w = im.shape[:2]
+    im, coin = image_visage(nom); p, n = pts(o), nor(o); U = uv_moyens(c); v, f, ids = c.groupe('body'); L = masque('lips', [U.get(i, (0, 0)) for i in ids]); L = 1 - L if L.mean() > .5 else L; bo = v[L > .6].mean(0)
+    e = c.oeil; A = np.array([[-e[0], e[2], 1], [e[0], e[2], 1], [0, bo[2], 1]]); X = np.linalg.solve(A, np.array(REPERES[nom]) - coin); q = np.c_[p[:, 0], p[:, 2], np.ones(len(p))] @ X; h, w = im.shape[:2]
     x, y = np.clip(q[:, 0], 0, w - 2), np.clip(q[:, 1], 0, h - 2); i, j = y.astype(int), x.astype(int); a, b = (y - i)[:, None], (x - j)[:, None]; C = (im[i, j] * (1 - b) + im[i, j + 1] * b) * (1 - a) + (im[i + 1, j] * (1 - b) + im[i + 1, j + 1] * b) * a
     dz = p[:, 2] - e[2]; s = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1)); k = s((-n[:, 1] - .05) / .4) * s((large - np.abs(p[:, 0])) / .014) * s((haut - dz) / .014) * s((dz - bas) / .02) * (p[:, 1] < e[1] + .06) * (np.abs(p[:, 0]) < .12)
     t = o.data.color_attributes['teinte']; Q = np.empty(len(p) * 4); t.data.foreach_get('color', Q); Q = Q.reshape(-1, 4); j = (k > .95) & (dz < -.02) & (dz > -.06); m = lineaire(np.median(C[j], 0) if base is None else rgb(base)); r = Q[:, :3].copy(); ref = np.median(r[np.abs(p[:, 0]) > .02], 0)
@@ -203,8 +207,8 @@ def rendu(nom, fabrique, faces, details=None, taille=1024, teintes=()):
     if '--voir' in sys.argv:
         for o in simple.values(): o.hide_render = True
         f = []; T = c.taille
-        for i, (a, z, d, ce) in enumerate(((0, .05, 4.3, T * .52), (30, .1, 4.3, T * .52), (90, .05, 4.3, T * .52), (180, .1, 4.3, T * .52), (12, .02, 1.5, c.oeil[2] - .06))): photo(f'/tmp/w/{nom}-{i}.png', centre=(0, 0, ce), dist=d, angle=a, haut=z, px=760, n=8, focale=60); f.append(Image.open(f'/tmp/w/{nom}-{i}.png'))
+        for i, (a, z, d, ce) in enumerate(((0, .05, 4.3, T * .52), (30, .1, 4.3, T * .52), (90, .05, 4.3, T * .52), (180, .1, 4.3, T * .52), (12, .02, 1.5, c.oeil[2] - .06))): photo(f'{VUES}/{nom}-{i}.png', centre=(0, 0, ce), dist=d, angle=a, haut=z, px=760, n=8, focale=60); f.append(Image.open(f'{VUES}/{nom}-{i}.png'))
         im = Image.new('RGB', (sum(x.width for x in f), 760)); x = 0
         for q in f: im.paste(q.convert('RGB'), (x, 0)); x += q.width
-        im.save(f'/tmp/w/{nom}.png')
-    else: finir(c, P, os.path.join(ICI, f'../../public/horde/3d/{nom}.glb'), faces, details, simple, taille, teintes, infos)
+        im.save(f'{VUES}/{nom}.png')
+    else: finir(c, P, os.environ.get('SORTIE') or os.path.join(ICI, f'../../public/horde/3d/{nom}.glb'), faces, details, simple, taille, teintes, infos)

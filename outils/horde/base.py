@@ -8,6 +8,8 @@ from mathutils import Vector, Matrix, noise
 from scipy.spatial import cKDTree
 
 DATA = os.environ.get('MPFB', '/tmp/w/pip/anny/x/anny/data/mpfb2')
+# teintes demandées pour une variante, par nom de matière : {'tablier': ['#4f2b74', '#6b4094']}
+TEINTES = json.loads(os.environ.get('TEINTES') or '{}')
 
 def vide():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -120,7 +122,7 @@ def tissu(o, corps, fige, images=30, ampleur=0.06, raideur=6, plis=0.3, masse=0.
 # --- matières : couleur et relief calculés, cuits ensuite dans une image ---
 def matiere(nom, couleur, rug=0.8, metal=0.0, bump=None, tache=None, ajoute=None):
     """couleur : une ou deux teintes mélangées par du bruit ; bump=(genre, échelle, force) ; tache=(teinte, échelle, seuil)."""
-    m = bpy.data.materials.new(nom); m.use_nodes = True; T = m.node_tree; N, Lk = T.nodes, T.links; b = N['Principled BSDF']
+    couleur = TEINTES.get(nom, couleur); m = bpy.data.materials.new(nom); m.use_nodes = True; T = m.node_tree; N, Lk = T.nodes, T.links; b = N['Principled BSDF']
     lin = lambda h: tuple(((int(h[i:i + 2], 16) / 255 + 0.055) / 1.055) ** 2.4 if int(h[i:i + 2], 16) > 10 else int(h[i:i + 2], 16) / 255 / 12.92 for i in (1, 3, 5)) + (1,)
     co = N.new('ShaderNodeTexCoord').outputs['Object']
     def grain(e, d=6, r=0.6): n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = e; n.inputs['Detail'].default_value = d; n.inputs['Roughness'].default_value = r; Lk.new(co, n.inputs['Vector']); return n.outputs['Fac']

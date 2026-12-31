@@ -146,7 +146,7 @@ OS = ['Root', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', '
 def finir(c, P, sortie, faces, details=None, allege=None, taille=1024, teintes=(), infos=None):
     """Allège chaque pièce, cuit couleur, relief et matière dans des images, puis écrit un fichier GLB articulé.
     details : place donnée à une pièce dans l'image ; teintes : pièces dont le jeu peut changer la couleur."""
-    import subprocess, struct, time; t0 = time.time(); sc = bpy.context.scene; bas = {}
+    import struct, tempfile, time; t0 = time.time(); sc = bpy.context.scene; bas = {}
     for i, (n, o) in enumerate(P.items()):
         b = copie((allege or {}).get(n, o), 'bas_' + n); b.data.materials.clear(); mod(b, 'TRIANGULATE'); k = faces[n] / len(b.data.polygons)
         if k < 1: mod(b, 'DECIMATE', ratio=k)
@@ -189,7 +189,7 @@ def finir(c, P, sortie, faces, details=None, allege=None, taille=1024, teintes=(
     for k, im in img.items():
         a = np.empty(taille * taille * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(taille, taille, 4)[pris]; a = (np.clip(a.reshape(taille, taille, 4)[::-1, :, :3], 0, 1) * 255 + .5).astype('uint8'); I = Image.fromarray(a)
         if k != 'couleur': I = I.resize((taille // 2 if k == 'matiere' else taille * 3 // 4,) * 2, Image.LANCZOS)
-        f = f'/tmp/{os.getpid()}-{k}.webp'; I.save(f, quality={'couleur': 84, 'relief': 86, 'matiere': 80}[k], method=6); fichiers[k] = open(f, 'rb').read()
+        f = os.path.join(tempfile.gettempdir(), f'{os.getpid()}-{k}.webp'); I.save(f, quality={'couleur': 84, 'relief': 86, 'matiere': 80}[k], method=6); fichiers[k] = open(f, 'rb').read()
     # sommets dédoublés aux coutures
     m = tout.data; nb = len(m.loops); lv = np.empty(nb, int); m.loops.foreach_get('vertex_index', lv); uv = np.empty(nb * 2, 'f'); m.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
     N_ = np.empty(nb * 3, 'f'); m.corner_normals.foreach_get('vector', N_); N_ = N_.reshape(-1, 3); W = np.zeros((len(m.vertices), len(OS)), 'f')
