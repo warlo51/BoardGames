@@ -35,3 +35,7 @@ Suite : aperçu Vercel à faire valider par Maxime, puis mise en production seul
 ## 6. Fabrication sur le PC
 
 À la demande de Maxime, les personnages passent désormais par la file du PC (`Blender-Horde/README.md`, « Personnages articulés »). Essai réel `tiago-pc-01` le 31/12/2026 : même modèle, os identiques, 73 s. Le fichier du jeu n'a pas été remplacé, les deux sont équivalents.
+
+## 7. Mise en ligne
+
+Validé par Maxime le 31/12/2026 à 11 h 39 (« c'est ok »), poussé sur `main`. Version précédente : `c399192`. Suite à décider avec lui : les cinq autres héros dans le même style, fabriqués sur le PC.
