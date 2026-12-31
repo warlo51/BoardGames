@@ -1,0 +1,5 @@
+Autobus municipal de la ligne 27, pour le plateau de Horde. Style : BD franco-belge adulte, gouache, nuit de pluie. Référence : la maquette de la place.
+Dimensions : 1,6 x 4,7 cases, 1,55 m de haut, posé sur 2 x 5 cases, avant vers la place.
+Contenu : caisse bleu canard à soubassement foncé, toit de tôle arrondi en trois niveaux avec joints et trappes, neuf fenêtres éclairées par côté avec dossiers de sièges, deux portes pliantes et marchepieds côté place, pare-brise en deux glaces avec essuie-glaces, girouette SAINT-LOUP lumineuse, numéro 27, phares, clignotants, calandre, pare-chocs, rétroviseurs, roues.
+Couleurs : bleu canard 1F5A5A et 17403F, tôle 7C8A90 et 5E6E74, vitres E9A44E lumineuses, phares FFE6B0, noir 14181B.
+Interdits : personnage, marque réelle.
