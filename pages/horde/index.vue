@@ -52,6 +52,18 @@
         <div v-if="jet.malus" class="second"><span class="face" :class="jet.malus.ok ? 'crit' : 'non'"><HordeDe :n="jet.malus.de" /></span><p><b>{{ R.MALUS[jet.malus.m].nom }} {{ jet.malus.ok ? 'subi' + (jet.malus.m === 'entrave' ? 'e' : '') : 'évité' + (jet.malus.m === 'entrave' ? 'e' : '') }}</b>{{ jet.malus.ok ? R.MALUS[jet.malus.m].texte : `il fallait ${jet.malus.seuil} ou plus` }}</p></div>
       </div>
 
+      <!-- L'ennemi sélectionné : une bulle accrochée à lui -->
+      <div v-if="vu && heros" ref="bulle" class="bulle" role="dialog" :aria-label="vu.z.nom">
+        <div class="qui"><img :src="I.visageZombie(vu.b.sorte)" alt=""><p><b>{{ vu.z.nom }}</b>{{ vu.etat }}</p><button aria-label="Fermer" @click="lacher"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
+        <dl class="carac"><div><dt>Vie</dt><dd>{{ vu.vie }}<small v-if="vu.vie < vu.z.vie">/{{ vu.z.vie }}</small></dd></div><div><dt>Résistance</dt><dd>{{ vu.z.dur }}</dd></div><div><dt>Puissance</dt><dd>{{ vu.z.mal }}<small v-if="vu.z.critique > vu.z.mal">crit. {{ vu.z.critique }}</small></dd></div><div><dt>Mouvement</dt><dd>{{ vu.pas }}</dd></div></dl>
+        <p class="menace">Touche à {{ vu.z.toucher }}+. <template v-if="vu.z.malus"><b>{{ R.MALUS[vu.z.malus.m].nom }}</b> à {{ vu.z.malus.de }}+ : {{ R.MALUS[vu.z.malus.m].texte }}.</template><template v-else>Aucun malus.</template></p>
+        <template v-if="prevision">
+          <ul><li><b>{{ pour(prevision.c.toucher) }}</b>toucher</li><li><b>{{ pour(prevision.c.critique) }}</b>critique</li><li><b>{{ pour(prevision.c.tuer) }}</b>éliminer</li></ul>
+          <button class="gros attaquer" @click="attaquer">Attaquer<small>{{ HEROS[heros.id].nom }}, {{ prevision.gratuit ? 'gratuit' : '1 action' }}</small></button>
+        </template>
+        <p v-else-if="R.actif(heros)" class="loin">{{ heros.actions ? `Trop loin pour ${HEROS[heros.id].nom}` : `Plus d’action pour ${HEROS[heros.id].nom}` }}</p>
+      </div>
+
       <footer ref="bas" class="bas">
         <p v-if="alerte && !vu" class="alerte">{{ alerte }}</p>
         <ul class="equipiers">
@@ -69,14 +81,7 @@
         </ul>
 
         <div v-if="heros" class="tiroir">
-          <div v-if="vu" class="visee">
-            <img :src="I.visageZombie(vu.b.sorte)" alt=""><div class="quoi"><b>{{ vu.z.nom }}</b><span>{{ vu.etat }}</span></div>
-            <dl class="carac"><div><dt>Vie</dt><dd>{{ vu.vie }}<small v-if="vu.vie < vu.z.vie">/{{ vu.z.vie }}</small></dd></div><div><dt>Résistance</dt><dd>{{ vu.z.dur }}</dd></div><div><dt>Puissance</dt><dd>{{ vu.z.mal }}<small v-if="vu.z.critique > vu.z.mal">crit. {{ vu.z.critique }}</small></dd></div><div><dt>Mouvement</dt><dd>{{ vu.pas }}</dd></div></dl>
-            <p class="menace"><b>Attaque :</b> touche à {{ vu.z.toucher }}+.{{ ' ' }}<template v-if="vu.z.malus"><b>{{ R.MALUS[vu.z.malus.m].nom }}</b> à {{ vu.z.malus.de }}+ : {{ R.MALUS[vu.z.malus.m].texte }}.</template><template v-else>Aucun malus.</template></p>
-            <template v-if="prevision"><p class="menace toi"><b>{{ HEROS[heros.id].nom }}</b>, {{ prevision.a.nom }} : {{ prevision.a.jets }} dé{{ prevision.a.jets > 1 ? 's' : '' }} à {{ prevision.a.toucher }}+, {{ prevision.a.degats }} dégâts</p>
-            <ul><li><b>{{ pour(prevision.c.toucher) }}</b>toucher</li><li><b>{{ pour(prevision.c.critique) }}</b>critique</li><li><b>{{ pour(prevision.c.tuer) }}</b>éliminer</li></ul></template>
-          </div>
-          <p v-else-if="!R.actif(heros)" class="absent">{{ heros.monte ? 'À l’abri dans le bus.' : `À terre : un ami a ${heros.sol - 1} tour${heros.sol > 2 ? 's' : ''} pour venir le relever.` }}</p>
+          <p v-if="!R.actif(heros)" class="absent">{{ heros.monte ? 'À l’abri dans le bus.' : `À terre : un ami a ${heros.sol - 1} tour${heros.sol > 2 ? 's' : ''} pour venir le relever.` }}</p>
           <div v-else class="cases">
             <button v-for="g in actions" :key="g.genre + g.index" class="case geste" :disabled="occupe || !peut(g)" @click="faire(g)"><span class="vue"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONES[g.genre]" /></svg></span><b>{{ NOMS[g.genre] }}</b><i v-if="!g.cout">gratuit</i></button>
             <button v-for="k in R.connus(heros)" :key="k" class="case" :class="[heros.id, { vise: visee === k }]" :title="R.SORTS[k].texte" :disabled="occupe || !R.peutLancer(etat, heros, k)" @click="sort(k)"><span class="vue"><HordePouvoir :k="k" :couleur="HEROS[heros.id].couleur" mini /></span><b>{{ R.SORTS[k].nom }}</b><i v-if="heros.repos[k]">{{ heros.repos[k] }} tour{{ heros.repos[k]! > 1 ? 's' : '' }}</i><i v-else-if="R.SORTS[k].cout" class="cout" :aria-label="`${R.SORTS[k].cout} ${heros.id === 'soline' ? 'braises' : 'ombres'}`"><s v-for="n in R.SORTS[k].cout" :key="n" /></i></button>
@@ -86,10 +91,7 @@
             <button v-for="[o, n] in sacDe(heros)" :key="o" class="case objet" :class="{ vise: visee === 'petard' && o === 'petard' }" :title="OBJETS[o].texte" :disabled="occupe" @click="prendreObjet(o)"><span class="vue"><img :src="I.imgObjet(o, true)" alt=""></span><b>{{ OBJETS[o].nom }}</b><i v-if="n > 1">×{{ n }}</i></button>
           </div>
           <div class="valider">
-            <template v-if="prevision"><button class="rond" aria-label="Ne pas attaquer" @click="lacher"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
-              <button class="gros attaquer" :disabled="occupe" @click="attaquer">Attaquer<small>{{ prevision.gratuit ? 'gratuit' : '1 action' }}</small></button></template>
-            <button v-else-if="vu" class="gros" @click="lacher">Fermer</button>
-            <button v-else-if="visee" class="gros" @click="renoncer">Renoncer</button>
+            <button v-if="visee" class="gros" @click="renoncer">Renoncer</button>
             <template v-else><button class="rond" aria-label="Annuler la dernière action" title="Annuler la dernière action" :disabled="!passe.length || occupe" @click="annuler"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3" /></svg></button>
               <button class="gros" :class="{ jaune: !actionsRestantes }" :disabled="occupe" @click="finirTour">{{ horde ? 'Les zombies avancent…' : 'Finir le tour' }}<small v-if="actionsRestantes && !occupe">{{ actionsRestantes }} action{{ actionsRestantes > 1 ? 's' : '' }} restante{{ actionsRestantes > 1 ? 's' : '' }}</small></button></template>
           </div>
@@ -223,6 +225,30 @@ const vu = computed(() => {
   const etatB = b.sonne ? 'Sonné : ne fera rien au prochain tour.' : colle ? 'Au contact : attaque au prochain tour.' : 'En rouge : sa zone au prochain tour.';
   return { b, z, vie: R.vieDe(b), pas: R.pasDe(e, b), etat: etatB };
 });
+// La bulle suit le zombie image par image. Elle se met du côté où il y a la place ; s'il n'y en a nulle part, la vue glisse une fois.
+const bulle = ref<HTMLElement>();
+type Cote = 'droite' | 'gauche' | 'dessus' | 'dessous';
+let suite = 0, cote: Cote | null = null, glisse = false;
+function accrocher() {
+  suite = requestAnimationFrame(accrocher);
+  const el = bulle.value, v = vu.value, b = bas.value?.getBoundingClientRect(); if (!el || !v || !b || !scene) return;
+  const couche = innerHeight <= 480 && innerWidth > innerHeight, l = el.offsetWidth, h = el.offsetHeight, zone = { g: 8, d: (couche ? b.left : innerWidth) - 8, h: couche ? 8 : 64, b: (couche ? innerHeight : b.top) - 8 };
+  const pied = scene.projette(v.b.x - 7.5, 0, v.b.y - 5.5), tete = scene.projette(v.b.x - 7.5, 1.75, v.b.y - 5.5), demi = Math.max(26, (pied.y - tete.y) * 0.36), z = { g: pied.x - demi, d: pied.x + demi, h: tete.y - 8, b: pied.y + demi * 0.6 };
+  const borne = (n: number, a: number, c: number) => Math.max(a, Math.min(n, c)), x = borne(pied.x - l / 2, zone.g, zone.d - l), y = borne((z.h + z.b) / 2 - h / 2, zone.h, zone.b - h);
+  const places: Record<Cote, { x: number; y: number; ok: boolean }> = { droite: { x: z.d + 12, y, ok: z.d + 12 + l <= zone.d }, gauche: { x: z.g - 12 - l, y, ok: z.g - 12 - l >= zone.g }, dessus: { x, y: z.h - 12 - h, ok: z.h - 12 - h >= zone.h }, dessous: { x, y: z.b + 12, ok: z.b + 12 + h <= zone.b } };
+  const ordre: Cote[] = ['droite', 'gauche', 'dessus', 'dessous'], libres = ordre.filter((c) => places[c].ok), tient = libres[0];
+  if (!cote || !places[cote].ok) { // du côté qui cache le moins de cases rouges
+    const points = libres.length > 1 ? R.zoneDe(etat.value!, v.b).map((c) => scene!.projette(c.x - 7.5, 0, c.y - 5.5)) : [], caches = (c: Cote) => points.filter((q) => q.x > places[c].x && q.x < places[c].x + l && q.y > places[c].y && q.y < places[c].y + h).length;
+    cote = libres.sort((a, b2) => caches(a) - caches(b2))[0] ?? null;
+  }
+  if (!tient && !glisse) { glisse = true; if (zone.b - zone.h > zone.d - zone.g) scene.glisser(v.b, 0, zone.b - 6 - z.b); else scene.glisser(v.b, zone.g + 6 - z.g, 0); }
+  // faute de place : là où elle cache le moins le zombie
+  const cache = (c: Cote) => { const p = places[c], px = borne(p.x, zone.g, zone.d - l), py = borne(p.y, zone.h, zone.b - h); return Math.max(0, Math.min(px + l, z.d) - Math.max(px, z.g)) * Math.max(0, Math.min(py + h, z.b) - Math.max(py, z.h)); };
+  const c = cote ?? [...ordre].sort((p, q) => cache(p) - cache(q))[0], p = places[c], px = borne(p.x, zone.g, zone.d - l), py = borne(p.y, zone.h, zone.b - h);
+  el.dataset.cote = cote ?? ''; el.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`; el.style.visibility = 'visible';
+  el.style.setProperty('--fl', `${Math.round(c === 'droite' || c === 'gauche' ? borne((z.h + z.b) / 2 - py, 16, h - 16) : borne(pied.x - px, 16, l - 16))}px`);
+}
+watch(() => vu.value?.b.id, (id) => { cancelAnimationFrame(suite); cote = null; glisse = false; if (id !== undefined) suite = requestAnimationFrame(accrocher); }, { flush: 'post' });
 const arme = computed(() => { const h = etat.value?.heros.find((x) => x.trouvee); if (!h) return null;
   const a = h.trouvee!, genre = R.ARMES[a.base].genre, ancienne = h.armes[genre];
   const actuelle = ancienne ? { nom: R.nomArme(ancienne), s: R.statsArme(ancienne) } : genre === 'coup' || h.id === 'marcel' ? { nom: HEROS[h.id].arme, s: genre === 'coup' && h.id === 'marcel' ? { ...R.MAINS[h.id], loin: 1 } : R.MAINS[h.id] } : null;
@@ -334,12 +360,12 @@ function lacher() { proie.value = null; reperer(); }
 function renoncer() { visee.value = null; message.value = ''; reperer(); }
 async function sort(k: SortId) {
   const e = etat.value!, h = heros.value!;
-  if (R.SORTS[k].cible) { visee.value = visee.value === k ? null : k; if (visee.value) dire(R.SORTS[k].texte, 6000, DESSINS[k] ? '' : I.imgPouvoir(k, true)); return reperer(); }
+  if (R.SORTS[k].cible) { proie.value = null; visee.value = visee.value === k ? null : k; if (visee.value) dire(R.SORTS[k].texte, 6000, DESSINS[k] ? '' : I.imgPouvoir(k, true)); return reperer(); }
   await executer(photo(), R.lancerSort(e, h, k), 'Pas maintenant.', true);
 }
 async function faireEclat() {
   const e = etat.value!, h = heros.value!, { nom, texte, cible: vise } = HEROS[h.id].eclat;
-  if (vise) { visee.value = visee.value === 'eclat' ? null : 'eclat'; if (visee.value) dire(`${nom} : ${texte}`, 6000, I.imgPouvoir(h.id, true)); return reperer(); }
+  if (vise) { proie.value = null; visee.value = visee.value === 'eclat' ? null : 'eclat'; if (visee.value) dire(`${nom} : ${texte}`, 6000, I.imgPouvoir(h.id, true)); return reperer(); }
   await executer(photo(), R.eclat(e, h), 'Pas maintenant.', true);
 }
 async function trancher(oui: boolean) { const { h } = arme.value!; await executer(photo(), R.prendreArme(etat.value!, h, oui), '', true); }
@@ -348,12 +374,14 @@ async function faire(g: Geste) { const a = photo(); await executer(a, R.agir(eta
 async function prendreObjet(o: Objet) {
   const e = etat.value!;
   if (OBJETS[o].usage === 'garde') return dire(OBJETS[o].texte, 3200, I.imgObjet(o, true));
-  if (OBJETS[o].usage === 'cible') { visee.value = visee.value ? null : 'petard'; if (visee.value) dire('Touche la case où lancer la bouteille.', 5000, I.imgObjet(o, true)); return reperer(); }
+  if (OBJETS[o].usage === 'cible') { proie.value = null; visee.value = visee.value ? null : 'petard'; if (visee.value) dire('Touche la case où lancer la bouteille.', 5000, I.imgObjet(o, true)); return reperer(); }
   const a = photo();
   await executer(a, R.utiliser(e, heros.value!, o), o === 'trousse' ? 'Personne n’est blessé ici.' : 'Pas maintenant.');
 }
 async function choisir(id: HerosId) {
-  choisi.value = id; visee.value = null; proie.value = null; reperer();
+  choisi.value = id; visee.value = null; reperer();
+  if (vu.value) return; // un ennemi est sélectionné : on compare les héros sans le quitter des yeux
+  proie.value = null;
   const h = heros.value; if (h && !h.monte) await scene?.viser(h);
 }
 function annuler() {
@@ -424,7 +452,7 @@ onMounted(async () => {
   pret.value = true;
   if (import.meta.dev) Object.assign(window, { horde: { scene, etat, choisi, occupe, trouvaille, R } });
 });
-onBeforeUnmount(() => { veilleur?.disconnect(); clearTimeout(minuterie); clearTimeout(finJet); sons.arreter(); scene?.detruire(); });
+onBeforeUnmount(() => { cancelAnimationFrame(suite); veilleur?.disconnect(); clearTimeout(minuterie); clearTimeout(finJet); sons.arreter(); scene?.detruire(); });
 </script>
 
 <style scoped>
@@ -561,12 +589,15 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 
 /* viser : les chances avant de dépenser l'action */
 .maux { position: absolute; top: -4px; left: -7px; display: grid; gap: 2px; z-index: 1; } .actif .maux { left: auto; right: 2px; top: 2px; } .maux svg { width: 21px; height: 21px; padding: 3px; border-radius: 5px; background: #6b2fa0; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.carac { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; } .carac div { background: #1d2428; border-radius: 4px; padding: 4px 2px; display: grid; } .carac dt { order: 2; font-size: 14px; line-height: 1.1; } .carac dd { font: 600 25px/1 var(--plaque); } .carac small { font-size: 15px; margin-left: 3px; color: #ff8d78; }
-.menace { grid-column: 1 / -1; font-size: 15px; line-height: 1.25; } .menace b { font-weight: 600; } .toi { border-top: 1px solid #39424a; padding-top: 6px; }
+.bulle { position: absolute; top: 0; left: 0; width: 272px; visibility: hidden; display: grid; gap: 7px; padding: 9px; background: #0f1417f5; border: 1px solid #ff6a4c; border-radius: 7px; box-shadow: 0 8px 26px #000b; pointer-events: none; z-index: 2; line-height: 1.2; font-size: 15px; } .bulle button { pointer-events: auto; }
+.bulle::after { content: ''; position: absolute; width: 13px; height: 13px; background: #0f1417; border: solid #ff6a4c; border-width: 0 0 1px 1px; } .bulle[data-cote=''] { &::after { display: none; } }
+.bulle[data-cote='droite']::after { left: -7px; top: var(--fl); transform: translateY(-50%) rotate(45deg); } .bulle[data-cote='gauche']::after { right: -7px; top: var(--fl); transform: translateY(-50%) rotate(225deg); } .bulle[data-cote='dessus']::after { bottom: -7px; left: var(--fl); transform: translateX(-50%) rotate(-45deg); } .bulle[data-cote='dessous']::after { top: -7px; left: var(--fl); transform: translateX(-50%) rotate(135deg); }
+.bulle .qui { display: grid; grid-template-columns: 42px 1fr 34px; gap: 9px; align-items: center; justify-items: stretch; text-align: left; font-size: 14px; line-height: 1.15; } .bulle .qui img { width: 42px; height: 42px; border-radius: 4px; } .bulle .qui b { display: block; font-size: 23px; line-height: 1; margin: 0 0 2px; } .bulle .qui button { width: 34px; height: 34px; align-self: start; display: grid; place-items: center; border-radius: 5px; background: #222a2f; } .bulle .qui svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.carac { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; text-align: center; } .carac div { background: #1d2428; border-radius: 4px; padding: 4px 2px 3px; display: grid; } .carac dt { order: 2; font-size: 12.5px; line-height: 1.1; } .carac dd { font: 600 23px/1 var(--plaque); white-space: nowrap; } .carac small { font-size: 14px; margin-left: 2px; color: #ff8d78; }
+.menace b { font-weight: 600; } .loin { color: #a9b3ba; border-top: 1px solid #39424a; padding-top: 6px; }
+.bulle ul { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 13px; line-height: 1.1; border-top: 1px solid #39424a; padding-top: 6px; } .bulle li b { display: block; font: 600 23px/1 var(--plaque); color: var(--jaune); }
+.bulle .attaquer { min-height: 44px; }
 .jet.ennemi { border-color: #a3261c; } .second { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #39424a; text-align: left; font-size: 15px; line-height: 1.2; max-width: 300px; animation: paraitre .2s .75s ease-out backwards; } .second b { display: block; font: 600 21px/1.05 var(--plaque); } .second .face { flex: none; width: 36px; height: 36px; }
-.visee { display: grid; grid-template-columns: 56px 1fr; gap: 8px 10px; align-items: center; }
-.visee > img { width: 56px; height: 56px; border-radius: 4px; } .quoi { min-width: 0; line-height: 1.2; } .quoi b { font: 600 23px/1.05 var(--plaque); display: block; } .quoi span { font-size: 15px; }
-.visee ul { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 14px; line-height: 1.15; } .visee li { background: #1d2428; border-radius: 4px; padding: 4px; } .visee li b { display: block; font: 600 25px/1 var(--plaque); color: var(--jaune); }
 .attaquer { background: var(--rouge); color: #fff; }
 .jet { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; background: #0b0d0fe8; border: 1px solid #39424a; border-radius: 6px; padding: 9px 16px 10px; text-align: center; display: grid; justify-items: center; pointer-events: none; z-index: 2; }
 .jet small { font-size: 15px; } .jet > b { font: 600 36px/1 var(--plaque); color: #f0e8d6; } .jet > span { font-size: 16px; } .jet.rate > b { color: #ee6248; }
@@ -576,9 +607,6 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 @keyframes rouler { from { transform: translateX(-90px) rotate(-420deg); opacity: 0; background: #22282c; } }
 @media (prefers-reduced-motion: reduce) { .face, .jet > b, .jet > span { animation: none; } }
 
-@media (min-width: 1200px) {
-  .visee { grid-template-columns: 72px minmax(0, 1fr) 280px; gap: 8px 14px; } .visee > img { grid-row: 1 / 3; } .visee .carac { grid-column: 3; } .visee .menace { grid-column: 2 / -1; } .visee .toi { grid-column: 1 / 3; } .visee > img { width: 72px; height: 72px; } .visee ul { grid-column: 3; } .visee li { padding: 5px 4px; }
-}
 @media (min-width: 1000px) { /* ordinateur : une seule barre basse, la rue reste dégagée */
   .bas { max-width: min(1520px, 100vw - 32px); width: max-content; min-width: 940px; bottom: 14px; padding: 10px; border: 1px solid #39424a; border-radius: 6px; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
   .equipiers li { flex: none; width: 58px; } .equipiers li.actif { flex: none; width: 206px; } .equipiers button { height: 88px; } li:not(.actif) button { align-content: center; } .actif button { grid-template-columns: 76px 1fr; } .visage img { width: 46px; height: 46px; } .actif .visage img { width: 76px; height: 76px; } .actif .qui { gap: 7px; } .actif .qui b { font-size: 24px; } .points span { display: inline; }
@@ -596,7 +624,7 @@ h2 span { font: 500 16px "Saira Semi Condensed", sans-serif; margin-left: 6px; }
 }
 @media (max-height: 480px) and (orientation: landscape) { /* téléphone couché : tiroir sur le côté */
   .bas { inset: 0 0 0 auto; width: 300px; margin: 0; align-content: safe end; border: 0; border-left: 1px solid #39424a; gap: 6px; max-height: 100dvh; overflow-y: auto; } .equipiers button { height: 64px; } .visage img { width: 34px; height: 34px; } .actif button { grid-template-columns: 50px 1fr; gap: 7px; padding: 4px; } .actif .visage img { width: 50px; height: 50px; } .actif .qui { gap: 3px; } .actif .qui b { font-size: 20px; } .case { height: 66px; grid-template-rows: 36px 1fr; } .case .vue img { height: 36px; } .case b { font-size: 14px; } .cases { gap: 5px; } .alerte { position: static; transform: none; white-space: normal; text-align: center; font-size: 16px; } .valider .gros, .gros { min-height: 44px; } .valider .rond { height: 44px; } .valider .gros { flex-direction: column; gap: 0; padding: 4px; font-size: 20px; } .valider .gros small { font-size: 13px; } li:not(.actif) .coeurs { zoom: .72; } .valider { position: sticky; bottom: 0; background: #101417; padding-top: 4px; } .haut { right: 300px; }
-  .message, .annonce, .jet { left: calc(50% - 150px); } .jet { top: 60px; } .visee { gap: 5px; } .visee li b { font-size: 20px; } .message { max-width: calc(100vw - 340px); top: 66px; } .vague { inset: auto auto 10px 10px; } .annonce { top: 60px; } .annonce:not(.pouvoir) { width: calc(100vw - 310px); aspect-ratio: auto; height: 300px; }
+  .message, .annonce, .jet { left: calc(50% - 150px); } .jet { top: 60px; } .message { max-width: calc(100vw - 340px); top: 66px; } .vague { inset: auto auto 10px 10px; } .annonce { top: 60px; } .annonce:not(.pouvoir) { width: calc(100vw - 310px); aspect-ratio: auto; height: 300px; }
   .carte > .grande { width: 130px; height: 130px; } .butin .portrait { height: 120px; object-position: 50% 21%; } .fiche > img { width: 90px; height: 90px; } .carte { max-width: 480px; }
   .fin .plaque { font-size: 32px; margin-top: 10px; padding: 6px 12px 8px; } .texte { gap: 8px; } .bilan { gap: 5px; } .fin li img { width: 40px; height: 40px; }
 }

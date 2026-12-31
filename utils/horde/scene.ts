@@ -219,6 +219,12 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     const n = ++vol, a = cam.target.clone(), b = new THREE.Vector3(wx(c.x), 0, wz(c.y)), d0 = camera.position.distanceTo(cam.target), d1 = distance ?? Math.min(d0, 17);
     return anime(0.55, (t) => { if (n !== vol) return; const k = doux(t), dir = camera.position.clone().sub(cam.target).normalize(); cam.target.lerpVectors(a, b, k); camera.position.copy(cam.target).addScaledVector(dir, d0 + (d1 - d0) * k); });
   }
+  // Fait glisser la vue pour qu'un point du sol se déplace de (dx, dy) pixels à l'écran, sans changer le zoom.
+  function glisser(c: Case, dx: number, dy: number) {
+    const o = projette(wx(c.x), 0, wz(c.y)), u = projette(wx(c.x) + 1, 0, wz(c.y)), v = projette(wx(c.x), 0, wz(c.y) + 1), a = u.x - o.x, b = v.x - o.x, k = u.y - o.y, d = v.y - o.y, det = a * d - b * k;
+    if (Math.abs(det) < 1) return; const x = (dx * d - b * dy) / det, y = (a * dy - k * dx) / det;
+    void viser({ x: cam.target.x - x + (L - 1) / 2, y: cam.target.z - y + (H - 1) / 2 }, camera.position.distanceTo(cam.target));
+  }
   cam.addEventListener('start', () => { vol++; });
   function cadrer(c: Case) { demo = false; dimensionner(); const p = toile.clientHeight > toile.clientWidth; camera.position.set(wx(c.x) + 0.5, 12.5, wz(c.y) + 10); cam.target.set(wx(c.x), 0, wz(c.y)); return viser(c, p ? 17 : 14); }
 
@@ -516,7 +522,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
   dimensionner();
   id = requestAnimationFrame(image1);
   return {
-    reglage, accorder, marquer, jouer, viser, cadrer, projette,
+    reglage, accorder, marquer, jouer, viser, glisser, cadrer, projette,
     vitrine() { demo = true; dimensionner(); marquer({ cases: [], cibles: new Map(), gestes: [], heros: null, visee: false }); },
     marges(dessous: number, droite: number) { if (dessous !== marge || droite !== cote) { marge = dessous; cote = droite; dimensionner(); } },
     pret: Promise.all([modeles.tout, matieres.pret, fx.pret]),
