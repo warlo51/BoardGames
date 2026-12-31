@@ -2,7 +2,7 @@
   <main class="biblio">
     <aside aria-label="Objets de la bibliothèque">
       <header><h1>Bibliothèque de décors</h1><p>{{ FICHES.length }} objets<template v-if="charges < FICHES.length">, {{ charges }} chargés</template></p>
-        <button :aria-pressed="!choix" @click="tout">Vue d'ensemble</button></header>
+        <button :aria-pressed="!choix" @click="tout">Vue d'ensemble</button><NuxtLink to="/horde/exemple">Voir un exemple de plateau</NuxtLink></header>
       <section v-for="f in FAMILLES" :key="f.nom">
         <h2>{{ f.nom }} <span>{{ f.objets.length }}</span></h2>
         <button v-for="o in f.objets" :key="o.id" :id="`o-${o.id}`" class="objet" :aria-pressed="choix?.id === o.id" @click="va(o.id)">{{ o.nom }}<i v-if="o.etat !== 'intact'">{{ o.etat }}</i></button>
@@ -46,7 +46,7 @@ aside { overflow-y: auto; padding: 16px 12px; background: #101923; border-right:
 h1 { margin: 0; font-size: 20px; } header p { margin: 2px 0 12px; color: #c9bfa9; font-size: 14px; }
 aside h2 { margin: 20px 0 6px; font-size: 14px; color: #ffbc37; display: flex; justify-content: space-between; } aside h2 span { color: #c9bfa9; font-weight: 400; }
 button { min-height: 40px; padding: 0 14px; border: 1px solid #bc9053; border-radius: 4px; background: none; color: inherit; font: 600 15px Saira, system-ui, sans-serif; cursor: pointer; }
-header button { width: 100%; }
+header button { width: 100%; } header a { display: block; margin-top: 10px; color: #ffbc37; font-size: 15px; }
 .objet { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 10px; border: 0; font-weight: 400; text-align: left; }
 .objet i { font-style: normal; font-size: 12px; color: #c9bfa9; } button:hover { background: #ffffff14; }
 button[aria-pressed='true'] { background: #ffbc37; color: #101923; } button[aria-pressed='true'] i { color: #101923; }

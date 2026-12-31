@@ -55,7 +55,7 @@ export function peinture() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 }), u = { guerre: { value: 0 }, eclat: { value: 1 }, foyers: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 1)) } }; m.userData.u = u;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 teinte; attribute vec3 loc; varying vec4 vT; varying vec3 vL, vB, vM;').replace('#include <project_vertex>', '#include <project_vertex>\nvT = teinte; vL = loc; vB = mat3(modelMatrix) * normal; vM = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 teinte; attribute vec3 loc; varying vec4 vT; varying vec3 vL, vB, vM;').replace('#include <project_vertex>', '#include <project_vertex>\nvT = teinte; vL = loc; mat4 mm = modelMatrix;\n#ifdef USE_INSTANCING\nmm = modelMatrix * instanceMatrix;\n#endif\nvB = mat3(mm) * normal; vM = (mm * vec4(transformed, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vT; varying vec3 vL, vB, vM; uniform float guerre, eclat; uniform vec4 foyers[6]; float rug = .8, met = 0.; ${BRUIT}`)
       .replace('#include <color_fragment>', `
         float k = floor(vT.a + .5), usure = smoothstep(.04, .26, 1. - length(vB)); vec3 nw = normalize(vB), col = vT.rgb; float gros = fb(vM.xz * 1.7 + vM.y * 1.3);
