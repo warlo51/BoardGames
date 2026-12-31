@@ -77,13 +77,17 @@ export function peinture() {
           vec2 q = vec2(vL.x * 1.5, (vL.y + vL.z) * 17.); q.y += (fb(vec2(vL.x * 2.2, vL.y * 3.)) - .5) * 5.; float v = fb(q), noeud = smoothstep(.09, .02, abs(fract(q.y * .5) - .5) * (.4 + v)); col *= .58 + v * .92; col *= 1. - noeud * .38; rug = .72; col = mix(col, vT.rgb * vec3(1.95, 1.75, 1.45), usure * (.4 + .5 * v)); }
         else if (k < 3.5) { float a = fb(vL.xy * 9. + vL.z * 5.); col *= .6 + a * .8; met = .55; rug = .42 + a * .3; col = mix(col, vT.rgb * 2.2 + .05, usure * .75); }
         else if (k < 4.5) { col *= .34 + .62 * smoothstep(.1, 1.1, vM.y + gros * .4); col *= .85 + .4 * fract(vL.x * 3.7); rug = .8; }
+        else if (k > 6.5 && k < 7.5) { // dalle de jeu : une par case, unie, pour que seuls les joints dessinent le quadrillage
+          float a = fb(vL.xy * 4. + vL.z * 6.); col *= (.86 + .24 * a) * (.90 + .20 * hs(floor(vM.xz) + 5.)); rug = .9; col = mix(col, vT.rgb * 1.7 + .02, usure * .6); }
+        else if (k > 7.5 && k < 8.5) { // pavé adouci : mêmes pierres, sans fissures ni grandes taches, à peine de mousse
+          float a = fb(vL.xy * 4. + vL.z * 6.), mo = smoothstep(.56, .74, fb(vM.xz * 2.3 + 4.)) * smoothstep(.35, .8, nw.y); col *= .84 + .3 * a; col = mix(col, vec3(.12, .14, .07), mo * .35); rug = .92; col = mix(col, vT.rgb * 1.5 + .02, usure * .35); }
         else if (k < 8.5) { float a = fb(vL.xy * 7. + vL.z * 6.); col *= .78 + a * .45; float ecaille = smoothstep(.70, .74, fb(vL.xy * 11. + 3.)); col = mix(col, vec3(.10, .08, .065), ecaille * .7 * step(k, 5.5)); rug = .5 + a * .25; col = mix(col, vT.rgb * 1.6 + .04, usure * .7); }
         if (k < 8.5) { col *= mix(.55, 1., smoothstep(-.02, .45, vM.y)); col *= .90 + .22 * nw.y; }
         if (guerre > .5 && k < 8.5) { // après la bataille : impacts sur les murs, suie autour des feux, crasse séchée au sol
           vec2 q = (abs(nw.z) > abs(nw.x) ? vM.xy : vM.zy) * 4.6; vec2 ce = floor(q); float h = hs(ce + 17.), di = length(fract(q) - .5 - (vec2(hs(ce + 3.), hs(ce + 9.)) - .5) * .5), t = .05 + h * h * .09; float trou = step(.80, h) * (1. - smoothstep(.45, .75, abs(nw.y))) * step(k, 2.5);
           col = mix(col, vT.rgb * 1.7 + .03, trou * smoothstep(t * 2.3, t * .9, di + (br(q * 9.) - .5) * .13) * .5); col = mix(col, vec3(.012), trou * smoothstep(t * .95, t * .45, di + (br(q * 13.) - .5) * .07));
-          float ta = smoothstep(.60, .66, fb(vM.xz * 1.15 + 21.)) * smoothstep(.5, .9, nw.y) * step(vM.y, .06); col = mix(col, vec3(.05, .018, .014), ta * .72); rug = mix(rug, .45, ta);
-          float su = 0.; for (int i = 0; i < 6; i++) su = max(su, smoothstep(1.05, .55, distance(vM, foyers[i].xyz) / foyers[i].w + (gros - .5) * .8)); col = mix(col, vec3(.011, .010, .010) + col * .05, su * .95); rug = mix(rug, .97, su); met *= 1. - su; }
+          float ta = smoothstep(.60, .66, fb(vM.xz * 1.15 + 21.)) * smoothstep(.5, .9, nw.y) * step(vM.y, .06) * (k > 6.5 ? .25 : 1.); col = mix(col, vec3(.05, .018, .014), ta * .72); rug = mix(rug, .45, ta);
+          float su = 0.; for (int i = 0; i < 6; i++) su = max(su, smoothstep(1.05, .55, distance(vM, foyers[i].xyz) / foyers[i].w + (gros - .5) * .8)); col = mix(col, vec3(.011, .010, .010) + col * .05, su * (k > 6.5 ? .6 : .95)); rug = mix(rug, .97, su); met *= 1. - su; }
         diffuseColor.rgb = col;`)
       .replace('#include <lights_fragment_begin>', LAMPES).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = met;')
       .replace('#include <opaque_fragment>', LISERE('(k < 1.5 ? .16 : .34) * (.3 + diffuseColor.rgb * 2.)').replace('#include', 'if (k > 8.5) outgoingLight = vT.rgb * vec3(2.1, 1.8, 1.7) * eclat;\n#include'));

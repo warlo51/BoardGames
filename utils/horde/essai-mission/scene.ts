@@ -16,6 +16,24 @@ import { BOUCHES, CACHES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, lib
 type V3 = THREE.Vector3; type C3 = [number, number, number];
 const K = 0.74, SOL = 0.005, DESSUS = 0.107, TEINTE: Record<string, C3> = { neutre: OR, feu: FEU, eau: AZUR, air: [1.25, 2.4, 2.2], terre: [0.78, 1.35, 0.24] };
 interface Pion { cle: string | number; id: string; heros: boolean; g: THREE.Group; o: THREE.Object3D; socle: THREE.Object3D; corps: THREE.SkinnedMesh; normal: THREE.Material; efface: THREE.Material; u: ReturnType<typeof reglagePeau>; a: Acteur; haut: number; ou: V3; tour: number; vise: number; recul: V3; tombe: boolean; lueurs: THREE.Sprite[]; bande: THREE.MeshStandardMaterial; pv: number; max: number; el: HTMLElement; occupe: Promise<void> }
+const SOLS: Record<string, 'pierre' | 'petite' | 'bois' | 'carreau' | 'herbe'> = { 'sol-paves': 'pierre', 'sol-petits-paves': 'petite', 'sol-plancher': 'bois', 'sol-carrelage': 'carreau', 'sol-herbe': 'herbe' };
+/** Pavés moins contrastés : chaque pierre se rapproche de la teinte moyenne, les joints restent visibles sans être noirs. */
+function adoucit(g: THREE.BufferGeometry) {
+  const t = g.attributes.teinte, m = new THREE.Color('#6E706C'), c = new THREE.Color(); for (let i = 0; i < t.count; i++) if (Math.round(t.getW(i)) === 1) { c.setRGB(t.getX(i), t.getY(i), t.getZ(i)).lerp(m, 0.55); t.setXYZW(i, c.r, c.g, c.b, 8); } return g;
+}
+/** Le sol « quadrillage » : une dalle par case. Les joints entre les dalles SONT le quadrillage, aucune ligne n'est dessinée par-dessus. */
+function poseDalles(poses: Pose[], mat: THREE.Material, fin: THREE.Material) {
+  const cases = new Map<string, [number, number]>(), T = { pierre: '6E706C', petite: '7B776D', bois: '6B4224', carreau: '9C9281', herbe: '5E6440' };
+  for (const [id, x, z] of poses) if (SOLS[id]) for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) { const k = `${SOLS[id]}${(x * 3 + a * 2 + z * 5 + b * 6 + 99) % 3 | 0}`; cases.set(`${k}|${x + a}|${z + b}`, [x + a, z + b]); }
+  const lots = new Map<string, [number, number][]>(); for (const [k, ou] of cases) { const m = k.split('|')[0]; lots.get(m)?.push(ou) ?? lots.set(m, [ou]); }
+  return [...lots].flatMap(([k, ou]) => {
+    const quoi = k.slice(0, -1) as keyof typeof T, n = +k.slice(-1), g0 = new THREE.Group(), nb = quoi === 'bois' ? 3 : 1, cote = quoi === 'herbe' ? 0.975 : 0.96, large = cote / nb;
+    for (let i = 0; i < nb; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(cote, 0.13, large - (nb > 1 ? 0.008 : 0)), new THREE.MeshBasicMaterial({ name: T[quoi] })); b.position.set(0, -0.065 + n * 0.004, (i - (nb - 1) / 2) * large); g0.add(b); }
+    const g = sculpte(g0), t = g.attributes.teinte; if (quoi !== 'bois') { const c = new THREE.Color(`#${T[quoi]}`); for (let i = 0; i < t.count; i++) t.setXYZW(i, c.r, c.g, c.b, 7); }
+    const o = new THREE.InstancedMesh(g, mat, ou.length), m = new THREE.Object3D(); ou.forEach(([x, z], i) => { m.position.set(x, 0, z); m.rotation.y = quoi === 'bois' ? 0 : ((x * 7 + z * 11) & 3) * Math.PI / 2; m.updateMatrix(); o.setMatrixAt(i, m.matrix); }); o.computeBoundingSphere(); o.receiveShadow = true;
+    const p = new THREE.InstancedMesh(g, fin, ou.length); p.instanceMatrix = o.instanceMatrix; p.boundingSphere = o.boundingSphere; p.renderOrder = -1; return [o, p];
+  });
+}
 export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, avance: (n: number, sur: number) => void) {
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: false, powerPreference: 'high-performance' }); rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFShadowMap; rendu.setClearColor('#0a1319');
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.5, 200); const grand = Math.max(1, H / 10); scene.fog = new THREE.Fog('#0c1820', 24 * grand, 52 * grand); const ciel = new THREE.HemisphereLight('#86a6bc', '#3e2e22', 1.05); scene.add(ciel); scene.environment = cielReflets(rendu); scene.environmentIntensity = 0.55;
@@ -25,12 +43,13 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
 
   // --- décor ---
   const mat = peinture(), fin = profondeur(); mat.userData.u.guerre.value = 1; P.foyers.forEach((f, i) => mat.userData.u.foyers.value[i].fromArray(f));
-  const lots = new Map<string, Pose[]>(); for (const p of P.decor()) lots.get(p[0])?.push(p) ?? lots.set(p[0], [p]); const objets = new Map<string, Promise<THREE.BufferGeometry>>(), m0 = new THREE.Object3D(), moule = (id: string) => { if (!objets.has(id)) objets.set(id, ch.loadAsync(`/horde/3d/decor/${id}.glb`).then((g) => sculpte(g.scene))); return objets.get(id)!; };
+  const lots = new Map<string, Pose[]>(); for (const p of P.decor()) lots.get(p[0])?.push(p) ?? lots.set(p[0], [p]); const objets = new Map<string, Promise<THREE.BufferGeometry>>(), m0 = new THREE.Object3D(), moule = (id: string) => { if (!objets.has(id)) objets.set(id, ch.loadAsync(`/horde/3d/decor/${id}.glb`).then((g) => SOLS[id] ? adoucit(sculpte(g.scene)) : sculpte(g.scene))); return objets.get(id)!; };
   const seul = async (id: string, c: number, tour = 0) => { const g = new THREE.Mesh(await moule(id), mat); g.position.set(X(c) + 0.5, 0, Z(c) + 0.5); g.rotation.y = tour * Math.PI / 180; g.castShadow = g.receiveShadow = true; scene.add(g); return g; };
   const tous = [...Object.keys(HEROS), ...Object.keys(ENNEMIS)], sur = lots.size + tous.length + LAMPES.length + CACHES.length; let faits = 0; const compte = <T>(p: Promise<T>) => p.then((v) => { avance(++faits, sur); return v; });
   const lampes: { oui: THREE.Mesh; non: THREE.Mesh; l: THREE.PointLight; force: number }[] = [], caches: THREE.Mesh[] = [];
+  const ancien: THREE.Object3D[] = [], dalles = poseDalles([...lots.values()].flat(), mat, fin); scene.add(...dalles);
   await Promise.all([
-    ...[...lots].map(([id, ou]) => compte(moule(id).then((g) => { const o = new THREE.InstancedMesh(g, mat, ou.length); ou.forEach(([, x, z, tour = 0, y = 0], i) => { m0.position.set(x, y, z); m0.rotation.y = tour * Math.PI / 180; m0.updateMatrix(); o.setMatrixAt(i, m0.matrix); }); o.computeBoundingSphere(); o.castShadow = !id.startsWith('sol-'); o.receiveShadow = true; const p = new THREE.InstancedMesh(g, fin, ou.length); p.instanceMatrix = o.instanceMatrix; p.boundingSphere = o.boundingSphere; p.renderOrder = -1; scene.add(o, p); }))),
+    ...[...lots].map(([id, ou]) => compte(moule(id).then((g) => { const o = new THREE.InstancedMesh(g, mat, ou.length); ou.forEach(([, x, z, tour = 0, y = 0], i) => { m0.position.set(x, y, z); m0.rotation.y = tour * Math.PI / 180; m0.updateMatrix(); o.setMatrixAt(i, m0.matrix); }); o.computeBoundingSphere(); if (SOLS[id]) ancien.push(o); o.castShadow = !id.startsWith('sol-'); o.receiveShadow = true; const p = new THREE.InstancedMesh(g, fin, ou.length); p.instanceMatrix = o.instanceMatrix; p.boundingSphere = o.boundingSphere; p.renderOrder = -1; if (SOLS[id]) ancien.push(p); scene.add(o, p); }))),
     ...tous.map((id) => compte(ch.loadAsync(`/horde/3d/eteints/${id}.glb`).then((g) => { modeles.set(id, g.scene); }))),
     ...LAMPES.map((q, i) => compte(Promise.all((P.lampes[i].modele === 'socle' ? ['lampe-socle-allumee', 'lampe-socle'] : ['reverbere-crosse', 'reverbere-crosse-eteint']).map((m) => seul(m, q.c, P.lampes[i].tour))).then(([oui, non]) => { const l = new THREE.PointLight('#ffbf80', 0, 6.5, 1.6); l.position.set(X(q.c) + 0.5, 1.75, Z(q.c) + 0.5); scene.add(l); lampes[i] = { oui, non, l, force: 0 }; }))),
     ...CACHES.map((c, i) => compte(seul(P.caches[i].modele, c, P.caches[i].tour).then((o) => { o.position.x += P.caches[i].dx ?? 0; caches[i] = o; }))),
@@ -38,17 +57,18 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   const fond = new THREE.Mesh(new THREE.CircleGeometry(90, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#1a2024', roughness: 1 })); fond.position.set(L / 2, -0.2, H / 2); fond.receiveShadow = true; scene.add(fond);
 
   // --- cases : lumière, noir, choix possibles ---
-  const donnees = new Uint8Array(L * H * 4), cases = new THREE.DataTexture(donnees, L, H); cases.magFilter = cases.minFilter = THREE.NearestFilter; const uSol = { d: { value: cases }, t: { value: 0 }, vu: { value: new THREE.Vector2(-9, -9) }, on: { value: new THREE.Vector2() } };
+  const donnees = new Uint8Array(L * H * 4), cases = new THREE.DataTexture(donnees, L, H); cases.magFilter = cases.minFilter = THREE.NearestFilter; const uSol = { d: { value: cases }, t: { value: 0 }, vu: { value: new THREE.Vector2(-9, -9) }, on: { value: new THREE.Vector2() }, trait: { value: 0.3 } };
+  const quadrille = (d: boolean) => { dalles.forEach((o) => { o.visible = d; }); ancien.forEach((o) => { o.visible = !d; }); uSol.trait.value = d ? 0 : 0.3; }; quadrille(false);
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(L, H).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: uSol, vertexShader: 'varying vec2 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec2 p; uniform sampler2D d; uniform float t; uniform vec2 vu, on; const vec2 S = vec2(${L}., ${H}.);
+    fragmentShader: `varying vec2 p; uniform sampler2D d; uniform float t, trait; uniform vec2 vu, on; const vec2 S = vec2(${L}., ${H}.);
       vec4 lit(vec2 c){ return c.x < 0. || c.y < 0. || c.x >= S.x || c.y >= S.y ? vec4(0.) : texture2D(d, (c + .5) / S); }
       float bord(float v, vec2 c, vec2 f, int k, float e){ float b = 0.; vec2 V[4]; V[0] = vec2(1., 0.); V[1] = vec2(-1., 0.); V[2] = vec2(0., 1.); V[3] = vec2(0., -1.); for (int i = 0; i < 4; i++) { vec4 q = lit(c + V[i]); float w = k == 0 ? q.r : k == 1 ? q.g : q.a; if (abs(w - v) > .02) { float x = i == 0 ? 1. - f.x : i == 1 ? f.x : i == 2 ? 1. - f.y : f.y; b = max(b, smoothstep(e, e * .45, x)); } } return b; }
-      void main(){ vec2 c = floor(p), f = fract(p); vec4 q = lit(c); float g = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)), libre = step(.5, q.b); vec3 col = vec3(.75, .85, .9); float a = libre * .13 * smoothstep(.022, .008, g);
-        if (q.r > .9) { a = max(a, .085); col = mix(vec3(1.6, .85, .3), col, smoothstep(.022, .008, g) * .4); float b = bord(q.r, c, f, 0, .05); a = mix(a, .55, b); col = mix(col, vec3(1.9, 1.05, .4), b); }
+      void main(){ vec2 c = floor(p), f = fract(p); vec4 q = lit(c); float g = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)), libre = step(.5, q.b); vec3 col = vec3(.75, .85, .9); float a = 0., sg = step(.1, q.g) * trait * smoothstep(.022, .008, g);
+        if (q.r > .9) { a = max(a, .085); col = vec3(1.6, .85, .3); float b = bord(q.r, c, f, 0, .05); a = mix(a, .55, b); col = mix(col, vec3(1.9, 1.05, .4), b); }
         else if (q.r < .1) { col = vec3(.012, .012, .035); a = .56; }
         if (q.a < .5) { vec3 k = vec3(.25, .95, 1.9); float b = bord(q.a, c, f, 2, .06), z = .13 + .05 * sin(t * 4. - length(p - on) * 2.2); col = mix(col * a, k, max(z, b)) / max(a + z, .001); a = max(a, max(z * libre, b * .9)); col = mix(col, k, b); }
         float s = floor(q.g * 255. / 60. + .5);
-        if (s > .5) { vec3 k = s < 1.5 ? vec3(.2, 1.7, 1.5) : s < 2.5 ? vec3(2.4, 1.1, .2) : s < 3.5 ? vec3(2.4, .35, .2) : vec3(.9, 1.9, .5); float b = bord(q.g, c, f, 1, .07), z = .16 + .05 * sin(t * 3.); col = mix(col * a, k, max(z, b)) / max(a + z, .001) * step(.001, a + z); a = max(a, max(z, b * .95)); col = mix(col, k, max(b, .7)); }
+        if (s > .5) { vec3 k = s < 1.5 ? vec3(.2, 1.7, 1.5) : s < 2.5 ? vec3(2.4, 1.1, .2) : s < 3.5 ? vec3(2.4, .35, .2) : vec3(.9, 1.9, .5); float b = bord(q.g, c, f, 1, .07), z = (.16 + .05 * sin(t * 3.)) * (q.r < .1 ? .5 : 1.); z += sg; col = mix(col * a, k, max(z, b)) / max(a + z, .001) * step(.001, a + z); a = max(a, max(z, b * .95)); col = mix(col, k, max(b, q.r < .1 ? .1 + sg : .7)); }
         if (distance(c, vu) < .1 && libre > .5) { a = max(a, .3); col = mix(col, vec3(1.8, 1.9, 1.7), smoothstep(.09, .05, g) * .9 + .15); }
         gl_FragColor = vec4(col, a); }` })); sol.position.set(L / 2, 0.034, H / 2); sol.renderOrder = 1; scene.add(sol);
   let zone = new Set<number>(), choix = new Map<number, number>(), dernier: Etat | null = null;
@@ -160,6 +180,6 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     for (const f of flottants) { f.t += dt; pose(f.el, f.ou, -34 * f.t); f.el.style.opacity = String(Math.min(1, (1.5 - f.t) * 3)); if (f.t > 1.5) { f.el.remove(); flottants.delete(f); } } for (const p of panneaux) if (!p.el.hidden) pose(p.el, p.ou); if (vagueEl) pose(vagueEl.el, vagueEl.ou);
     D.maj(dt); M.maj(dt); if (suit) { depuisCam.copy(but).sub(cam.target).setY(0); if (depuisCam.length() < 0.05) suit = false; depuisCam.multiplyScalar(1 - Math.exp(-dt * 4.5)); cam.target.add(depuisCam); camera.position.add(depuisCam); } cam.update(); paire = !paire; lune.shadow.needsUpdate = paire; secoue.set(Math.sin(t * 0.071) * choc, Math.sin(t * 0.083 + 1) * choc, 0); camera.position.add(secoue); camera.updateMatrixWorld(); final.rend(); camera.position.sub(secoue); images++; if (t - depuis > 1000) { mesure.ips = Math.round(images * 1000 / (t - depuis)); images = 0; depuis = t; if (!document.hidden) regle(mesure.ips); }
   }; id = requestAnimationFrame(image);
-  return { joue, synchro, propose, ecoute, recentre, suis, mesure, pions, des: D, vide() { D.vide(); for (const p of [...pions.values(), ...morts]) retire(p); pions.clear(); choix.clear(); }, surClic(f: (c: number) => void) { clic = f; }, surSurvol(f: (c: number) => void) { surCase = f; }, surDit(f: typeof dit) { dit = f; }, vitesse(x: number) { vite = x; },
+  return { quadrille, joue, synchro, propose, ecoute, recentre, suis, mesure, pions, des: D, vide() { D.vide(); for (const p of [...pions.values(), ...morts]) retire(p); pions.clear(); choix.clear(); }, surClic(f: (c: number) => void) { clic = f; }, surSurvol(f: (c: number) => void) { surCase = f; }, surDit(f: typeof dit) { dit = f; }, vitesse(x: number) { vite = x; },
     detruire() { cancelAnimationFrame(id); veille.disconnect(); toile.removeEventListener('pointerdown', bas); toile.removeEventListener('pointerup', hautP); toile.removeEventListener('pointermove', survol); cam.dispose(); D.detruire(); M.detruire(); for (const p of [...pions.values(), ...morts]) retire(p); calque.replaceChildren(); scene.traverse((o: any) => o.geometry?.dispose()); cases.dispose(); final.detruire(); rendu.dispose(); } };
 }
