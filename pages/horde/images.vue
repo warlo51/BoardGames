@@ -2,12 +2,28 @@
   <main class="images">
     <header>
       <h1>Les images des Éteints</h1>
-      <p>Tes 66 images, recadrées et découpées, montées dans leurs cadres. Clique sur une vignette pour changer la fiche. Les ronds et les cases vides recevront les valeurs quand les règles seront écrites.</p>
+      <p>Tes 78 images, recadrées et découpées, montées dans leurs cadres. Clique sur une vignette pour changer la fiche. Les ronds et les cases vides recevront les valeurs quand les règles seront écrites.</p>
     </header>
 
+    <section id="exclusifs" aria-labelledby="t-exclusifs">
+      <h2 id="t-exclusifs">Équipements exclusifs</h2>
+      <div class="collection">
+        <article v-for="p in HEROS" :key="p.id">
+          <h3><img :src="visage(p)" width="42" height="42" alt="">{{ p.nom }}</h3>
+          <div class="duo">
+            <a :href="arme(EXCLUSIFS[p.id]!.arme)"><img :src="arme(EXCLUSIFS[p.id]!.arme)" alt="">{{ EXCLUSIFS[p.id]!.nom }}</a>
+            <a :href="equipement(EXCLUSIFS[p.id]!.accessoire)"><img :src="equipement(EXCLUSIFS[p.id]!.accessoire)" alt="">{{ EXCLUSIFS[p.id]!.libelle }}</a>
+          </div>
+        </article>
+      </div>
+    </section>
     <section aria-labelledby="t-heros">
       <h2 id="t-heros">Fiche de héros</h2>
       <div class="choix"><button v-for="p in HEROS" :key="p.id" :aria-pressed="heros.id === p.id" @click="heros = p"><img :src="visage(p)" alt="" width="64" height="64">{{ p.nom }}</button></div>
+      <div class="choix" aria-label="Arme affichée sur la fiche">
+        <button :aria-pressed="!alternative" @click="alternative = false">{{ ARMES_HEROS[heros.arme!] }}</button>
+        <button :aria-pressed="alternative" @click="alternative = true">{{ personnel.nom }}</button>
+      </div>
       <div class="scene">
         <HordeCadre id="heros" class="paysage">
           <template #z0><b class="nom">{{ heros.nom }}</b></template>
@@ -16,7 +32,7 @@
           <template #z3><span>Faiblesse : {{ heros.faiblesse }}</span></template>
           <template #z4><p><b>Pouvoir</b>{{ heros.pouvoir }}</p></template>
           <template #z5><p><b>Deux voies</b>{{ heros.voies!.join(' ou ') }}</p></template>
-          <template #z6><img class="entier" :src="arme(heros.arme!, true)" :alt="ARMES_HEROS[heros.arme!]"></template>
+          <template #z6><img class="entier" :src="arme(alternative ? personnel.arme : heros.arme!, true)" :alt="alternative ? personnel.nom : ARMES_HEROS[heros.arme!]"></template>
           <template v-for="(o, i) in SAC" :key="o" #[`z${7+i}`]><img :src="equipement(o, true)" :alt="EQUIPEMENTS[o]"></template>
         </HordeCadre>
         <img class="pied" :src="enPied(heros)" :alt="`${heros.nom} en pied`">
@@ -68,8 +84,10 @@
 </template>
 
 <script setup lang="ts">
-import { ARMES_HEROS, COMBINAISONS, DOS_DE_CARTE, ENNEMIS, EQUIPEMENTS, HEROS, arme, cadrage, enPied, equipement, illustration, visage } from '~/utils/horde/eteints';
+import { EXCLUSIFS, ARMES_HEROS, COMBINAISONS, DOS_DE_CARTE, ENNEMIS, EQUIPEMENTS, HEROS, arme, cadrage, enPied, equipement, illustration, visage } from '~/utils/horde/eteints';
 useHead({ title: 'Horde, les images des Éteints', meta: [{ name: 'robots', content: 'noindex' }] });
+const alternative = ref(false);
+const personnel = computed(() => EXCLUSIFS[heros.value.id]!);
 const SAC = ['lanterne-poing', 'fiole-huile', 'bocal-lueur', 'pain-cire', 'planches-clous'];
 const OBJETS = [...Object.entries(EQUIPEMENTS).map(([id, nom]) => ({ id, nom, combi: false })), ...Object.entries(COMBINAISONS).map(([id, nom]) => ({ id, nom, combi: true }))];
 const heros = ref(HEROS[0]!), ennemi = ref(ENNEMIS[0]!), objet = ref(OBJETS[0]!);
@@ -90,4 +108,12 @@ button:hover { border-color: #ffbc37; } button[aria-pressed='true'] { background
 section > p { color: #c9bfa9; text-align: center; }
 ul { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin: 0; padding: 0; list-style: none; text-align: center; } ul img { display: block; width: 100%; height: 300px; margin-bottom: 10px; object-fit: contain; }
 @media (max-width: 860px) { .scene { flex-direction: column; } .paysage, .portrait { flex: none; width: 100%; max-width: 900px; } .portrait { max-width: 430px; } .pied { height: 420px; } ul { grid-template-columns: repeat(2, 1fr); } }
+.collection {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+.collection article {background:#121f30;border:1px solid #384756;padding:14px;border-radius:12px}
+.collection h3 {margin:0 0 12px;display:flex;align-items:center;gap:12px}
+.collection h3 img {border-radius:50%}
+.duo {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.duo a {text-align:center;color:#f2e8d5;font-size:15px;text-decoration:none}
+.duo a:hover,.duo a:focus-visible {color:#ffbc37}
+.duo img {display:block;width:100%;height:174px;object-fit:contain;background:#06111e;border-radius:6px;margin-bottom:8px}
 </style>
