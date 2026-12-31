@@ -1,12 +1,9 @@
 // Mission d'essai des Éteints : les règles, sans affichage. Trois actions par héros, un ou plusieurs plateaux (plateaux.ts).
 // L'état est un objet JSON, le hasard a une graine. Chaque action renvoie des « faits » que la scène anime. Le jeu en ligne n'utilise pas ce fichier.
 import { PLATEAUX, type NomPlateau } from './plateaux';
+import { COMMUNS, estArme, nomDe, PERSOS, RANGS, recette, type Piece } from './equipement';
 export type Element = 'neutre' | 'feu' | 'eau' | 'air' | 'terre';
 export const ELEMENTS: Element[] = ['feu', 'eau', 'air', 'terre'];
-export type Objet = 'bocal' | 'grelots' | 'cire';
-export const OBJETS: Record<Objet, { nom: string; image: string; texte: string }> = {
-  bocal: { nom: 'Bocal de lueur', image: 'bocal-lueur', texte: 'Rend 4 cœurs, à soi ou à un voisin.' }, grelots: { nom: 'Boîte à grelots', image: 'boite-grelots', texte: 'Fait un bruit de 4, à 5 cases au plus.' }, cire: { nom: 'Pain de cire', image: 'pain-cire', texte: "Efface l'usure de l'arme." },
-};
 interface FicheHeros { nom: string; role: string; pv: number; pas: number; deg: number; por: number; bruit: number; sac: number; arme: string; pouvoir: string; effet: string; faiblesse: string }
 export const HEROS: Record<string, FicheHeros> = {
   odalie: { nom: 'Odalie', role: 'Soutien', pv: 9, pas: 4, deg: 4, por: 2, bruit: 1, sac: 4, arme: 'Perche', pouvoir: 'Rallumer de loin', effet: "Rallume une lampe qu'elle voit à 6 cases.", faiblesse: 'Si elle commence dans le noir : une action de moins, pas de pouvoir.' },
@@ -57,16 +54,19 @@ export function voit(a: number, b: number): boolean {
 export const atteint = (a: number, b: number, portee: number) => (portee === 1 ? touche4(a, b) : ecart(a, b) <= portee && voit(a, b));
 
 // ---------- l'état ----------
-export interface Heros { id: string; c: number; pv: number; terre: number; sorti: boolean; joue: boolean; actions: number; pouvoir: number; bruit: number; el: Element; usure: number; sac: Objet[]; xp: number; gains: string[]; englue: number; aveugle: number; fele: boolean; rempart: boolean; essaim: number; commence: boolean }
-export interface Ennemi { n: number; t: string; c: number; pv: number; armure: number; res: number[]; repondu: boolean; par: string[] }
-export interface Jet { h: string; e: number; deg: number; de: number; crit: boolean; touche: boolean; force: boolean; suite: [number, number][]; bruit: number }
-export interface Etat { plateau: NomPlateau; graine: number; hasard: number; ronde: number; suie: number; haut: number; heros: Heros[]; ennemis: Ennemi[]; suivant: number; lampes: boolean[]; cassees: boolean[]; tenu: number; caches: (Objet | null)[]; actif: string | null; jet: Jet | null; lueurs: number[]; bruits: { c: number; n: number }[]; vague: { id: string; bouche: number } | null; fin: null | 'gagne' | 'suie' | 'equipe'; compte: { actions: number; jets: number; tues: number; bruit: number; forces: number } }
+export interface Heros { id: string; c: number; pv: number; terre: number; sorti: boolean; joue: boolean; actions: number; pouvoir: number; bruit: number; sac: Piece[]; perso: Piece[]; main: number; change: boolean; sens: 1 | -1; dir: number; pas: { n: number; de: number; tout: boolean } | null; feutre: boolean; sorti2: boolean; xp: number; gains: string[]; englue: number; aveugle: number; fele: boolean; rempart: boolean; essaim: number; commence: boolean }
+export interface Ennemi { n: number; t: string; c: number; pv: number; armure: number; res: number[]; repondu: boolean; par: string[]; marque?: { h: string; n: number; r: number }; lent?: number; luciole?: number }
+/** `arme` : une vraie attaque, dont les effets s'appliquent. Un rayon secondaire ou un pouvoir n'en a pas. */
+export interface Jet { arme: boolean; h: string; e: number; deg: number; de: number; crit: boolean; touche: boolean; force: boolean; suite: [number, number][]; bruit: number }
+export interface Etat { plateau: NomPlateau; graine: number; hasard: number; ronde: number; suie: number; haut: number; heros: Heros[]; ennemis: Ennemi[]; suivant: number; lampes: boolean[]; cassees: boolean[]; tenu: number; caches: { vu: boolean; p: Piece[] }[]; pieces: number; tient: number[]; vus: number[]; feux: { c: number; h: string }[]; actif: string | null; jet: Jet | null; lueurs: number[]; bruits: { c: number; n: number }[]; vague: { id: string; bouche: number } | null; fin: null | 'gagne' | 'suie' | 'equipe'; compte: { actions: number; jets: number; tues: number; bruit: number; forces: number; repares: number; combines: number; persos: number; fouilles: number } }
 /** `de` : un héros lance son dé contre un Éteint ; `il` est le nombre à atteindre. */
-export type Fait = { t: 'de'; h: string; e: number; de: number; il: number; touche: boolean; crit: boolean } | { t: 'va'; q: string | number; chemin: number[] } | { t: 'jet'; h: string; e: number; de: number; touche: boolean; crit: boolean; degats: number; pouvoir?: boolean; mort?: boolean } | { t: 'coup'; de: number; il: number; e: number; h: string; vise: string; touche: boolean; crit: boolean; degats: number } | { t: 'tombe'; h: string } | { t: 'releve'; h: string; par: string } | { t: 'soin'; h: string; par: string; n: number; pouvoir?: boolean } | { t: 'lampe'; casse?: boolean; i: number; a: boolean; par: string | number; pouvoir?: boolean } | { t: 'pouvoir'; h: string; c?: number } | { t: 'lueur'; c: number; h: string } | { t: 'cheminee'; h: string; de: number; a: number } | { t: 'bruit'; c: number; n: number } | { t: 'entre'; n: number; c: number } | { t: 'suie'; n: number } | { t: 'vague'; id: string } | { t: 'dit'; texte: string; fort?: boolean } | { t: 'phase'; nom: string } | { t: 'fin' };
+export type Fait = { t: 'trouve'; h: string; pieces: Piece[]; reste: number; perso: Piece | null } | { t: 'main'; h: string } | { t: 'brule'; e: number; degats: number; mort: boolean } | { t: 'feu'; c: number; h: string } | { t: 'protege'; h: string; texte: string } | { t: 'de'; h: string; e: number; de: number; il: number; touche: boolean; crit: boolean } | { t: 'va'; q: string | number; chemin: number[] } | { t: 'jet'; h: string; e: number; de: number; touche: boolean; crit: boolean; degats: number; pouvoir?: boolean; mort?: boolean } | { t: 'coup'; de: number; il: number; e: number; h: string; vise: string; touche: boolean; crit: boolean; degats: number } | { t: 'tombe'; h: string } | { t: 'releve'; h: string; par: string } | { t: 'soin'; h: string; par: string; n: number; pouvoir?: boolean } | { t: 'lampe'; casse?: boolean; i: number; a: boolean; par: string | number; pouvoir?: boolean } | { t: 'pouvoir'; h: string; c?: number } | { t: 'lueur'; c: number; h: string } | { t: 'cheminee'; h: string; de: number; a: number } | { t: 'bruit'; c: number; n: number } | { t: 'entre'; n: number; c: number } | { t: 'suie'; n: number } | { t: 'vague'; id: string } | { t: 'dit'; texte: string; fort?: boolean } | { t: 'phase'; nom: string } | { t: 'fin' };
 
 export const SUIE_MAX = 20, MAX = 24;
 /** Actions par héros et par ronde. */
 export const ACTIONS = 3;
+/** Réglages que le robot compare. */
+export const REGLES = { usure: true, perso: 25, parLieu: 2, lueur: 1 };
 export const allumees = (E: Etat) => E.lampes.filter(Boolean).length;
 const de = (E: Etat, n: number) => { E.hasard = (E.hasard + 0x6D2B79F5) >>> 0; const s = E.hasard; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; };
 export const heros = (E: Etat, id: string) => E.heros.find((h) => h.id === id)!;
@@ -74,22 +74,56 @@ export const debout = (h: Heros) => !h.sorti && !h.terre;
 const pris = (E: Etat, sauf?: number) => new Set([...E.heros.filter((h) => !h.sorti).map((h) => h.c), ...E.ennemis.filter((e) => e.n !== sauf).map((e) => e.c)]);
 const libre = (E: Etat, c: number) => libreDecor(c) && !pris(E).has(c);
 export const masquee = (E: Etat, i: number) => E.ennemis.some((e) => e.t === 'nuee' && ecart(e.c, LAMPES[i].c) <= 1);
+const DIRS = () => [1, -1, L, -L];
+/** Lanterne de poing : sa case et les voisines. Volet-phare : sa case et trois cases devant soi. */
+function eclaire(h: Heros, c: number) { if (porte(h, 'lanterne-poing') && (h.c === c || touche4(h.c, c))) return true; if (!porte(h, 'volet-phare')) return false; let k = h.c; for (let i = 0; i < 4; i++) { if (k === c) return true; const v: number = k + DIRS()[h.dir]; if (!voisines(k).includes(v) || OPAQUES.has(v)) return false; k = v; } return false; }
 /** 1 éclairée, 0 pénombre, -1 noire. */
-export function lumiere(E: Etat, c: number): 1 | 0 | -1 { if (E.lueurs.includes(c) || LAMPES.some((l, i) => E.lampes[i] && !masquee(E, i) && ecart(l.c, c) <= 3 && voit(l.c, c))) return 1; return dedans(c) || E.haut >= 10 ? -1 : 0; }
+export function lumiere(E: Etat, c: number): 1 | 0 | -1 { if (E.lueurs.includes(c) || E.ennemis.some((e) => e.luciole && e.c === c) || E.heros.some((h) => debout(h) && eclaire(h, c)) || LAMPES.some((l, i) => E.lampes[i] && !masquee(E, i) && ecart(l.c, c) <= 3 && voit(l.c, c))) return 1; return dedans(c) || E.haut >= 10 ? -1 : 0; }
 /** Distances à pied, sans tenir compte des figurines. */
 export function marche(c: number, occupe?: Set<number>, stop?: (c: number) => boolean) { const d = new Int16Array(L * H).fill(999), q = [c]; d[c] = 0; for (let i = 0; i < q.length; i++) { if (i && stop?.(q[i])) continue; for (const v of voisines(q[i])) if (libreDecor(v) && d[v] === 999 && !occupe?.has(v)) { d[v] = d[q[i]] + 1; q.push(v); } } return d; }
 const chemin = (d: Int16Array, a: number) => { const r = [a]; while (d[a] > 0) { a = voisines(a).find((v) => d[v] === d[a] - 1)!; r.push(a); } return r.reverse(); };
 
 export function nouvelle(plateau: NomPlateau, ids: string[], graine: number): Etat {
-  charge(plateau); const g = P.reglage, E: Etat = { plateau, graine, hasard: graine >>> 0, ronde: 0, suie: g.depart, haut: g.depart, heros: [], ennemis: [], suivant: 1, lampes: LAMPES.map((l) => l.allumee), cassees: LAMPES.map((l) => l.cassee), tenu: 0, caches: CACHES.map((_, i) => (['bocal', 'grelots', 'cire', 'bocal', 'grelots'] as const)[i % 5]), actif: null, jet: null, lueurs: [], bruits: [], vague: null, fin: null, compte: { actions: 0, jets: 0, tues: 0, bruit: 0, forces: 0 } };
-  for (let i = E.caches.length - 1; i > 0; i--) { const j = de(E, i + 1); [E.caches[i], E.caches[j]] = [E.caches[j], E.caches[i]]; }
-  const places = P.places.map(([x, z]) => cl(x, z)), nids = P.nids.map(([x, z]) => cl(x, z)); ids.forEach((id, i) => E.heros.push({ id, c: places[i], pv: HEROS[id].pv, terre: 0, sorti: false, joue: false, actions: 0, pouvoir: 1, bruit: 0, el: de(E, 100) < 60 ? 'neutre' : ELEMENTS[de(E, 4)], usure: 0, sac: [], xp: 0, gains: [], englue: 0, aveugle: 0, fele: false, rempart: false, essaim: 0, commence: false }));
+  charge(plateau); const g = P.reglage, E: Etat = { plateau, graine, hasard: graine >>> 0, ronde: 0, suie: g.depart, haut: g.depart, heros: [], ennemis: [], suivant: 1, lampes: LAMPES.map((l) => l.allumee), cassees: LAMPES.map((l) => l.cassee), tenu: 0, caches: CACHES.map(() => ({ vu: false, p: [] })), pieces: 1, tient: [], vus: [], feux: [], actif: null, jet: null, lueurs: [], bruits: [], vague: null, fin: null, compte: { actions: 0, jets: 0, tues: 0, bruit: 0, forces: 0, repares: 0, combines: 0, persos: 0, fouilles: 0 } };
+  const pile = Object.entries(COMMUNS).flatMap(([id, o]) => Array<string>(!REGLES.usure && id === 'pain-cire' ? 0 : o.pile ?? 0).fill(id)); for (let i = pile.length - 1; i > 0; i--) { const j = de(E, i + 1); [pile[i], pile[j]] = [pile[j], pile[i]]; }
+  for (let k = 0; k < REGLES.parLieu; k++) for (const q of E.caches) if (pile.length) q.p.push(piece(E, pile.pop()!));
+  const places = P.places.map(([x, z]) => cl(x, z)), nids = P.nids.map(([x, z]) => cl(x, z)); ids.forEach((id, i) => E.heros.push({ id, c: places[i], pv: HEROS[id].pv, terre: 0, sorti: false, joue: false, actions: 0, pouvoir: 1, bruit: 0, sac: [], perso: [], main: 0, change: false, sens: -1, dir: 3, pas: null, feutre: false, sorti2: false, xp: 0, gains: [], englue: 0, aveugle: 0, fele: false, rempart: false, essaim: 0, commence: false }));
+  for (const h of E.heros) { const p = piece(E, Object.keys(PERSOS).find((k) => PERSOS[k].heros === h.id && PERSOS[k].genre === 'depart')!); h.perso.push(p); h.main = p.n; }
   for (let i = 0; i < Math.min(nids.length, ids.length + g.debut); i++) pose(E, i % 4 === 3 ? 'escarbille' : 'mouche', nids[i], []);
   annonce(E); ronde(E, []); return E;
 }
+/** Un exemplaire neuf. Une arme tire son élément une fois pour toutes : neutre 60 %, sinon un des quatre. */
+function piece(E: Etat, id: string, rang: 0 | 1 | 2 | 3 = 0): Piece { const p: Piece = { n: E.pieces++, id, el: COMMUNS[id]?.el ?? (!estArme(id) || de(E, 100) < 60 ? 'neutre' : ELEMENTS[de(E, 4)]), rang, usure: 0 }; if (id === 'plastron-casseroles') p.reste = 4; return p; }
 function pose(E: Etat, t: string, c: number, F: Fait[]) { const f = ENNEMIS[t], e: Ennemi = { n: E.suivant++, t, c, pv: f.pv, armure: f.armure, res: f.res.map((r) => Math.max(-50, Math.min(50, r - 5 + de(E, 11)))), repondu: false, par: [] }; E.ennemis.push(e); F.push({ t: 'entre', n: e.n, c }); return e; }
 function annonce(E: Etat) { const l = Object.keys(VAGUES), id = l[de(E, E.haut < 5 ? 3 : 6)]; E.vague = { id, bouche: de(E, BOUCHES.length) }; }
-function ronde(E: Etat, F: Fait[]) { E.ronde++; E.bruits = []; E.lueurs = []; for (const h of E.heros) { h.joue = !debout(h); h.gains = []; h.commence = false; h.bruit = 0; h.actions = ACTIONS; h.pouvoir = 1; } for (const e of E.ennemis) e.repondu = false; E.actif = null; F.push({ t: 'phase', nom: `Ronde ${E.ronde}` }); }
+function ronde(E: Etat, F: Fait[]) { E.ronde++; E.bruits = []; E.lueurs = E.tient; E.tient = []; E.vus = []; E.feux = []; for (const e of E.ennemis) delete e.luciole; for (const h of E.heros) { h.change = false; h.pas = null; h.feutre = h.sorti2 = false; h.joue = !debout(h); h.gains = []; h.commence = false; h.bruit = 0; h.actions = ACTIONS; h.pouvoir = 1; } for (const e of E.ennemis) e.repondu = false; E.actif = null; F.push({ t: 'phase', nom: `Ronde ${E.ronde}` }); }
+
+// ---------- l'équipement ----------
+export const enMain = (h: Heros): Piece => [...h.perso, ...h.sac].find((p) => p.n === h.main) ?? h.perso[0];
+export const porte = (h: Heros, id: string) => h.sac.some((p) => p.id === id);
+/** Rang actif d'un objet personnel : l'accessoire est toujours porté, une arme ne compte que tenue. */
+export const rangDe = (h: Heros, id: string): number => { const p = h.perso.find((q) => q.id === id); return !p || (estArme(id) && h.main !== p.n) ? 0 : p.rang; };
+/** L'arme tenue, bonus de rang compris. */
+export function arme(h: Heros) { const p = enMain(h), o = COMMUNS[p.id], f = HEROS[h.id]; return { p, nom: nomDe(p.id), el: p.el, usure: p.usure, deg: (o?.deg ?? f.deg) + p.rang, por: o?.por ?? f.por + (p.id === 'lentille' && p.rang ? 1 : 0), bruit: Math.max(0, (o?.bruit ?? f.bruit) - (h.feutre ? 1 : 0)), crit5: !!o?.crit5, ligne: !!o?.ligne }; }
+const charges = (p?: Piece) => (p ? (PERSOS[p.id].charges?.[p.rang - 1] ?? 0) - p.usure : 0), accessoire = (h: Heros, id: string) => h.perso.find((p) => p.id === id);
+const use = (h: Heros) => { if (REGLES.usure) { const p = enMain(h); p.usure = Math.min(3, p.usure + 1); } };
+export const forcable = (h: Heros) => !REGLES.usure || enMain(h).usure < 3;
+const aLaMain = (E: Etat, id: string) => !E.fin && !E.jet && E.actif === id;
+/** Changer d'arme : gratuit, une fois par tour. */
+export function tient(E: Etat, id: string, n: number): Fait[] { const h = heros(E, id), p = [...h.perso, ...h.sac].find((q) => q.n === n); if (!aLaMain(E, id) || h.change || !p || !estArme(p.id) || h.main === n) return []; h.main = n; h.change = true; return [{ t: 'main', h: id }]; }
+const retire = (h: Heros, n: number) => { const i = h.sac.findIndex((p) => p.n === n), [p] = h.sac.splice(i, 1); if (h.main === n) h.main = h.perso[0].n; return p; };
+/** Donner à un voisin : gratuit, butin commun seulement. */
+export const receveurs = (E: Etat, id: string) => E.heros.filter((a) => a.id !== id && debout(a) && touche4(heros(E, id).c, a.c) && a.sac.length < HEROS[a.id].sac);
+export function donne(E: Etat, id: string, n: number, vers: string): Fait[] { const h = heros(E, id), a = receveurs(E, id).find((q) => q.id === vers); if (!aLaMain(E, id) || !a || !h.sac.some((p) => p.n === n)) return []; const p = retire(h, n); a.sac.push(p); return [{ t: 'main', h: id }, { t: 'dit', texte: `${HEROS[id].nom} donne à ${HEROS[vers].nom} : ${nomDe(p.id).toLowerCase()}.` }]; }
+/** Laisser un objet : il reste dans la cachette voisine s'il y en a une, sinon il est perdu. */
+export function laisse(E: Etat, id: string, n: number): Fait[] { const h = heros(E, id); if (!aLaMain(E, id) || !h.sac.some((p) => p.n === n)) return []; const i = CACHES.findIndex((c, k) => E.caches[k].vu && touche4(h.c, c)), p = retire(h, n); if (i >= 0) E.caches[i].p.push(p); return [{ t: 'main', h: id }]; }
+/** Les combinaisons possibles avec ce qu'il a dans son sac. */
+export function combinaisons(h: Heros) { const r: { a: Piece; b: Piece; fait: string }[] = []; h.sac.forEach((a, i) => h.sac.slice(i + 1).forEach((b) => { const fait = recette(a.id, b.id); if (fait && !r.some((q) => q.fait === fait)) r.push({ a, b, fait }); })); return r; }
+export function combine(E: Etat, id: string, fait: string): Fait[] {
+  const h = heros(E, id), q = combinaisons(h).find((k) => k.fait === fait); if (!q || !paie(E, h)) return []; const tenue = h.main === q.a.n || h.main === q.b.n, base = estArme(q.a.id) ? q.a : q.b; retire(h, q.a.n); retire(h, q.b.n); const p: Piece = { n: E.pieces++, id: fait, el: COMMUNS[fait].el ?? base.el, rang: 0, usure: 0 }; h.sac.push(p); if (tenue && estArme(fait)) h.main = p.n; E.compte.combines++; return [{ t: 'main', h: id }, { t: 'dit', texte: `${HEROS[id].nom} fabrique : ${nomDe(fait).toLowerCase()}.`, fort: true }];
+}
+/** Fouet de mèches rare : attirer ou repousser. */
+export const inverse = (E: Etat, id: string): Fait[] => { const h = heros(E, id); if (aLaMain(E, id)) h.sens = h.sens > 0 ? -1 : 1; return []; };
 
 // ---------- choix et coûts ----------
 /** Prend la main avec un héros. On peut encore changer tant qu'il n'a rien fait. */
@@ -99,7 +133,7 @@ export const peut = (E: Etat, id: string) => !E.fin && !E.jet && E.actif === id 
 const noirOdalie = (E: Etat, h: Heros) => h.id === 'odalie' && !h.commence && lumiere(E, h.c) < 0;
 export const restantes = (E: Etat, h: Heros) => h.actions - (noirOdalie(E, h) ? 1 : 0);
 function paie(E: Etat, h: Heros) { if (!peut(E, h.id)) return false; if (!h.commence) { h.actions = restantes(E, h); if (noirOdalie(E, h)) h.pouvoir = 0; h.commence = true; h.rempart = false; } h.actions--; E.compte.actions++; return true; }
-const entendu = (E: Etat, c: number, n: number) => { if (n < 2) return; const a = E.heros.find((h) => h.id === 'aubeline'); if (a && debout(a) && marche(c)[a.c] <= n * 3) a.essaim = E.ronde + 1; };
+const entendu = (E: Etat, c: number, n: number, F: Fait[]) => { if (n < 2) return; const a = E.heros.find((h) => h.id === 'aubeline'); if (!a || !debout(a) || a.essaim > E.ronde || marche(c)[a.c] > n * 3) return; const v = accessoire(a, 'voilette-cire'); if (charges(v) > 0) { v!.usure++; if (v!.rang > 2) E.lueurs.push(a.c); F.push({ t: 'protege', h: a.id, texte: 'La voilette protège l’essaim' }); } else a.essaim = E.ronde + 1; };
 /** Les Éteints qui répondraient à un bruit : ceux qui l'entendent et n'ont pas encore répondu cette ronde. */
 export const entendent = (E: Etat, c: number, n: number) => { if (!n) return []; const d = marche(c); return E.ennemis.filter((e) => !e.repondu && d[e.c] <= n * 3); };
 const bruit = (E: Etat, h: Heros, n: number) => { h.bruit += n; E.compte.bruit += n; };
@@ -107,35 +141,76 @@ const gain = (h: Heros, cle: string) => { if (!h.gains.includes(cle)) { h.gains.
 export const essaimPerdu = (E: Etat, h: Heros) => h.id === 'aubeline' && h.essaim >= E.ronde;
 export const pasDe = (h: Heros) => Math.max(1, HEROS[h.id].pas - (h.englue ? 2 : 0));
 
+/** Ce qu'un héros ne traverse pas : les Éteints et les cases en feu. */
+const barre = (E: Etat) => new Set([...E.ennemis.map((e) => e.c), ...E.feux.map((f) => f.c)]);
 /** Cases où le héros peut finir une avance, avec leur distance. */
-export function atteignables(E: Etat, id: string) { const h = heros(E, id), m = new Map<number, number>(); if (!peut(E, id)) return m; const d = marche(h.c, new Set(E.ennemis.map((e) => e.c))), o = pris(E); for (let c = 0; c < L * H; c++) if (d[c] > 0 && d[c] <= pasDe(h) && !o.has(c)) m.set(c, d[c]); return m; }
-export function avance(E: Etat, id: string, c: number): Fait[] { const h = heros(E, id); if (!atteignables(E, id).has(c) || !paie(E, h)) return []; const ch = chemin(marche(h.c, new Set(E.ennemis.map((e) => e.c))), c); h.c = c; return [{ t: 'va', q: id, chemin: ch }]; }
+export function atteignables(E: Etat, id: string) { const h = heros(E, id), m = new Map<number, number>(); if (!peut(E, id)) return m; const d = marche(h.c, barre(E)), o = pris(E); for (let c = 0; c < L * H; c++) if (d[c] > 0 && d[c] <= pasDe(h) && !o.has(c)) m.set(c, d[c]); return m; }
+export function avance(E: Etat, id: string, c: number): Fait[] { const h = heros(E, id); if (!atteignables(E, id).has(c) || !paie(E, h)) return []; const ch = chemin(marche(h.c, barre(E)), c); quitte(E, h, ch); h.pas = null; return [{ t: 'va', q: id, chemin: ch }]; }
+/** Change de case : garde la direction, et la broche de veille laisse sa lueur. */
+function quitte(E: Etat, h: Heros, ch: number[]) { const r = rangDe(h, 'broche-veille'), a = h.c; if (r && lumiere(E, a) > 0) { const l = r > 1 && ch.length > 2 ? [a, ch[1]] : [a], b = accessoire(h, 'broche-veille'); for (const c of l) if (!E.lueurs.includes(c)) E.lueurs.push(c); if (charges(b) > 0 && E.haut >= 10) { b!.usure++; E.tient.push(...l); } } h.dir = Math.max(0, DIRS().indexOf(ch[ch.length - 1] - ch[ch.length - 2])); h.c = ch[ch.length - 1]; }
+/** Le pas gratuit de Grimaud, après une touche au hérisson. */
+export const pasLibres = (E: Etat, id: string) => { const h = heros(E, id), p = h.pas; return !p || !aLaMain(E, id) ? [] : voisines(h.c).filter((c) => libre(E, c) && !E.feux.some((f) => f.c === c) && (p.tout || ecart(c, p.de) > ecart(h.c, p.de))); };
+export function recule(E: Etat, id: string, c: number): Fait[] { const h = heros(E, id); if (!pasLibres(E, id).includes(c)) return []; const ch = [h.c, c]; quitte(E, h, ch); if (!--h.pas!.n) h.pas = null; return [{ t: 'va', q: id, chemin: ch }]; }
 
 // ---------- attaque ----------
-export const modifie = (E: Etat, h: Heros, c: number) => lumiere(E, c) - (h.aveugle ? 1 : 0);
+export const modifie = (E: Etat, h: Heros, c: number) => (E.vus.includes(c) ? Math.max(0, lumiere(E, c)) : lumiere(E, c)) - (h.aveugle ? 1 : 0);
 const seuil = (mod: number) => Math.max(2, Math.min(6, 4 - mod));
 export const chance = (mod: number) => Math.round((100 * (7 - seuil(mod))) / 6);
-const puissance = (h: Heros, base: number) => base - (h.usure >= 3 ? 1 : 0);
+const puissance = (h: Heros, base: number) => base - (enMain(h).usure >= 3 ? 1 : 0);
+/** La lame de feu et le tisonnier rare entament la cire avant le coup. */
+const armureVue = (h: Heros, e: Ennemi) => (e.t !== 'cireux' ? e.armure : enMain(h).id === 'lame-feu' ? 0 : Math.max(0, e.armure - (rangDe(h, 'tisonnier-crochets') > 1 ? 1 : 0)));
 /** Dégâts contre cette cible, armure et élément compris. */
-export const degats = (h: Heros, e: Ennemi, base: number, crit: boolean) => { const n = Math.max(0, puissance(h, base) * (crit ? 2 : 1) - e.armure), r = h.el === 'neutre' ? 0 : e.res[ELEMENTS.indexOf(h.el)]; return Math.round(n * (100 - r)) / 100; };
-export const visables = (E: Etat, id: string) => { const h = heros(E, id); return E.ennemis.filter((e) => atteint(h.c, e.c, HEROS[id].por)); };
-function lance(E: Etat, h: Heros, e: Ennemi, F: Fait[]) { const d = 1 + de(E, 6), il = seuil(modifie(E, h, e.c)), J = { d, touche: d >= il, crit: d === 6 }; E.compte.jets++; F.push({ t: 'de', h: h.id, e: e.n, de: d, il, touche: J.touche, crit: J.crit }); return J; }
-function applique(E: Etat, h: Heros, e: Ennemi, J: { d: number; touche: boolean; crit: boolean }, deg: number, F: Fait[], pouvoir = false) {
-  const n = J.touche ? degats(h, e, deg, J.crit) : 0; e.pv = Math.round((e.pv - n) * 100) / 100; if (n && !e.par.includes(h.id)) e.par.push(h.id); if (J.touche && h.el === 'feu' && e.t === 'cireux' && e.armure) e.armure--;
-  const mort = e.pv <= 0; F.push({ t: 'jet', h: h.id, e: e.n, de: J.d, touche: J.touche, crit: J.crit, degats: n, pouvoir, mort }); if (!J.touche && e.t === 'cireux' && touche4(h.c, e.c)) h.usure = Math.min(3, h.usure + 1);
-  if (mort) { E.ennemis.splice(E.ennemis.indexOf(e), 1); E.compte.tues++; h.xp += ENNEMIS[e.t].val; for (const p of e.par) if (p !== h.id) heros(E, p).xp++; }
+export const degats = (h: Heros, e: Ennemi, base: number, crit: boolean) => { const n = Math.max(0, puissance(h, base) * (crit ? 2 : 1) - armureVue(h, e)), el = enMain(h).el, r = el === 'neutre' ? 0 : e.res[ELEMENTS.indexOf(el)]; return Math.round(n * (100 - r)) / 100; };
+const aligne = (a: number, b: number) => X(a) === X(b) || Z(a) === Z(b);
+export const visables = (E: Etat, id: string) => { const h = heros(E, id), a = arme(h); return E.ennemis.filter((e) => (a.ligne ? aligne(h.c, e.c) && ecart(h.c, e.c) <= a.por && voit(h.c, e.c) : atteint(h.c, e.c, a.por))); };
+/** Une arme en ligne touche aussi tous ceux qui sont dans la même direction. */
+export const enLigne = (E: Etat, id: string, e: Ennemi) => { const h = heros(E, id), s = (a: number, b: number) => Math.sign(a - b); return arme(h).ligne ? visables(E, id).filter((q) => q !== e && s(X(q.c), X(h.c)) === s(X(e.c), X(h.c)) && s(Z(q.c), Z(h.c)) === s(Z(e.c), Z(h.c))) : []; };
+function lance(E: Etat, h: Heros, e: Ennemi, F: Fait[]) { const d = 1 + de(E, 6), il = seuil(modifie(E, h, e.c)), J = { d, touche: d >= il, crit: d >= il && d >= (enMain(h).id in COMMUNS && COMMUNS[enMain(h).id].crit5 ? 5 : 6) }; E.compte.jets++; F.push({ t: 'de', h: h.id, e: e.n, de: d, il, touche: J.touche, crit: J.crit }); return J; }
+function applique(E: Etat, h: Heros, e: Ennemi, J: { d: number; touche: boolean; crit: boolean }, deg: number, F: Fait[], pouvoir = false, arm = !pouvoir) {
+  const n = J.touche ? degats(h, e, deg, J.crit) : 0; e.pv = Math.round((e.pv - n) * 100) / 100; if (n && !e.par.includes(h.id)) e.par.push(h.id); if (J.touche && e.t === 'cireux') { const fond = enMain(h).id === 'lame-feu' ? 9 : (enMain(h).el === 'feu' ? 1 : 0) + (rangDe(h, 'tisonnier-crochets') ? 1 : 0); e.armure = Math.max(0, e.armure - fond); }
+  const mort = e.pv <= 0; F.push({ t: 'jet', h: h.id, e: e.n, de: J.d, touche: J.touche, crit: J.crit, degats: n, pouvoir, mort }); if (!J.touche && e.t === 'cireux' && touche4(h.c, e.c)) use(h);
+  if (mort) tue(E, e, h);
+  if (J.touche && arm) effets(E, h, e, mort, F);
 }
-export function attaque(E: Etat, id: string, n: number): Fait[] { const h = heros(E, id), e = visables(E, id).find((q) => q.n === n); if (!e || !paie(E, h)) return []; bruit(E, h, HEROS[id].bruit); return tire(E, h, e, HEROS[id].deg, HEROS[id].bruit, [], false); }
+function tue(E: Etat, e: Ennemi, h?: Heros) {
+  E.ennemis.splice(E.ennemis.indexOf(e), 1); E.compte.tues++; if (h) h.xp += ENNEMIS[e.t].val; for (const p of e.par) if (p !== h?.id) heros(E, p).xp++;
+  const pres = E.ennemis.find((q) => touche4(q.c, e.c)); if (e.marque && e.marque.r > 2 && pres && e.marque.n > 0) pres.marque = { ...e.marque, r: 2 };
+  if (e.luciole && e.luciole > 1) E.lueurs.push(e.c, ...(e.luciole > 2 ? voisines(e.c).filter(libreDecor) : []));
+}
+/** Pousse (sens 1) ou attire (sens -1) d'une case, sans traverser de mur ni de figurine. */
+function pousse(E: Etat, e: Ennemi, de0: number, sens: number, F: Fait[]) {
+  const dx = X(e.c) - X(de0), dz = Z(e.c) - Z(de0), v = voisines(e.c).filter((c) => libre(E, c) && (ecart(c, de0) - ecart(e.c, de0)) * sens > 0).sort((a, b) => axe(b) - axe(a)); function axe(c: number) { return X(c) !== X(e.c) ? Math.abs(dx) : Math.abs(dz); }
+  if (v[0] === undefined || (sens > 0 && axe(v[0]) === 0)) return false; const a = e.c; e.c = v[0]; F.push({ t: 'va', q: e.n, chemin: [a, v[0]] }); traverse(E, e, [v[0]], F); return true;
+}
+/** Une case en feu brûle chaque Éteint qui y passe. Renvoie la case où il tombe, s'il tombe. */
+function traverse(E: Etat, e: Ennemi, cases: number[], F: Fait[]) { for (const c of cases) { const f = E.feux.find((q) => q.c === c); if (!f) continue; const n = Math.round(2 * (100 - e.res[0])) / 100; e.pv = Math.round((e.pv - n) * 100) / 100; if (!e.par.includes(f.h)) e.par.push(f.h); const mort = e.pv <= 0; F.push({ t: 'brule', e: e.n, degats: n, mort }); if (mort) { tue(E, e, heros(E, f.h)); return c; } } return -1; }
+/** Les effets de l'arme tenue, une fois par attaque réussie. */
+function effets(E: Etat, h: Heros, e: Ennemi, mort: boolean, F: Fait[]) {
+  const p = enMain(h), r = p.rang, luit = (c: number) => { if (libreDecor(c) && !E.lueurs.includes(c)) E.lueurs.push(c); }, second = () => E.ennemis.find((q) => q !== e && touche4(q.c, ici)), ici = e.c;
+  if (p.id === 'croc-gouttiere' && !mort) pousse(E, e, h.c, -1, F); if (p.id === 'barreau-grille' && !mort) pousse(E, e, h.c, 1, F); if (p.id === 'lance-lueurs') luit(ici); if (!r) return;
+  if (p.id === 'perche') { luit(ici); if (r > 1) voisines(ici).forEach(luit); if (r > 2) { const i = LAMPES.findIndex((l, k) => !E.lampes[k] && !E.cassees[k] && ecart(l.c, ici) <= 2); if (i >= 0) rallume(E, h, i, F); } }
+  if (p.id === 'fouet-meches') { const s = second(), sens = r > 1 ? h.sens : -1; if (!mort) pousse(E, e, h.c, sens, F); if (r > 2 && s) pousse(E, s, h.c, sens, F); }
+  if (p.id === 'pelle') { const s = second(), ok = mort || pousse(E, e, h.c, 1, F); if (r > 1 && s) pousse(E, s, h.c, 1, F); if (r > 2 && !ok && E.ennemis.includes(e)) { e.pv = Math.round((e.pv - 1) * 100) / 100; const m = e.pv <= 0; F.push({ t: 'brule', e: e.n, degats: 1, mort: m }); if (m) tue(E, e, h); } }
+  if (p.id === 'tisonnier-crochets' && r > 2) { const s = E.ennemis.find((q) => q !== e && q.t === 'cireux' && q.armure && touche4(q.c, ici)); if (s) s.armure--; }
+  if (p.id === 'coupe-verre' && !mort) e.marque = { h: h.id, n: r > 1 ? 2 : 1, r };
+  if (p.id === 'herisson') h.pas = { n: r > 2 && h.sorti2 ? 2 : 1, de: ici, tout: r > 1 };
+  if (p.id === 'corde-suie') { if (!mort) e.lent = r > 2 && CHEMINEES.some((c) => touche4(c, ici)) ? 99 : 1; const s = second(); if (r > 1 && s) s.lent = Math.max(s.lent ?? 0, 1); }
+  if (p.id === 'dard-ruches') { if (mort) { if (r > 1) luit(ici); if (r > 2) voisines(ici).forEach(luit); } else e.luciole = r; }
+  if (p.id === 'diapason-fendu') { const b = E.bruits[E.bruits.length - 1], s = second(), va = (q: Ennemi) => { if (!b) { if (r > 2) pousse(E, q, h.c, 1, F); return; } const d = marche(b.c), v = voisines(q.c).filter((c) => libre(E, c) && d[c] < d[q.c])[0]; if (v !== undefined) { const a = q.c; q.c = v; F.push({ t: 'va', q: q.n, chemin: [a, v] }); traverse(E, q, [v], F); } }; if (!mort) va(e); if (r > 1 && s) va(s); }
+}
+export function attaque(E: Etat, id: string, n: number): Fait[] { const h = heros(E, id), e = visables(E, id).find((q) => q.n === n); if (!e || !paie(E, h)) return []; const a = arme(h), claire = lumiere(E, h.c) > 0, suite = enLigne(E, id, e).map((q): [number, number] => [q.n, a.deg]), dx = X(e.c) - X(h.c), dz = Z(e.c) - Z(h.c); h.feutre = false; h.dir = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? 0 : 1) : dz > 0 ? 2 : 3; bruit(E, h, a.bruit); const F = tire(E, h, e, a.deg, a.bruit, suite, false, true), l = rangDe(h, 'lunettes-recuit');
+  if (l && claire) { const v = E.ennemis.filter((q) => lumiere(E, q.c) < 0 && ecart(q.c, h.c) <= 2 && !E.vus.includes(q.c)).slice(0, l > 1 ? 2 : 1); v.forEach((q, i) => { E.vus.push(q.c); if (l > 2 && !i) E.lueurs.push(q.c); }); } return F; }
 /** Un raté peut être forcé : le jet attend alors la réponse du joueur. */
-function tire(E: Etat, h: Heros, e: Ennemi, deg: number, sonore: number, suite: [number, number][], force: boolean): Fait[] {
-  const F: Fait[] = [], J = lance(E, h, e, F); if (!J.touche && !force && h.usure < 3) { E.jet = { h: h.id, e: e.n, deg, de: J.d, crit: false, touche: false, force: false, suite, bruit: sonore }; return F; }
-  applique(E, h, e, J, deg, F, suite.length > 0 || deg < HEROS[h.id].deg); return poursuit(E, h, sonore, suite, F);
+function tire(E: Etat, h: Heros, e: Ennemi, deg: number, sonore: number, suite: [number, number][], force: boolean, arm: boolean): Fait[] {
+  const F: Fait[] = []; let J = lance(E, h, e, F); const m = e.marque; if (!J.touche && m && m.n > 0 && m.h !== h.id) { m.n--; F.push({ t: 'protege', h: h.id, texte: 'Marque : relance' }); J = lance(E, h, e, F); }
+  if (!J.touche && !force && forcable(h)) { E.jet = { arme: arm, h: h.id, e: e.n, deg, de: J.d, crit: false, touche: false, force: false, suite, bruit: sonore }; return F; }
+  applique(E, h, e, J, deg, F, !arm); return poursuit(E, h, sonore, suite, F, arm);
 }
-function poursuit(E: Etat, h: Heros, sonore: number, suite: [number, number][], F: Fait[]): Fait[] { while (suite.length) { const [n, deg] = suite.shift()!, e = E.ennemis.find((q) => q.n === n); if (e) return [...F, ...tire(E, h, e, deg, sonore, suite, false)]; } entendu(E, h.c, sonore); return F; }
+function poursuit(E: Etat, h: Heros, sonore: number, suite: [number, number][], F: Fait[], arm: boolean): Fait[] { while (suite.length) { const [n, deg] = suite.shift()!, e = E.ennemis.find((q) => q.n === n); if (e) return [...F, ...tire(E, h, e, deg, sonore, suite, false, arm && arme(h).ligne)]; } entendu(E, h.c, sonore, F); return F; }
 export function force(E: Etat, oui: boolean): Fait[] {
-  const j = E.jet; if (!j) return []; E.jet = null; const h = heros(E, j.h), e = E.ennemis.find((q) => q.n === j.e)!, F: Fait[] = [], rayon = j.suite.length > 0 || j.deg < HEROS[h.id].deg; let sonore = j.bruit;
-  if (oui) { h.usure = Math.min(3, h.usure + 1); bruit(E, h, 1); sonore++; E.compte.forces++; applique(E, h, e, lance(E, h, e, F), j.deg, F, rayon); } else applique(E, h, e, { d: j.de, touche: false, crit: false }, j.deg, F, rayon);
-  return poursuit(E, h, sonore, j.suite, F);
+  const j = E.jet; if (!j) return []; E.jet = null; const h = heros(E, j.h), e = E.ennemis.find((q) => q.n === j.e)!, F: Fait[] = []; let sonore = j.bruit;
+  if (oui) { use(h); bruit(E, h, 1); sonore++; E.compte.forces++; applique(E, h, e, lance(E, h, e, F), j.deg, F, !j.arme); } else applique(E, h, e, { d: j.de, touche: false, crit: false }, j.deg, F, !j.arme);
+  return poursuit(E, h, sonore, j.suite, F, j.arme);
 }
 
 // ---------- autres actions ----------
@@ -147,40 +222,56 @@ export function allume(E: Etat, id: string): Fait[] {
   const [i] = lampesProches(E, id), F: Fait[] = [], h = heros(E, id); if (i === undefined) return F; const p = coutLampe(E, i); if (!peut(E, id) || restantes(E, h) < p.actions) return F;
   for (let k = 0; k < p.actions; k++) paie(E, h); if (p.bruit) bruit(E, h, p.bruit); rallume(E, h, i, F); return F;
 }
-export const cachesProches = (E: Etat, id: string) => CACHES.map((_, i) => i).filter((i) => E.caches[i] && touche4(heros(E, id).c, CACHES[i]));
-export function fouille(E: Etat, id: string): Fait[] { const h = heros(E, id), [i] = cachesProches(E, id); if (i === undefined || h.sac.length >= HEROS[id].sac || !paie(E, h)) return []; const o = E.caches[i]!; E.caches[i] = null; h.sac.push(o); return [{ t: 'dit', texte: `${HEROS[id].nom} trouve : ${OBJETS[o].nom.toLowerCase()}.` }]; }
+export const cachesProches = (E: Etat, id: string) => CACHES.map((_, i) => i).filter((i) => (!E.caches[i].vu || E.caches[i].p.length) && touche4(heros(E, id).c, CACHES[i]));
+/** Fouiller : le butin commun du lieu, 1 de suie en moins (chaque cachette garde un peu de lueur), et la première fois 25 % de chances d'un objet réservé à ce héros. Ce qui ne rentre pas dans le sac reste sur place. */
+export function fouille(E: Etat, id: string): Fait[] {
+  const h = heros(E, id), [i] = cachesProches(E, id), q = E.caches[i]; if (!q || (q.vu && h.sac.length >= HEROS[id].sac) || !paie(E, h)) return []; let perso: Piece | null = null; if (!q.vu) { q.vu = true; E.compte.fouilles++; E.suie = Math.max(0, E.suie - REGLES.lueur); if (de(E, 100) < REGLES.perso) perso = butin(E, h, q.p); }
+  const pieces = q.p.splice(0, HEROS[id].sac - h.sac.length); h.sac.push(...pieces); return [{ t: 'suie', n: E.suie }, { t: 'trouve', h: id, pieces, reste: q.p.length, perso }];
+}
+/** Rang d'abord (60, 32, 8 %), puis un des trois objets du héros qui peut encore progresser. Sinon, un bocal. */
+export function butin(E: Etat, h: Heros, lieu: Piece[]): Piece | null {
+  const d = de(E, 100), rang = d < 60 ? 1 : d < 92 ? 2 : 3, l = Object.keys(PERSOS).filter((k) => PERSOS[k].heros === h.id && (h.perso.find((p) => p.id === k)?.rang ?? 0) < rang); if (!l.length) { lieu.push(piece(E, 'bocal-lueur')); return null; }
+  const id = l[de(E, l.length)], a = h.perso.find((p) => p.id === id); E.compte.persos++; if (a) { a.rang = rang; return { ...a }; } const p = piece(E, id, rang); h.perso.push(p); return { ...p };
+}
 export const aRelever = (E: Etat, id: string) => E.heros.filter((a) => a.terre && !a.sorti && touche4(heros(E, id).c, a.c));
 export function releve(E: Etat, id: string): Fait[] { const h = heros(E, id), [a] = aRelever(E, id); if (!a || !paie(E, h)) return []; a.terre = 0; a.pv = 3; gain(h, 'releve'); return [{ t: 'releve', h: a.id, par: id }]; }
 const soigne = (E: Etat, h: Heros, a: Heros, n: number, F: Fait[], pouvoir = false) => { const v = Math.min(HEROS[a.id].pv, a.pv + n) - a.pv; a.pv += v; a.fele = false; if (v >= 3) gain(h, 'soin'); F.push({ t: 'soin', h: a.id, par: h.id, n: v, pouvoir }); };
-/** Bocal : la cible est un héros voisin ou soi-même. Grelots : une case. */
-export function objet(E: Etat, id: string, o: Objet, cible?: string | number): Fait[] {
-  const h = heros(E, id), i = h.sac.indexOf(o), F: Fait[] = []; if (i < 0) return F; const a = typeof cible === 'string' ? heros(E, cible) : h;
-  if (o === 'bocal') { if (!debout(a) || (a !== h && !touche4(h.c, a.c)) || (a.pv >= HEROS[a.id].pv && !a.fele) || !paie(E, h)) return F; soigne(E, h, a, 4, F); }
-  if (o === 'cire') { if (!h.usure || !paie(E, h)) return F; h.usure = 0; F.push({ t: 'dit', texte: `L'arme de ${HEROS[id].nom} est réparée.` }); }
-  if (o === 'grelots') { if (typeof cible !== 'number' || ecart(h.c, cible) > 5 || !libreDecor(cible) || !paie(E, h)) return F; E.bruits.push({ c: cible, n: 4 }); entendu(E, cible, 4); F.push({ t: 'bruit', c: cible, n: 4 }); }
-  h.sac.splice(i, 1); return F;
+/** Bocal : un voisin ou soi-même. Grelots et huile : une case. Cire : l'arme tenue. */
+export function objet(E: Etat, id: string, n: number, cible?: string | number): Fait[] {
+  const h = heros(E, id), p = h.sac.find((q) => q.n === n), F: Fait[] = []; if (!p) return F; const a = typeof cible === 'string' ? heros(E, cible) : h;
+  if (p.id === 'bocal-lueur') { if (!debout(a) || (a !== h && !touche4(h.c, a.c)) || (a.pv >= HEROS[a.id].pv && !a.fele) || !paie(E, h)) return F; soigne(E, h, a, 4, F); }
+  else if (p.id === 'pain-cire') { if (!enMain(h).usure || !paie(E, h)) return F; enMain(h).usure = 0; E.compte.repares++; F.push({ t: 'dit', texte: `L'arme de ${HEROS[id].nom} est réparée.` }); }
+  else if (p.id === 'boite-grelots') { if (typeof cible !== 'number' || ecart(h.c, cible) > 5 || !libreDecor(cible) || !paie(E, h)) return F; E.bruits.push({ c: cible, n: 4 }); entendu(E, cible, 4, F); F.push({ t: 'bruit', c: cible, n: 4 }); }
+  else if (p.id === 'fiole-huile') { if (typeof cible !== 'number' || !casesHuile(E, id).includes(cible) || !paie(E, h)) return F; E.feux.push({ c: cible, h: id }); F.push({ t: 'feu', c: cible, h: id }); const e = E.ennemis.find((q) => q.c === cible); if (e) traverse(E, e, [cible], F); }
+  else return F;
+  retire(h, n); return F;
 }
+export const casesHuile = (E: Etat, id: string) => { const h = heros(E, id); return Array.from({ length: L * H }, (_, c) => c).filter((c) => libreDecor(c) && ecart(c, h.c) <= 4 && voit(h.c, c) && !E.heros.some((a) => !a.sorti && a.c === c) && !E.feux.some((f) => f.c === c)); };
 
 // ---------- pouvoirs ----------
 export type Cibles = { type: 'direct' | 'ennemi' | 'case' | 'lampe' | 'soin'; cases: number[]; motif?: string };
+const rayons = (E: Etat, h: Heros, coin = false) => E.ennemis.filter((e) => ecart(h.c, e.c) <= 5 + +(rangDe(h, 'lentille') > 0) && (coin || voit(h.c, e.c)));
 /** Où le pouvoir peut servir maintenant. Aucune case : `motif` dit pourquoi. */
 export function ciblesPouvoir(E: Etat, id: string): Cibles {
   const h = heros(E, id), non = (motif: string): Cibles => ({ type: 'direct', cases: [], motif }), toutes = Array.from({ length: L * H }, (_, c) => c); if (!h.pouvoir) return non('Déjà utilisé cette ronde.');
   if (id === 'odalie') { if (noirOdalie(E, h)) return non('Trop sombre ici.'); const l = LAMPES.filter((q, i) => !E.lampes[i] && !E.cassees[i] && ecart(q.c, h.c) <= 6 && voit(h.c, q.c)).map((q) => q.c); return l.length ? { type: 'lampe', cases: l } : non('Aucune lampe éteinte en vue à 6 cases.'); }
   if (id === 'fournaud') return { type: 'direct', cases: [h.c] };
-  if (id === 'isaure') { if (h.fele) return non('Son bras est fêlé : il faut un soin.'); const l = visables(E, id).map((e) => e.c); return l.length ? { type: 'ennemi', cases: l } : non('Aucune cible en vue à 5 cases.'); }
+  if (id === 'isaure') { if (h.fele) return non('Son bras est fêlé : il faut un soin.'); const l = rayons(E, h).map((e) => e.c); return l.length ? { type: 'ennemi', cases: l } : non(`Aucune cible en vue à ${5 + +(rangDe(h, 'lentille') > 0)} cases.`); }
   if (id === 'grimaud') { const d = CHEMINEES.findIndex((c) => touche4(h.c, c)); if (d < 0) return non("Il doit être à côté d'une cheminée."); const l = CHEMINEES.flatMap((q, i) => (i === d ? [] : voisines(q))).filter((c) => libre(E, c)); return l.length ? { type: 'case', cases: l } : non('Les autres sorties sont bouchées.'); }
-  if (id === 'aubeline') { if (essaimPerdu(E, h)) return non("Le bruit a dispersé l'essaim."); return { type: 'soin', cases: toutes.filter((c) => libreDecor(c) && ecart(h.c, c) <= 4 && voit(h.c, c)) }; }
+  if (id === 'aubeline') { if (essaimPerdu(E, h)) return non("Le bruit a dispersé l'essaim."); return { type: 'soin', cases: toutes.filter((c) => libreDecor(c) && ecart(h.c, c) <= (rangDe(h, 'enfumoir') > 1 || (rangDe(h, 'enfumoir') && E.heros.some((a) => a.c === c && debout(a) && (a.pv < HEROS[a.id].pv || a.fele))) ? 5 : 4) && voit(h.c, c)) }; }
   return { type: 'case', cases: toutes.filter((c) => libreDecor(c) && ecart(h.c, c) <= 6 && E.ennemis.some((e) => ecart(e.c, c) <= 5)) };
 }
 export function pouvoir(E: Etat, id: string, c?: number): Fait[] {
   const h = heros(E, id), T = ciblesPouvoir(E, id), F: Fait[] = []; if (!T.cases.length || (T.type !== 'direct' && !T.cases.includes(c!)) || !paie(E, h)) return F; h.pouvoir--;
   if (id === 'odalie') rallume(E, h, LAMPES.findIndex((l) => l.c === c), F, true);
   if (id === 'fournaud') { h.rempart = true; monte(E, 1, F); F.unshift({ t: 'pouvoir', h: id }); }
-  if (id === 'isaure') { const e = E.ennemis.find((q) => q.c === c)!, autres = visables(E, id).filter((q) => q !== e).sort((a, b) => ecart(a.c, e.c) - ecart(b.c, e.c)).slice(0, 2); bruit(E, h, 1); F.push({ t: 'pouvoir', h: id, c }); F.push(...tire(E, h, e, 4, 1, autres.map((q) => [q.n, 2]), false)); }
-  if (id === 'grimaud') { const de0 = h.c; h.c = c!; bruit(E, h, 1); F.push({ t: 'cheminee', h: id, de: de0, a: c! }); }
-  if (id === 'aubeline') { const a = E.heros.find((q) => q.c === c && debout(q)); if (a && (a.pv < HEROS[a.id].pv || a.fele)) soigne(E, h, a, 3, F, true); else { E.lueurs.push(c!); F.push({ t: 'lueur', c: c!, h: id }); } }
-  if (id === 'ambroise') { bruit(E, h, 2); F.push({ t: 'pouvoir', h: id, c }); const l = E.ennemis.filter((e) => ecart(e.c, c!) <= 5).sort((a, b) => ecart(a.c, c!) - ecart(b.c, c!)); for (const e of l) bouge(E, e, c!, 3, 0, F); entendu(E, h.c, 2); }
+  if (id === 'isaure') { const e = E.ennemis.find((q) => q.c === c)!, droit = rayons(E, h), r = rangDe(h, 'lentille'); let coins = r > 2 ? 2 : r > 1 ? 1 : 0; const autres = rayons(E, h, r > 1).filter((q) => q !== e).sort((a, b) => ecart(a.c, e.c) - ecart(b.c, e.c)).filter((q) => droit.includes(q) || coins-- > 0).slice(0, 2); bruit(E, h, 1); F.push({ t: 'pouvoir', h: id, c }); F.push(...tire(E, h, e, 4 + r, 1, autres.map((q) => [q.n, 2]), false, false)); }
+  if (id === 'grimaud') { const de0 = h.c; h.c = c!; h.sorti2 = true; const r = rangDe(h, 'pochon-feutre'); if (!r) bruit(E, h, 1); if (r > 2) h.feutre = true; F.push({ t: 'cheminee', h: id, de: de0, a: c! }); }
+  if (id === 'aubeline') { const a = E.heros.find((q) => q.c === c && debout(q)); if (a && (a.pv < HEROS[a.id].pv || a.fele)) { soigne(E, h, a, 3, F, true); if (rangDe(h, 'enfumoir') > 2) E.lueurs.push(a.c); } else { E.lueurs.push(c!); F.push({ t: 'lueur', c: c!, h: id }); } }
+  if (id === 'ambroise') {
+    const g = accessoire(h, 'gants-sonneur'), r = rangDe(h, 'cloche'), d = marche(h.c); let n = 2; if (charges(g) > 0) { g!.usure++; n = g!.rang > 2 ? 0 : 1; }
+    const but = d[c!] < 999 ? c! : h.c, ch = chemin(d, but), source = ch[Math.min(r, 2, ch.length - 1)]; if (n && source !== h.c) { E.bruits.push({ c: source, n }); E.compte.bruit += n; F.push({ t: 'bruit', c: source, n }); } else bruit(E, h, n); F.push({ t: 'pouvoir', h: id, c }); const l = E.ennemis.filter((e) => ecart(e.c, c!) <= 5).sort((a, b) => ecart(a.c, c!) - ecart(b.c, c!)); if (r > 2 && l.length > 1) { const loin = (e: Ennemi) => Math.min(...E.heros.filter(debout).map((a) => ecart(a.c, e.c))); l.splice(l.indexOf([...l].sort((a, b) => loin(b) - loin(a))[0]), 1); } for (const e of l) bouge(E, e, c!, 3, 0, F); entendu(E, source, n, F);
+  }
   return F;
 }
 
@@ -191,35 +282,39 @@ function bouge(E: Etat, e: Ennemi, but: number, pas: number, portee: number, F: 
   if (ok(e.c)) return; let d = marche(e.c, o, arret), but2 = -1, mieux = 999; const loin = marche(but);
   if (!libreDecor(but)) for (const v of voisines(but)) if (libreDecor(v)) { const m = marche(v); for (let i = 0; i < m.length; i++) loin[i] = Math.min(loin[i] || 999, m[i] + 1); }
   for (let c = 0; c < L * H; c++) if (d[c] <= pas && (c === e.c || !o.has(c))) { const v = (ok(c) ? 0 : loin[c] * 100) + d[c]; if (v < mieux) { mieux = v; but2 = c; } }
-  if (but2 >= 0 && but2 !== e.c) { const ch = chemin(d, but2); e.c = but2; F.push({ t: 'va', q: e.n, chemin: ch }); }
+  if (but2 >= 0 && but2 !== e.c) { const ch = chemin(d, but2), i = F.push({ t: 'va', q: e.n, chemin: ch }) - 1, m = traverse(E, e, ch.slice(1), F); if (m >= 0) (F[i] as Extract<Fait, { t: 'va' }>).chemin = ch.slice(0, ch.indexOf(m) + 1); else e.c = but2; }
 }
 function blesse(E: Etat, e: Ennemi, vise: Heros, F: Fait[]) {
   const j = 1 + de(E, 6), touche = j === 6 || (j !== 1 && j - lumiere(E, vise.c) >= 4), crit = j === 6, tank = E.heros.find((h) => h.id === 'fournaud' && h.rempart && debout(h) && h !== vise && touche4(h.c, vise.c)), h = tank ?? vise;
-  const n = touche ? Math.max(0, ENNEMIS[e.t].deg * (crit ? 2 : 1) - (h.rempart ? 1 : 0)) : 0; h.pv = Math.max(0, h.pv - n); F.push({ t: 'coup', de: j, il: Math.max(2, Math.min(6, 4 + lumiere(E, vise.c))), e: e.n, h: h.id, vise: vise.id, touche, crit, degats: n });
+  let n = touche ? Math.max(0, ENNEMIS[e.t].deg * (crit ? 2 : 1) - (h.rempart ? 1 : 0)) : 0; const garde: string[] = [];
+  if (n > 1 && (porte(h, 'bouclier-volet') || porte(h, 'volet-phare'))) { n--; garde.push('Le volet retire 1 dégât'); }
+  const T = E.heros.find((q) => q.id === 'fournaud' && debout(q)), ta = T && accessoire(T, 'tablier-fonte'); if (T && ta && charges(ta) > 0 && (n > 1 || n >= h.pv) && n && (h === T || (ta.rang > 2 && touche4(T.c, h.c)))) { n--; ta.usure++; garde.push('Le tablier retire 1 dégât'); }
+  const pl = h.sac.find((q) => q.id === 'plastron-casseroles'); if (n && pl) { const a = Math.min(n, pl.reste!); n -= a; pl.reste! -= a; garde.push(pl.reste ? `Le plastron absorbe ${a}` : 'Le plastron se brise'); if (!pl.reste) retire(h, pl.n); }
+  h.pv = Math.max(0, h.pv - n); F.push({ t: 'coup', de: j, il: Math.max(2, Math.min(6, 4 + lumiere(E, vise.c))), e: e.n, h: h.id, vise: vise.id, touche, crit, degats: n }); for (const texte of garde) F.push({ t: 'protege', h: h.id, texte });
   if (n) { if (e.t === 'cireux') h.englue = h.joue ? 2 : 1; if (e.t === 'nuee') h.aveugle = h.joue ? 2 : 1; if (h.id === 'isaure' && n >= 4) h.fele = true; }
   if (!h.pv) { h.terre = 3; h.rempart = false; h.englue = h.aveugle = 0; F.push({ t: 'tombe', h: h.id }); monte(E, 1, F); }
 }
 /** Un Éteint agit : `but` est le bruit qu'il suit ; sans bruit, il choisit sa cible. */
 function agit(E: Etat, e: Ennemi, but: number | null, F: Fait[]) {
-  const f = ENNEMIS[e.t], V = E.heros.filter(debout); if (!V.length) return; const pas = Math.max(1, f.pas - (lumiere(E, e.c) > 0 ? 1 : 0));
+  const f = ENNEMIS[e.t], V = E.heros.filter(debout); if (!V.length) return; const pas = Math.max(e.lent ? 0 : 1, f.pas - (lumiere(E, e.c) > 0 ? 1 : 0) - (e.lent ?? 0)); delete e.lent;
   if (e.t === 'eteigneur' || e.t === 'nuee') {
     const l = LAMPES.map((q, i) => ({ c: q.c, i })).filter((q) => E.lampes[q.i]).sort((a, b) => ecart(a.c, e.c) - ecart(b.c, e.c))[0];
-    if (l) { bouge(E, e, l.c, pas, 1, F); if (e.t === 'eteigneur') { if (touche4(e.c, l.c)) { E.lampes[l.i] = false; F.push({ t: 'lampe', i: l.i, a: false, par: e.n }); monte(E, 1, F); } return; } const c = V.filter((h) => atteint(e.c, h.c, 1))[0]; if (c) blesse(E, e, c, F); return; }
+    if (l) { bouge(E, e, l.c, pas, 1, F); if (!E.ennemis.includes(e)) return; if (e.t === 'eteigneur') { if (touche4(e.c, l.c)) { E.lampes[l.i] = false; F.push({ t: 'lampe', i: l.i, a: false, par: e.n }); monte(E, 1, F); } return; } const c = V.filter((h) => atteint(e.c, h.c, 1))[0]; if (c) blesse(E, e, c, F); return; }
   }
   if (but === null) { const seul = (h: Heros) => Math.min(99, ...V.filter((a) => a !== h).map((a) => ecart(a.c, h.c))), vus = V.filter((h) => ecart(h.c, e.c) <= 6 && voit(h.c, e.c)).sort((a, b) => (e.t === 'escarbille' ? seul(b) - seul(a) : 0) || ecart(a.c, e.c) - ecart(b.c, e.c)), gros = [...E.bruits].sort((a, b) => b.n - a.n)[0]; but = vus[0]?.c ?? gros?.c ?? [...V].sort((a, b) => ecart(a.c, e.c) - ecart(b.c, e.c))[0].c; }
-  bouge(E, e, but, pas, V.some((h) => h.c === but) ? f.por : 0, F);
+  bouge(E, e, but, pas, V.some((h) => h.c === but) ? f.por : 0, F); if (!E.ennemis.includes(e)) return;
   const c = V.filter((h) => atteint(e.c, h.c, f.por)).sort((a, b) => +(b.c === but) - +(a.c === but) || a.pv - b.pv)[0]; if (c) return blesse(E, e, c, F);
   const l = e.t === 'conduit' ? LAMPES.findIndex((q, i) => E.lampes[i] && touche4(e.c, q.c)) : -1; if (l >= 0) { E.lampes[l] = false; E.cassees[l] = true; F.push({ t: 'lampe', i: l, a: false, par: e.n, casse: true }); monte(E, 1, F); }
 }
 const perdu = (E: Etat) => E.heros.every((h) => !debout(h)) ? 'equipe' as const : E.suie >= SUIE_MAX ? 'suie' as const : null;
 /** Fin du tour d'un héros : la ville répond à ses bruits. Après le dernier, la horde avance et la ronde se termine. */
 export function termine(E: Etat): Fait[] {
-  if (!E.actif || E.jet || E.fin) return []; const F: Fait[] = [], h = heros(E, E.actif); if (!h.commence) h.rempart = false; h.joue = true; h.englue = Math.max(0, h.englue - 1); h.aveugle = Math.max(0, h.aveugle - 1);
+  if (!E.actif || E.jet || E.fin) return []; const F: Fait[] = [], h = heros(E, E.actif); if (!h.commence) h.rempart = false; h.joue = true; h.pas = null; h.englue = Math.max(0, h.englue - 1); h.aveugle = Math.max(0, h.aveugle - 1);
   if (h.id === 'ambroise' && lumiere(E, h.c) > 0 && h.pv > 1) { h.pv--; F.push({ t: 'dit', texte: 'La pleine lumière brûle Ambroise : 1 cœur de moins.' }); }
   const avant = E.bruits.filter((b) => !(b as any).fini), S = [...avant]; if (h.bruit) { const b = { c: h.c, n: h.bruit }; E.bruits.push(b); S.push(b); F.push({ t: 'bruit', ...b }); } for (const b of S) (b as any).fini = true; E.actif = null;
-  if (S.length) { const champs = S.map((b) => ({ b, d: marche(b.c) })); let dit = false; for (const e of [...E.ennemis]) { if (e.repondu) continue; const s = champs.filter((q) => q.d[e.c] <= q.b.n * 3).sort((a, b) => b.b.n - a.b.n)[0]; if (!s) continue; if (!dit) { F.push({ t: 'phase', nom: 'La ville répond au bruit' }); dit = true; } e.repondu = true; agit(E, e, s.b.c, F); if ((E.fin = perdu(E))) { F.push({ t: 'fin' }); return F; } } }
+  if (S.length) { const champs = S.map((b) => ({ b, d: marche(b.c) })); let dit = false; for (const e of [...E.ennemis]) { if (e.repondu || !E.ennemis.includes(e)) continue; const s = champs.filter((q) => q.d[e.c] <= q.b.n * 3).sort((a, b) => b.b.n - a.b.n)[0]; if (!s) continue; if (!dit) { F.push({ t: 'phase', nom: 'La ville répond au bruit' }); dit = true; } e.repondu = true; agit(E, e, s.b.c, F); if ((E.fin = perdu(E))) { F.push({ t: 'fin' }); return F; } } }
   if (E.heros.some((q) => !q.joue && debout(q))) return F;
-  F.push({ t: 'phase', nom: 'La horde avance' }); for (const e of [...E.ennemis]) { agit(E, e, null, F); if ((E.fin = perdu(E))) { F.push({ t: 'fin' }); return F; } }
+  F.push({ t: 'phase', nom: 'La horde avance' }); for (const e of [...E.ennemis]) { if (!E.ennemis.includes(e)) continue; agit(E, e, null, F); if ((E.fin = perdu(E))) { F.push({ t: 'fin' }); return F; } }
   if (E.ronde % 2 === 0) for (const e of E.ennemis.filter((q) => q.t === 'filandiere')) { const c = voisines(e.c).find((v) => libre(E, v)); if (c !== undefined && E.ennemis.length < MAX) pose(E, 'mouche', c, F); }
   if (allumees(E) >= P.but) { E.tenu++; if (E.tenu >= P.tenir) { E.fin = 'gagne'; F.push({ t: 'fin' }); return F; } F.push({ t: 'dit', texte: `${allumees(E)} lampes brûlent : ${E.tenu} ronde${E.tenu > 1 ? 's' : ''} sur ${P.tenir}.`, fort: true }); }
   const v = E.vague; if (v) { E.vague = null; vague(E, v, F); }
