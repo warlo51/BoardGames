@@ -1,5 +1,95 @@
 [
  {
+  "id": "sol-paves",
+  "nom": "Rue pavée",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Un carré de rue de deux cases sur deux, grandes dalles de pierre moussues. Se répète à l'infini."
+ },
+ {
+  "id": "sol-petits-paves",
+  "nom": "Petits pavés",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Pavés plus petits et arrondis, pour les places et les trottoirs."
+ },
+ {
+  "id": "sol-cratere",
+  "nom": "Cratère",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "détruit",
+  "cases": "2 x 2",
+  "texte": "La rue pavée éventrée par une explosion : dalles soulevées, terre et éclats au fond."
+ },
+ {
+  "id": "sol-suie",
+  "nom": "Rue envahie",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "abîmé",
+  "cases": "2 x 2",
+  "texte": "La rue pavée fendue par la suie vivante. Case noire : elle renforce les ennemis tant qu'on ne l'éclaire pas."
+ },
+ {
+  "id": "sol-plancher",
+  "nom": "Plancher",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Plancher de bois usé pour les intérieurs, lames décalées et clous."
+ },
+ {
+  "id": "sol-plancher-creve",
+  "nom": "Plancher crevé",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "détruit",
+  "cases": "2 x 2",
+  "texte": "Le plancher effondré au milieu, lames brisées. Un passage vers l'étage du dessous."
+ },
+ {
+  "id": "sol-carrelage",
+  "nom": "Carrelage à damier",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Damier crème et vert sombre pour les boutiques, la pharmacie et la cuisine."
+ },
+ {
+  "id": "sol-herbe",
+  "nom": "Terre et herbe",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Terre battue, touffes d'herbe et cailloux, pour les jardins et les cours."
+ },
+ {
+  "id": "sol-eau",
+  "nom": "Eau du canal",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Eau sombre du canal avec des reflets et quelques nénuphars. Se répète pour faire une rivière."
+ },
+ {
+  "id": "quai-bord",
+  "nom": "Bord de quai",
+  "famille": "Sols",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Bordure de grosses pierres avec un anneau d'amarrage, entre la rue et l'eau. Deux cases de long."
+ },
+ {
   "id": "mur-plein",
   "nom": "Mur de pierre",
   "famille": "Murs et portes",
@@ -72,6 +162,150 @@
   "texte": "La même fenêtre éteinte : vitres cassées, volet arraché, planches clouées et verre au sol."
  },
  {
+  "id": "pile-angle",
+  "nom": "Pile d'angle",
+  "famille": "Murs et portes",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Pilier de pierre pour finir un mur ou faire un angle propre."
+ },
+ {
+  "id": "facade-bois",
+  "nom": "Façade à colombages",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Façade de maison en torchis et poutres croisées. Pour les étages et les intérieurs."
+ },
+ {
+  "id": "facade-bois-fenetre",
+  "nom": "Façade à fenêtre fleurie",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Façade à colombages avec une fenêtre éclairée et un bac à fleurs."
+ },
+ {
+  "id": "facade-bois-porte",
+  "nom": "Façade à porte rouge",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Façade à colombages avec une porte rouge ferrée."
+ },
+ {
+  "id": "facade-bois-trouee",
+  "nom": "Façade éventrée",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "Façade à colombages défoncée, poutres cassées et torchis en morceaux."
+ },
+ {
+  "id": "toit-tuiles",
+  "nom": "Toit de tuiles",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Module de toit à deux pentes, à poser sur les murs. Il se retire quand un héros entre dans la maison."
+ },
+ {
+  "id": "toit-creve",
+  "nom": "Toit crevé",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "détruit",
+  "cases": "2 x 2",
+  "texte": "Le même toit troué par les combats : on voit les poutres et l'ennemi peut entrer par le haut."
+ },
+ {
+  "id": "conduit-toit",
+  "nom": "Cheminée de toit",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Souche de briques avec deux mitres. Grimaud y voyage, le Conduit en sort."
+ },
+ {
+  "id": "escalier-bois",
+  "nom": "Escalier de bois",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 3",
+  "texte": "Escalier droit d'un étage avec rampes. Relie le rez-de-chaussée au niveau supérieur."
+ },
+ {
+  "id": "escalier-rompu",
+  "nom": "Escalier rompu",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "détruit",
+  "cases": "1 x 3",
+  "texte": "Le même escalier dont le milieu s'est effondré. L'étage n'est plus accessible par là."
+ },
+ {
+  "id": "perron",
+  "nom": "Perron de pierre",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Trois marches de pierre et deux boules, devant une porte ou une école."
+ },
+ {
+  "id": "arche-rue",
+  "nom": "Passage voûté",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "3 x 1",
+  "texte": "Grande arche entre deux rues, avec une lanterne pendue. Un passage étroit, facile à tenir."
+ },
+ {
+  "id": "enseigne-pain",
+  "nom": "Enseigne du boulanger",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Enseigne de bois pendue à une potence de fer, à accrocher sur un mur : une miche dorée. On reconnaît la boutique sans lire de texte."
+ },
+ {
+  "id": "enseigne-fiole",
+  "nom": "Enseigne de l'apothicaire",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Enseigne de bois pendue à une potence de fer, à accrocher sur un mur : une fiole verte. On reconnaît la boutique sans lire de texte."
+ },
+ {
+  "id": "enseigne-chope",
+  "nom": "Enseigne de la guinguette",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Enseigne de bois pendue à une potence de fer, à accrocher sur un mur : une chope mousseuse. On reconnaît la boutique sans lire de texte."
+ },
+ {
+  "id": "enseigne-cle",
+  "nom": "Enseigne du quincaillier",
+  "famille": "Bâtiments",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Enseigne de bois pendue à une potence de fer, à accrocher sur un mur : une grosse clé. On reconnaît la boutique sans lire de texte."
+ },
+ {
   "id": "reverbere-crosse",
   "nom": "Réverbère à crosse",
   "famille": "Lumières",
@@ -97,6 +331,42 @@
   "etat": "intact",
   "cases": "1 x 1",
   "texte": "Trois lanternes et des bougies posées sur des pavés, comme un petit autel pour garder la lumière."
+ },
+ {
+  "id": "reverbere-crosse-eteint",
+  "nom": "Réverbère éteint",
+  "famille": "Lumières",
+  "lot": 2,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "Le réverbère à crosse quand il est éteint : verre gris et un peu de suie au pied. On le rallume."
+ },
+ {
+  "id": "vasque-feu",
+  "nom": "Vasque de feu",
+  "famille": "Lumières",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grande vasque de bronze sur trois pieds avec un feu vif. Éclaire loin et fait fondre la cire."
+ },
+ {
+  "id": "guirlande",
+  "nom": "Guirlande de lampions",
+  "famille": "Lumières",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "3 x 1",
+  "texte": "Deux mâts et une corde de lampions colorés, reste de la dernière fête. Lumière douce sur trois cases."
+ },
+ {
+  "id": "projecteur",
+  "nom": "Projecteur de rue",
+  "famille": "Lumières",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grosse lampe à lentille sur trépied, orientable. Elle éclaire une ligne entière de cases."
  },
  {
   "id": "charrette",
@@ -144,6 +414,78 @@
   "texte": "La même grille tordue par la horde, deux barreaux arrachés au sol."
  },
  {
+  "id": "kiosque",
+  "nom": "Kiosque à journaux",
+  "famille": "Rue",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Petit kiosque vert à toit pointu, volet ouvert, piles de journaux et lampe. Une bonne cachette."
+ },
+ {
+  "id": "statue-allumeur",
+  "nom": "Statue de l'allumeur",
+  "famille": "Rue",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Statue du fondateur de la ville, lanterne levée. La lanterne éclaire toute la place."
+ },
+ {
+  "id": "statue-brisee",
+  "nom": "Statue brisée",
+  "famille": "Rue",
+  "lot": 2,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "La même statue coupée en deux, le buste au sol et la lanterne éteinte."
+ },
+ {
+  "id": "poteau-directions",
+  "nom": "Poteau de directions",
+  "famille": "Rue",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Poteau de bois avec quatre flèches de couleur, sans texte, et une petite lanterne au sommet."
+ },
+ {
+  "id": "boite-lettres",
+  "nom": "Boîte aux lettres",
+  "famille": "Rue",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Boîte de fonte rouge sur pied, lettres qui dépassent."
+ },
+ {
+  "id": "bouche-egout",
+  "nom": "Bouche d'égout",
+  "famille": "Rue",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grille de fonte entrouverte d'où sort un peu de suie. Une entrée possible pour les vagues."
+ },
+ {
+  "id": "tas-gravats",
+  "nom": "Tas de gravats",
+  "famille": "Rue",
+  "lot": 2,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "Montagne de pierres, briques et poutres. Bloque la case, mais on peut la fouiller ou la déblayer."
+ },
+ {
+  "id": "velo",
+  "nom": "Vélo abandonné",
+  "famille": "Rue",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Vieux vélo appuyé, avec un panier de pain. Tient dans une case et reste facile à lire."
+ },
+ {
   "id": "barricade-meubles",
   "nom": "Barricade de meubles",
   "famille": "Barricades",
@@ -169,6 +511,51 @@
   "etat": "intact",
   "cases": "1 x 1",
   "texte": "Trois rangs de sacs de sable avec une petite meurtrière et une lanterne accrochée. Bonne couverture."
+ },
+ {
+  "id": "palissade",
+  "nom": "Palissade de rondins",
+  "famille": "Barricades",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Rondins taillés en pointe, liés par des cordes. Un mur que les survivants peuvent construire."
+ },
+ {
+  "id": "palissade-forcee",
+  "nom": "Palissade enfoncée",
+  "famille": "Barricades",
+  "lot": 2,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "La même palissade ouverte par la horde, rondins brisés au sol."
+ },
+ {
+  "id": "poste-guet",
+  "nom": "Poste de guet",
+  "famille": "Barricades",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Petite tour de bois avec échelle, parapet et projecteur. Un héros y voit et tire plus loin."
+ },
+ {
+  "id": "piege-clous",
+  "nom": "Planche à clous",
+  "famille": "Barricades",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Piège bas : planches hérissées de pointes de fer. Ralentit la horde sans cacher la case."
+ },
+ {
+  "id": "barricade-tonneaux",
+  "nom": "Barricade de tonneaux",
+  "famille": "Barricades",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Quatre tonneaux couchés et calés, planche en travers. Peut rouler sur la horde si on enlève la cale."
  },
  {
   "id": "etal",
@@ -259,6 +646,96 @@
   "etat": "abîmé",
   "cases": "1 x 1",
   "texte": "La même cheminée éteinte : la suie vivante sort du foyer et rampe sur la pierre. Entrée possible d'un ennemi."
+ },
+ {
+  "id": "armoire-bois",
+  "nom": "Armoire peinte",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grande armoire bleue à motifs dorés. On peut la fouiller, s'y cacher ou la pousser devant une porte."
+ },
+ {
+  "id": "armoire-ouverte",
+  "nom": "Armoire vidée",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "La même armoire ouverte et retournée, vêtements au sol."
+ },
+ {
+  "id": "commode",
+  "nom": "Commode",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Commode à trois tiroirs, avec une lampe, un cadre et un vase."
+ },
+ {
+  "id": "fauteuil",
+  "nom": "Fauteuil de velours",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Gros fauteuil rouge à oreilles, un peu râpé, avec un coussin et un livre."
+ },
+ {
+  "id": "horloge",
+  "nom": "Grande horloge",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Horloge de parquet arrêtée à minuit moins dix, balancier de laiton."
+ },
+ {
+  "id": "poele",
+  "nom": "Poêle de fonte",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Poêle ventru allumé, tuyau et bouilloire. Chaleur et petite lumière."
+ },
+ {
+  "id": "baignoire",
+  "nom": "Baignoire à pieds",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 2",
+  "texte": "Baignoire émaillée sur pieds de laiton, remplie d'eau noire. Une réserve d'eau, ou pire."
+ },
+ {
+  "id": "cuisine",
+  "nom": "Coin cuisine",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Plan de travail, évier de pierre, marmites, casseroles pendues et couteaux. Sert aussi au café."
+ },
+ {
+  "id": "billard",
+  "nom": "Table de billard",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Billard à tapis vert avec billes et queues. Large couverture pour l'étage du café."
+ },
+ {
+  "id": "tapis",
+  "nom": "Tapis usé",
+  "famille": "Maisons",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Tapis rouge et or troué, à poser sous les meubles. Ne gêne pas les déplacements."
  },
  {
   "id": "pupitres",
@@ -376,5 +853,68 @@
   "etat": "intact",
   "cases": "2 x 5",
   "texte": "Le vieux bus du quartier transformé en phare : grosse lanterne sur le toit, plaques de tôle, pare-buffle et sacs sur la galerie. L'objectif des dernières missions."
+ },
+ {
+  "id": "pompe-huile",
+  "nom": "Pompe à huile",
+  "famille": "Dépôt et atelier",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Pompe ancienne à cuve de verre pleine d'huile dorée. Donne de l'huile pour les combinaisons, et explose si on la frappe."
+ },
+ {
+  "id": "pile-pneus",
+  "nom": "Pile de pneus",
+  "famille": "Dépôt et atelier",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Pneus empilés et un autre appuyé. Couverture souple, brûle longtemps."
+ },
+ {
+  "id": "moteur-palan",
+  "nom": "Moteur au palan",
+  "famille": "Dépôt et atelier",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Portique de bois avec chaîne et gros moteur suspendu. La pièce qui manque au bus-phare."
+ },
+ {
+  "id": "etabli-atelier",
+  "nom": "Établi d'atelier",
+  "famille": "Dépôt et atelier",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Établi avec étau, outils accrochés au panneau et bidon. Sert à réparer et à combiner les armes."
+ },
+ {
+  "id": "bidons",
+  "nom": "Fûts et bidons",
+  "famille": "Dépôt et atelier",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Trois fûts de tôle et des bidons, un couché qui a coulé. Prennent feu."
+ },
+ {
+  "id": "chariot-outils",
+  "nom": "Chariot à outils",
+  "famille": "Dépôt et atelier",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Servante rouge à roulettes, tiroirs ouverts et clés. À fouiller."
+ },
+ {
+  "id": "vannes",
+  "nom": "Tuyaux et vannes",
+  "famille": "Dépôt et atelier",
+  "lot": 2,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Mur de tuyaux de cuivre avec deux volants rouges et un manomètre. Il faut fermer ces vannes contre la Chaudière."
  }
 ]

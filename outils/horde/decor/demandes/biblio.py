@@ -1,6 +1,5 @@
 """Bibliothèque de décors de Horde, style de la cour du fournil. Chaque fonction décrite par @objet donne une demande .json, sa description .txt et une fiche dans utils/horde/bibliotheque.json.
-Usage : python3 biblio.py [nom ...]   Repère : façade vers y négatif, 1 unité = 1 case."""
-import sys, os
+Lots suivants : biblio2.py, biblio3.py. Usage : python3 faire.py [nom ...]   Repère : façade vers y négatif, 1 unité = 1 case."""
 from cour import *
 STYLE = "Style : figurine de jeu de plateau peinte à la main, volumes épais et un peu irréguliers, couleurs chaudes, arêtes usées. Création originale pour Horde."
 OBJETS = {}
@@ -401,10 +400,3 @@ def _(o):
     for x, y, a in ((-.4, .6, 10), (.1, .7, 80), (.45, .5, 30), (-.1, 1.1, 0)): o.p('boule', ['8F8058', 'A08F64', '7C6E4C'][int(a) % 3], x, y, 1.68, .46, .34, .26, 0, 0, a)
     caisse(o, -.42, 1.55, 1.57, .52, .46, .36, 8); caisse(o, .35, 1.50, 1.57, .60, .48, .30, -6); [planche(o, .1 + i * .13, -1.55, 1.62 + (i % 2) * .05, .11, 1.1, .05) for i in range(4)]; o.p('anneau', '1C2022', -.45, -1.5, 1.64, .46, .46, .5)
 
-if __name__ == '__main__':
-    ici = os.path.dirname(os.path.abspath(__file__)); os.chdir(ici); fiches = []
-    for i, (nom, q) in enumerate(OBJETS.items()):
-        if not sys.argv[1:] or nom in sys.argv[1:]:
-            o = Objet(11 + i); q['f'](o); o.ecrire(nom); open(nom + '.txt', 'w').write(f"{q['nom']} ({q['etat']}). {q['texte']}\nPlace au sol : {q['cases']} case(s).\n{STYLE}\n")
-        fiches.append({k: v for k, v in q.items() if k != 'f'})
-    json.dump(fiches, open('../../../../utils/horde/bibliotheque.json', 'w'), ensure_ascii=False, indent=1); print(len(fiches), 'objets')
