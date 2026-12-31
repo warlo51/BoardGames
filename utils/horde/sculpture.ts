@@ -4,7 +4,8 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 
 // 1 pierre, 2 bois, 3 métal, 4 feuille, 5 peinture, 9 lumière
 const BOIS = ['8A5A32', '7A4C28', '99683B', '6B4224', '5A371E', '4A3828', '4A2C1A'], PIERRE = ['8C8578', '7B776D', '9C9281', '6E706C', '857A68', '6F6D68', '7C7870', '63635F', '87806F', '2A2622'], METAL = ['3A4248', '23282C', 'C08A35', '6A3A24', '55402F', '7A4A2C', '3E2E26', '1C2022'], FEUILLE = ['6E7A2E', '8A8A34', '55662A', 'A8963C', '7A7030'];
-const sorte = (hex: string) => PIERRE.includes(hex) ? 1 : BOIS.includes(hex) ? 2 : METAL.includes(hex) ? 3 : FEUILLE.includes(hex) ? 4 : 5;
+const SUIE = ['17141B', '1E1A24', '120F15'];
+const sorte = (hex: string) => SUIE.includes(hex) ? 6 : PIERRE.includes(hex) ? 1 : BOIS.includes(hex) ? 2 : METAL.includes(hex) ? 3 : FEUILLE.includes(hex) ? 4 : 5;
 const cle = (p: THREE.Vector3) => `${Math.round(p.x * 5e3)},${Math.round(p.y * 5e3)},${Math.round(p.z * 5e3)}`;
 
 /** Transforme un objet du PC en volume sculpté : normales douces, arêtes, teinte et repère de chaque pièce. */
@@ -66,7 +67,7 @@ export function peinture() {
           vec2 q = vec2(vL.x * 1.5, (vL.y + vL.z) * 17.); q.y += (fb(vec2(vL.x * 2.2, vL.y * 3.)) - .5) * 5.; float v = fb(q), noeud = smoothstep(.09, .02, abs(fract(q.y * .5) - .5) * (.4 + v)); col *= .58 + v * .92; col *= 1. - noeud * .38; rug = .72; col = mix(col, vT.rgb * vec3(1.95, 1.75, 1.45), usure * (.4 + .5 * v)); }
         else if (k < 3.5) { float a = fb(vL.xy * 9. + vL.z * 5.); col *= .6 + a * .8; met = .55; rug = .42 + a * .3; col = mix(col, vT.rgb * 2.2 + .05, usure * .75); }
         else if (k < 4.5) { col *= .34 + .62 * smoothstep(.1, 1.1, vM.y + gros * .4); col *= .85 + .4 * fract(vL.x * 3.7); rug = .8; }
-        else if (k < 8.5) { float a = fb(vL.xy * 7. + vL.z * 6.); col *= .78 + a * .45; float ecaille = smoothstep(.70, .74, fb(vL.xy * 11. + 3.)); col = mix(col, vec3(.10, .08, .065), ecaille * .7); rug = .5 + a * .25; col = mix(col, vT.rgb * 1.6 + .04, usure * .7); }
+        else if (k < 8.5) { float a = fb(vL.xy * 7. + vL.z * 6.); col *= .78 + a * .45; float ecaille = smoothstep(.70, .74, fb(vL.xy * 11. + 3.)); col = mix(col, vec3(.10, .08, .065), ecaille * .7 * step(k, 5.5)); rug = .5 + a * .25; col = mix(col, vT.rgb * 1.6 + .04, usure * .7); }
         if (k < 8.5) { col *= mix(.55, 1., smoothstep(-.02, .45, vM.y)); col *= .90 + .22 * nw.y; }
         if (guerre > .5 && k < 8.5) { // après la bataille : impacts sur les murs, suie autour des feux, crasse séchée au sol
           vec2 q = (abs(nw.z) > abs(nw.x) ? vM.xy : vM.zy) * 4.6; vec2 ce = floor(q); float h = hs(ce + 17.), di = length(fract(q) - .5 - (vec2(hs(ce + 3.), hs(ce + 9.)) - .5) * .5), t = .05 + h * h * .09; float trou = step(.80, h) * (1. - smoothstep(.45, .75, abs(nw.y))) * step(k, 2.5);

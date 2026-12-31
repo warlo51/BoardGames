@@ -369,6 +369,15 @@
   "texte": "Grosse lampe à lentille sur trépied, orientable. Elle éclaire une ligne entière de cases."
  },
  {
+  "id": "reverbere-noir",
+  "nom": "Réverbère de l'Allumeur Noir",
+  "famille": "Lumières",
+  "lot": 3,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "Réverbère tordu dont la flamme violette répand le noir. Il faut le retourner contre son maître."
+ },
+ {
   "id": "charrette",
   "nom": "Charrette de livraison",
   "famille": "Rue",
@@ -486,6 +495,42 @@
   "texte": "Vieux vélo appuyé, avec un panier de pain. Tient dans une case et reste facile à lire."
  },
  {
+  "id": "etendoir",
+  "nom": "Linge étendu",
+  "famille": "Rue",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Draps et vêtements sur une corde entre deux poteaux. Cache la vue, laisse passer."
+ },
+ {
+  "id": "landau",
+  "nom": "Landau vide",
+  "famille": "Rue",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Landau bleu à capote, roues hautes et doudou oublié."
+ },
+ {
+  "id": "lavoir",
+  "nom": "Lavoir et baquets",
+  "famille": "Rue",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Bac de pierre plein d'eau, planche à laver, baquet et pompe à bras. De quoi remplir un seau."
+ },
+ {
+  "id": "tonnelle",
+  "nom": "Tonnelle de guinguette",
+  "famille": "Rue",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Tonnelle de bois couverte de vigne, avec table et lampions. Un coin de fête abandonné."
+ },
+ {
   "id": "barricade-meubles",
   "nom": "Barricade de meubles",
   "famille": "Barricades",
@@ -574,6 +619,60 @@
   "etat": "abîmé",
   "cases": "2 x 1",
   "texte": "Le même étal après le pillage : toile arrachée, un pied cassé, cageots renversés et fruits écrasés."
+ },
+ {
+  "id": "pilier-halle",
+  "nom": "Pilier de halle",
+  "famille": "Marché",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Poteau de bois à quatre bras sur socle de pierre. Porte la grande charpente du marché."
+ },
+ {
+  "id": "etal-poisson",
+  "nom": "Étal de poissonnier",
+  "famille": "Marché",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Étal bleu couvert de glace, poissons, caisse de coquillages et balance pendue."
+ },
+ {
+  "id": "etal-tissus",
+  "nom": "Étal de tissus",
+  "famille": "Marché",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Étal de rouleaux et de draps colorés pendus à une corde, sous une toile bleue."
+ },
+ {
+  "id": "etal-fromage",
+  "nom": "Étal de fromages",
+  "famille": "Marché",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Meules, parts coupées et cloche de verre sur un étal vert."
+ },
+ {
+  "id": "cageots",
+  "nom": "Pile de cageots",
+  "famille": "Marché",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Cageots empilés avec des choux et des courges. Couverture et vivres à rapporter."
+ },
+ {
+  "id": "balance-publique",
+  "nom": "Grande balance",
+  "famille": "Marché",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Balance de marché à plateau de fer, plus haute qu'un héros, avec ses poids."
  },
  {
   "id": "comptoir",
@@ -756,6 +855,78 @@
   "texte": "Tableau noir sur pied avec des dessins à la craie : une maison, un soleil et des bâtons de compte. Le seul dessin joyeux du quartier."
  },
  {
+  "id": "bibliotheque",
+  "nom": "Bibliothèque",
+  "famille": "École",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Grande bibliothèque remplie de livres de couleur, avec une petite échelle."
+ },
+ {
+  "id": "globe",
+  "nom": "Globe terrestre",
+  "famille": "École",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Globe sur pied de bois, continents verts. Repère de la salle du maître."
+ },
+ {
+  "id": "casiers",
+  "nom": "Casiers d'écolier",
+  "famille": "École",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Rangée de casiers verts, l'un ouvert avec un cartable. À fouiller."
+ },
+ {
+  "id": "portemanteaux",
+  "nom": "Portemanteaux",
+  "famille": "École",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Barre de crochets avec manteaux et cartables d'enfants, au-dessus d'un banc."
+ },
+ {
+  "id": "cloche-ecole",
+  "nom": "Cloche d'école",
+  "famille": "École",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Cloche de bronze sous un petit portique. La sonner attire toute la horde : un appât puissant."
+ },
+ {
+  "id": "balancoire",
+  "nom": "Balançoire",
+  "famille": "École",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Portique de bois à deux balançoires, l'une a perdu sa corde. Cour de l'école."
+ },
+ {
+  "id": "marelle",
+  "nom": "Marelle à la craie",
+  "famille": "École",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 3",
+  "texte": "Marelle dessinée au sol avec un caillou. Un décor plat qui ne gêne pas les cases."
+ },
+ {
+  "id": "cheval-bois",
+  "nom": "Cheval à bascule",
+  "famille": "École",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Petit cheval de bois peint, abandonné. Un détail qui raconte l'histoire du quartier."
+ },
+ {
   "id": "barque",
   "nom": "Barque du canal",
   "famille": "Canal",
@@ -781,6 +952,60 @@
   "etat": "détruit",
   "cases": "1 x 2",
   "texte": "La même passerelle coupée au milieu, planches tombées et cordes pendantes. Le passage est fermé."
+ },
+ {
+  "id": "pont-pierre",
+  "nom": "Pont de pierre",
+  "famille": "Canal",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 4",
+  "texte": "Pont en dos d'âne à parapets et lanternes. Passe au-dessus de deux cases d'eau."
+ },
+ {
+  "id": "pont-rompu",
+  "nom": "Pont détruit",
+  "famille": "Canal",
+  "lot": 3,
+  "etat": "détruit",
+  "cases": "2 x 4",
+  "texte": "Le même pont coupé au milieu, blocs tombés dans l'eau. Une rive est protégée, mais on ne passe plus."
+ },
+ {
+  "id": "peniche",
+  "nom": "Péniche",
+  "famille": "Canal",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 5",
+  "texte": "Longue péniche habitée : cabine à hublots éclairés, linge, pots de fleurs et caisses. On peut monter à bord."
+ },
+ {
+  "id": "grue-quai",
+  "nom": "Grue de quai",
+  "famille": "Canal",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Petite grue de bois à roue, avec une caisse suspendue. On peut lâcher la caisse sur la horde."
+ },
+ {
+  "id": "ecluse",
+  "nom": "Porte d'écluse",
+  "famille": "Canal",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "3 x 1",
+  "texte": "Deux vantaux de bois noirci avec roue de fer. L'ouvrir change le niveau de l'eau et noie une rue."
+ },
+ {
+  "id": "filets",
+  "nom": "Filets et casiers",
+  "famille": "Canal",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Filets qui sèchent sur une perche, casiers à écrevisses et bouée rouge."
  },
  {
   "id": "arbre-mort",
@@ -810,6 +1035,51 @@
   "texte": "Haie folle qui a mangé une clôture, avec de longues ronces. Elle bloque la vue mais pas la lumière."
  },
  {
+  "id": "arbre-automne",
+  "nom": "Arbre d'automne",
+  "famille": "Végétation",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Arbre vivant à feuillage doré et rouille, tronc épais. Le dernier du quartier à tenir."
+ },
+ {
+  "id": "lilas",
+  "nom": "Lilas en fleur",
+  "famille": "Végétation",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Lilas aux grappes mauves, emblème de la rue des Lilas."
+ },
+ {
+  "id": "champignons",
+  "nom": "Champignons lumineux",
+  "famille": "Végétation",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Champignons à chapeau orangé qui brillent doucement dans le noir. Une lumière naturelle, faible mais sûre."
+ },
+ {
+  "id": "souche",
+  "nom": "Souche et bûches",
+  "famille": "Végétation",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Souche avec une hache plantée et un tas de bois fendu. Bois pour les barricades."
+ },
+ {
+  "id": "potager",
+  "nom": "Carré potager",
+  "famille": "Végétation",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Bac de bois avec choux, citrouilles et tuteurs. Des vivres à récolter."
+ },
+ {
   "id": "suie-nid",
   "nom": "Nid de suie",
   "famille": "Suie vivante",
@@ -826,6 +1096,51 @@
   "etat": "intact",
   "cases": "1 x 1",
   "texte": "Grosse torsade de racines noires qui monte du pavé comme une fumée figée. Marque l'entrée des vagues."
+ },
+ {
+  "id": "suie-rideau",
+  "nom": "Rideau de suie",
+  "famille": "Suie vivante",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Mur de racines entrelacées qui ferme une rue de deux cases. Seule une forte lumière le fait reculer."
+ },
+ {
+  "id": "suie-arche",
+  "nom": "Porte des vagues",
+  "famille": "Suie vivante",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "3 x 1",
+  "texte": "Arche de racines épaisses avec un cœur violet : l'entrée d'où sort la horde."
+ },
+ {
+  "id": "suie-cocon",
+  "nom": "Lueur prisonnière",
+  "famille": "Suie vivante",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Cage de racines autour d'une lueur volée. La libérer affaiblit Mère-Suie et rend un habitant à la ville."
+ },
+ {
+  "id": "suie-flaque",
+  "nom": "Flaque de suie",
+  "famille": "Suie vivante",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Nappe noire et plate avec des bulles violettes. Marque une case dangereuse sans rien cacher."
+ },
+ {
+  "id": "suie-mur",
+  "nom": "Mur infesté",
+  "famille": "Suie vivante",
+  "lot": 3,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "Un pan de mur mangé par la suie, avec un trou d'où sort le Conduit."
  },
  {
   "id": "coffre-lueurs",
@@ -916,5 +1231,176 @@
   "etat": "intact",
   "cases": "2 x 1",
   "texte": "Mur de tuyaux de cuivre avec deux volants rouges et un manomètre. Il faut fermer ces vannes contre la Chaudière."
+ },
+ {
+  "id": "foyer-pilier",
+  "nom": "Pilier du Foyer",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Colonne ancienne cerclée de laiton, avec quatre niches où brûlent des lueurs."
+ },
+ {
+  "id": "foyer-pilier-brise",
+  "nom": "Pilier abattu",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "détruit",
+  "cases": "2 x 1",
+  "texte": "La même colonne cassée, tambours roulés au sol, lueurs éteintes."
+ },
+ {
+  "id": "foyer-tuyau",
+  "nom": "Gros tuyau",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Tuyau de cuivre à brides, à poser bout à bout dans les souterrains."
+ },
+ {
+  "id": "foyer-tuyau-perce",
+  "nom": "Tuyau percé",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "abîmé",
+  "cases": "2 x 1",
+  "texte": "Le même tuyau éventré d'où coule la suie vivante. À reboucher pour ralentir les vagues."
+ },
+ {
+  "id": "foyer-cuve",
+  "nom": "Cuve à pression",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Grosse cuve rivetée avec hublot de feu, soupape et volant. Elle alimente la Chaudière."
+ },
+ {
+  "id": "foyer-porte",
+  "nom": "Porte du Foyer",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "3 x 1",
+  "texte": "Porte ronde de bronze dans un mur ancien, gravée d'un soleil. Dernière porte avant Mère-Suie."
+ },
+ {
+  "id": "foyer-brasier",
+  "nom": "Le Grand Foyer",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "4 x 4",
+  "texte": "L'immense feu qui gardait toutes les lueurs de la ville, dans sa vasque de pierre à marches. Rallumé, il termine le jeu."
+ },
+ {
+  "id": "foyer-etouffe",
+  "nom": "Le Foyer étouffé",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "abîmé",
+  "cases": "4 x 4",
+  "texte": "Le même Foyer noyé par la suie vivante. C'est l'état du début du jeu et la salle de Mère-Suie."
+ },
+ {
+  "id": "sol-foyer",
+  "nom": "Dalle du Foyer",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Sol ancien gravé d'un cercle de laiton, pour le souterrain sous la fontaine."
+ },
+ {
+  "id": "escalier-souterrain",
+  "nom": "Escalier du souterrain",
+  "famille": "Grand Foyer",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Trappe de pierre ouverte au pied de la fontaine, marches qui descendent vers une lumière orange."
+ },
+ {
+  "id": "lampe-socle",
+  "nom": "Lampe à rallumer",
+  "famille": "Missions",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grosse lampe de quartier éteinte sur son socle à levier. L'objectif de la première mission."
+ },
+ {
+  "id": "lampe-socle-allumee",
+  "nom": "Lampe rallumée",
+  "famille": "Missions",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "La même lampe une fois rallumée. Elle ralentit la horde autour d'elle."
+ },
+ {
+  "id": "bocaux-lueur",
+  "nom": "Bocaux de lueur",
+  "famille": "Missions",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Étagère basse avec cinq bocaux de lueur. Soigne ou recharge une lampe."
+ },
+ {
+  "id": "vivres",
+  "nom": "Caisse de vivres",
+  "famille": "Missions",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Caisse ouverte avec pains, pommes, jambon et bouteilles. À rapporter du marché."
+ },
+ {
+  "id": "lentille",
+  "nom": "Lentille du bus-phare",
+  "famille": "Missions",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grande lentille de verre dans un cadre de laiton, posée sur un chariot. Une des pièces à rapporter au bus."
+ },
+ {
+  "id": "cage",
+  "nom": "Cage d'habitant",
+  "famille": "Missions",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Cage de fer ouverte par un cadenas, avec une couverture et un bol. Un survivant à libérer."
+ },
+ {
+  "id": "levier",
+  "nom": "Levier de quartier",
+  "famille": "Missions",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grand levier dans une caisse d'engrenages. Ouvre une grille, une écluse ou un pont."
+ },
+ {
+  "id": "coffre-fort",
+  "nom": "Coffre-fort",
+  "famille": "Missions",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Coffre de fer à grosse molette. Long et bruyant à ouvrir, mais il cache un objet rare."
+ },
+ {
+  "id": "drapeau-depart",
+  "nom": "Fanion de départ",
+  "famille": "Missions",
+  "lot": 3,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Fanion orange sur socle de pierre avec lanterne. Marque la case de départ ou d'arrivée."
  }
 ]
