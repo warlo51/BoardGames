@@ -1,4 +1,8 @@
-# Horde · Saint-Loup · SL-04 PC en prévisualisation
+# Horde · Saint-Loup · SL-05 en prévisualisation
+
+Lire les étapes 29 à 32 du journal REPRISE-TIAGO.md. Vérifier `sha256sum -c docs/SL-05.sha256`. [Prévisualisation](https://board-games-6grl9668i-warlo51s-projects.vercel.app/horde) avec Marcel SL-05 et Tiago SL-04 PC. Sélectionner Marcel et contrôler son profil, sa moustache et son lancer. La finition est appliquée au GLB après Blender. Attendre la validation de Maxime avant main.
+
+## Historique SL-04 PC
 
 Lire les étapes 26 à 28 en priorité. Installation Windows confirmée. Pour reprendre la version fabriquée sur le PC, utiliser docs/SL-04-PC.sha256 puis node tests/tiago-sl04.mjs. Les manifestes SL-04 et SL-03 correspondent aux états antérieurs. Recette tiago-sl04, modèle utilisé tiago-sl04-pc.glb. Statut en attente de validation de Maxime.
 

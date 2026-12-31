@@ -138,3 +138,29 @@ IllustrationLab/data/blender/resultats/tiago-sl04-pc-01/ contient modele.blend, 
 ## 28. Prévisualisation SL-04 PC à valider
 
 https://board-games-kzjubwlg9-warlo51s-projects.vercel.app/horde — accès Vercel du projet. Build réussi, HTML et GLB servis en 200, fichier déployé identique octet par octet à celui du PC. docs/SL-04-PC.sha256 vérifie 43 fichiers. Scénario mobile simulé de l’étape 21 rejoué avec le GLB PC et capture du duel, 2 actions restantes, +1 XP, caméra fixe enregistrée. Pas de mesure de performance sur téléphone réel. Seul Tiago est remplacé. En attente de validation de Maxime avant publication et déclinaison sur les autres héros. Prochaine sculpture proposée pour Marcel.
+
+## 29. Marcel SL-05 · lancement
+
+Base 500f4b0. Partir de la fiche SL-03/marcel.json. Le PC déclare SL-04 à jour et propose marcel-petanque. Teintes de travail sauvegardées dans Blender-Horde/design/SL-05/marcel.json. Demande marcel-sl05-01. Ancien modèle contrôlé de face, profil, trois quarts, dos, plongée et lancer. Silhouette trop longiligne, moustache peu visible. Suite : appliquer une passe de sculpture reproductible au GLB du PC. Ne pas modifier le poste pour ce traitement.
+
+## 30. Export PC de Marcel
+
+Blender 5.3.1, 7 817 triangles, 23 os, GLB de 471 184 octets. Script marcel_petanque.py vérifié par empreinte. Garder IllustrationLab/data/blender/resultats/marcel-sl05-01/ sur le NAS avec le .blend et le GLB source. La numérotation des sommets a changé depuis l’export antérieur. Les opérations suivantes sont liées à ce fichier exact.
+
+## 31. Finition de Marcel et intégration
+
+À la racine de BoardGames-horde avec Python et NumPy 2, reproduire la finition avec
+
+```sh
+python outils/horde/finition/marcel.py ../IllustrationLab/data/blender/resultats/marcel-sl05-01/modele.glb public/horde/3d/marcel-sl05.glb
+node tests/marcel-sl05.mjs
+node tests/tiago-sl04.mjs
+```
+
+Le script vérifie le SHA-256 source, élargit la taille et arrondit le ventre avec le polo, les bandes et la sangle. Il déplace la sacoche, accentue la casquette et fait tomber les ailes de la moustache. Normales recalculées par transformation inverse transposée. Ce traitement intervient après Blender. Le .blend et la génération manuelle brute ne contiennent donc pas la finition. Ne pas réutiliser ces indices sur un autre export. Seul le chemin de Marcel change dans modeles.ts. Ancien fichier conservé. Tests des deux personnages réussis, y compris les axes, paumes et matrices.
+
+## 32. Contrôle du jeu et prévisualisation
+
+[Version à valider](https://board-games-6grl9668i-warlo51s-projects.vercel.app/horde). Accès Vercel authentifié. HTTP 200 pour /horde et le GLB de Marcel, identique octet par octet à celui du dépôt. Les 47 empreintes de docs/SL-05.sha256 sont vérifiées.
+
+Comparaison Three.js avant/après en six vues, puis test local sous Chromium 390 × 844 avec rendu logiciel. Partie nuit, graine 42, Marcel et Inès, traînard blessé en (9,10), plaie 3. Lancer à deux cases, seuil 4+, 5 dégâts, élimination, 2 actions restantes et 1 XP. Caméra fixe sélectionnée et mémorisée. Tests de règles passés avec Node 24. Aucun relevé de performance sur téléphone physique. Valider le volume du ventre, la moustache et la lecture en plongée avant de décliner le style. Pas de publication en production.
