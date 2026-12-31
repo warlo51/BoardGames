@@ -58,6 +58,6 @@ def vers_blender(P):
         o = objet(nom, p['v'], [tuple(map(int, x)) for x in p['t']])
         if len(o.data.vertices) != len(p['v']): raise ValueError('Points perdus : ' + nom)
         teinter(o, np.clip(p['C'], 0, 1)); m = matiere_peinte(nom, p.get('rug', .8), p.get('bump', ('grain', 120, .12))); m['metal'] = p.get('metal', 0.); R[nom] = peint(o, m)
-        for k in ('os', 'source', 'jupe', 'lissew'):
+        for k in ('os', 'source', 'jupe', 'lissew', 'sansmain'):
             if k in p: o[k] = p[k]
     return R
