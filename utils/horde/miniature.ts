@@ -30,7 +30,7 @@ export function borde(g: THREE.BufferGeometry) {
 }
 
 /** Trait d'encre autour de la silhouette : la coque retournée, à peine plus épaisse quand la caméra recule. */
-export function encre(epais = 0.0075, couleur = '#07080c') {
+export function encre(epais = 0.0058, couleur = '#07080c') {
   const m = new THREE.MeshBasicMaterial({ color: couleur, side: THREE.BackSide });
   m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bord;').replace('#include <begin_vertex>', `vec3 transformed = position + bord * ${epais.toFixed(4)} * clamp(length((modelViewMatrix * vec4(position, 1.)).xyz) / 9., .55, 1.7);`); };
   m.customProgramCacheKey = () => `encre${epais}`; return m;
@@ -41,20 +41,20 @@ export const DESSIN_FONCTIONS = `
   float gris(vec3 c){ return dot(c, vec3(.3, .55, .15)); }
   // la texture en racine carrée, proche de ce que voit l'oeil, sans le grain fin
   vec3 aplat(vec2 p, float l){ return sqrt(textureLod(map, p, l).rgb); }`;
-/** Couleur : aplats en quelques valeurs, et trait là où la couleur change. */
+/** Couleur : aplats en quelques valeurs, et trait atténué pour préserver les matières. */
 export const DESSIN_COULEUR = `
   float trait = 0.;
-  { vec2 px = 1. / vec2(textureSize(map, 0)), g = fwidth(vMapUv) / px; float l = clamp(log2(max(g.x, g.y)), 0., 5.), lisse = max(l, 1.6); vec2 e = px * max(1.7, exp2(l) * 1.05);
+  { vec2 px = 1. / vec2(textureSize(map, 0)), g = fwidth(vMapUv) / px; float l = clamp(log2(max(g.x, g.y)), 0., 5.), lisse = max(l, .65); vec2 e = px * max(1.7, exp2(l) * 1.05);
     vec3 t = aplat(vMapUv, lisse), a = aplat(vMapUv + vec2(e.x, 0.), lisse), b = aplat(vMapUv - vec2(e.x, 0.), lisse), h = aplat(vMapUv + vec2(0., e.y), lisse), d = aplat(vMapUv - vec2(0., e.y), lisse);
-    trait = smoothstep(.13, .26, length(a - b) + length(h - d));
-    float v = gris(t), q = v * 7., f = fract(q); v = (floor(q) + smoothstep(.32, .68, f)) / 7. + .02; t *= v / max(gris(t), .02);
+    trait = smoothstep(.18, .38, length(a - b) + length(h - d));
+    float v = gris(t), q = v * 12., f = fract(q); v = (floor(q) + smoothstep(.32, .68, f)) / 12. + .012; t *= v / max(gris(t), .02);
     t = max(vec3(0.), mix(vec3(gris(t)), t, 1.02)); diffuseColor.rgb = t * t; }`;
-/** Lumière : trois valeurs nettes. L'ombre est une encre bleue, la lampe pose un aplat ambré, la lune un liseré. */
+/** Lumière : trois tons fondus. L'ombre est une encre bleue, la lampe pose un aplat ambré, la lune un liseré. */
 export const DESSIN_LUMIERE = `
   { vec3 a = max(diffuseColor.rgb * (1. - metalnessFactor), vec3(.015)), li = reflectedLight.directDiffuse / a; float i = max(li.r, max(li.g, li.b)) , chaud = clamp((li.r - li.b) / max(i, .05) * 1.6, 0., 1.);
-    float moyen = smoothstep(.2, .25, i), clair = smoothstep(.62, .7, i);
+    float moyen = smoothstep(.10, .45, i), clair = smoothstep(.42, .94, i);
     vec3 ton = mix(vec3(.2, .23, .36), mix(vec3(.58, .62, .74), vec3(.72, .58, .46), chaud), moyen); ton = mix(ton, mix(vec3(1.02, 1.05, 1.1), vec3(1.18, 1., .76), chaud), clair);
-    float bordure = smoothstep(.3, .22, dot(nMonde, vueM)) * smoothstep(-.1, .15, nMonde.y + nMonde.x * .4);
+    float bordure = (1. - smoothstep(.16, .43, dot(nMonde, vueM))) * smoothstep(-.1, .15, nMonde.y + nMonde.x * .4);
     vec3 r = reflect(-vueM, nMonde); float eclat = metalnessFactor * smoothstep(.55, .62, r.y) + (1. - roughnessFactor) * .35 * smoothstep(.86, .9, r.y);
     vec3 c = diffuseColor.rgb * ton * .92; c += (diffuseColor.rgb * .7 + .05) * bordure * mix(vec3(.45, .62, .95), vec3(1., .72, .4), chaud) * .8; c = mix(c, vec3(.85, .92, 1.), eclat * .5 * (.35 + .65 * moyen));
-    outgoingLight = mix(c, vec3(.006, .007, .012), trait * .88); }`;
+    outgoingLight = mix(c, vec3(.006, .007, .012), trait * .49); }`;

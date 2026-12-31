@@ -1,0 +1,105 @@
+.horde {
+  --jaune: #ffbc37; --os: #faebcd; --laiton: #bc9053;
+  --email: linear-gradient(165deg,#1d3244,#091320 78%);
+  --coins: polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);
+}
+.accueil { position:absolute; inset:0; overflow:auto; background:#07111d; isolation:isolate; }
+.rue,.accueil::before { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; object-position:45% center; z-index:-2; }
+.accueil::before { content:""; z-index:-1; background:linear-gradient(90deg,#050e19f5,#06101ee6 21%,#07162412 48%,transparent),linear-gradient(0deg,#02081280,transparent 25%); }
+.affiche { width:clamp(280px,26vw,450px); margin-left:6vw; padding:76px 0 42px; min-height:100%; display:flex; flex-direction:column; justify-content:center; gap:12px; }
+.retour { position:absolute; top:20px; left:6vw; font-weight:600; text-shadow:0 2px 6px black; }
+.billet { position:relative; background:repeating-linear-gradient(5deg,#53371111 0 1px,transparent 1px 3px),#dbaf7a; color:#392219; border:2px dashed #71412c; outline:3px solid #dcb580; width:max-content; transform:rotate(-8deg); padding:4px 42px 4px 9px; margin:0 0 15px 3%; font:700 16px/1.1 var(--plaque); box-shadow:1px 6px 12px #000b; }
+.billet span { display:block; font-size:14px; }
+.billet strong { position:absolute; right:6px; top:4px; font-size:31px; border-left:1px dashed; padding-left:6px; color:#912d16; }
+.affiche h1,.casting h2 { font:700 clamp(94px,12.3vw,212px)/.93 var(--plaque); letter-spacing:.015em; text-transform:uppercase; text-align:center; filter:drop-shadow(3px 4px 0 #090e16); }
+.affiche h1 { margin-bottom:clamp(12px,4vh,58px); background:repeating-linear-gradient(165deg,#f8ebd3 0 4px,#dfc59c 5px,#faf0dc 6px 11px); color:transparent; background-clip:text; }
+.affiche h1 small { font:600 clamp(13px,1.18vw,22px)/2 "Saira Semi Condensed",sans-serif; display:block; letter-spacing:.24em; color:var(--os); border-block:1px solid #c09b6399; margin-top:10px; }
+.email,.equipe .portrait { position:relative; isolation:isolate; clip-path:var(--coins); background:var(--laiton); font:700 clamp(21px,1.85vw,34px)/1.1 var(--plaque); text-transform:uppercase; letter-spacing:.025em; }
+.email { min-height:50px; padding:10px 24px; }
+.email::before,.equipe .portrait::before { content:""; position:absolute; inset:2px; clip-path:var(--coins); background:var(--email); z-index:-1; }
+.email span { position:absolute; right:6%; font-family:system-ui; line-height:1; }
+.email.or,.valider .jaune,.gros.jaune,.attaquer { background:linear-gradient(#ffdd74,#ffb310 65%,#df8313); color:#160f09; box-shadow:inset 0 0 0 2px #ffc754; }
+.email.or { min-height:62px; font-size:clamp(25px,2.1vw,38px); }
+.or::before { background:none; border:1px solid #8e540a; inset:4px; }
+.email:hover,.equipe .portrait:hover,.vitesse:hover { filter:brightness(1.17); }
+.email:focus-visible,.equipe .portrait:focus-visible { background:#72fff0; color:white; }
+.email.or:focus-visible { color:#091320; }
+.vitesse,.affiche p,.casting>p { padding:9px; background:#071421ee; text-align:center; }
+.recrutement .rue { filter:blur(5px) brightness(.42); }
+.recrutement::before { background:linear-gradient(#07152499,#091a2b33,#050e18de); }
+.casting { margin:auto; width:min(95%,1550px); min-height:100%; padding:4vh 0; display:flex; justify-content:center; flex-direction:column; gap:clamp(12px,3vh,36px); }
+.casting header,.casting footer { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.casting header>*:not(h2) { min-width:125px; }
+.casting header strong { text-align:right; font:700 32px/1 var(--plaque); color:var(--jaune); }
+.casting header small { color:var(--os); }
+.casting h2 { font-size:clamp(32px,5vw,76px); outline:none; }
+.equipe { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(7px,1vw,18px); }
+.equipe li { min-width:0; display:grid; grid-template-rows:1fr auto; gap:5px; }
+.equipe .portrait { display:flex; flex-direction:column; align-items:center; padding:3px 3px 12px; min-width:0; background:#827763; }
+.equipe .portrait img { width:100%; aspect-ratio: .79; object-fit:cover; mask-image:linear-gradient(black 72%,transparent); clip-path:var(--coins); }
+.equipe .portrait b { font-size:clamp(26px,2.45vw,44px); margin-top:-.6em; text-shadow:0 2px 5px black; z-index:1; }
+.equipe .portrait span { font:600 clamp(13px,1vw,18px)/1.3 "Saira Semi Condensed",sans-serif; text-transform:none; letter-spacing:0; color:#efe2ca; }
+.equipe .portrait i { position:absolute; right:2px; top:2px; border-radius:0 0 0 14px; width:33px; height:33px; background:#061526dc; font:700 23px/33px system-ui; }
+.equipe .pris .portrait,.equipe .pris i { background:var(--jaune); }
+.equipe .pris i { color:#151411; }
+.equipe .observe .portrait,.equipe .portrait:focus-visible { background:#60e5df; }
+.equipe li:not(.pris) img { filter:saturate(.6) brightness(.82); }
+.equipe input,.info { width:100%; min-width:0; height:40px; background:#071420de; border:1px solid #4a5760; border-radius:4px; text-align:center; user-select:text; font-size:16px; }
+.equipe input::placeholder { color:#c3b9a9; }
+.talent { align-self:center; text-align:center; background:#071523e8; border-block:1px solid var(--laiton); padding:8px 20px; width:min(100%,850px); font-size:17px; }
+.talent b { color:var(--jaune); }
+.talent small { color:#bdccd9; }
+.limite { color:#ffc998; font-weight:bold; }
+.niveaux { display:flex; border:1px solid var(--laiton); background:#071523; border-radius:5px; }
+.niveaux button { padding:8px 18px; flex:1; white-space:nowrap; }
+.niveaux b,.niveaux span { display:block; }
+.niveaux b { font:700 22px/1.15 var(--plaque); text-transform:uppercase; }
+.niveaux span { font-size:14px; }
+.niveaux [aria-pressed=true] { background:var(--jaune); color:#111; }
+.casting footer .or { width:min(35%,390px); }
+.haut .rond,.mission,.heure,.tour,.vague,.bas,.carte,.bulle,.jet,.plaque { background:var(--email); border:1px solid var(--laiton); box-shadow:inset 0 0 0 2px #0e1621,inset 0 0 0 3px #ffd08735,0 6px 22px #0008; }
+.mission b,.heure b,.tour b,.actif .qui b { color:var(--jaune); }
+.tour { text-align:center; padding:2px 16px; border-radius:5px; margin-right:auto; }
+.tour b { display:block; font:700 24px/1.05 var(--plaque); text-transform:uppercase; }
+.tour span { font-size:14px; }
+.actif button,.case { background:linear-gradient(#243c50,#101b26); box-shadow:inset 0 0 0 1px #ae8a55; }
+.actif button { box-shadow:inset 0 0 0 2px var(--jaune); }
+.valider .jaune { clip-path:var(--coins); font-weight:700; }
+.valider .jaune small { color:#392912; }
+.bas .points s:not(.vide) { background:#ffbe38; }
+@media(max-width:850px) {
+  .casting { width:94%; padding:16px 0; gap:12px; }
+  .casting header>*:not(h2) { min-width:0; font-size:20px; padding:6px 11px; }
+  .casting header small { display:none; }
+  .casting h2 { font-size:clamp(22px,6vw,36px); }
+  .equipe { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .equipe .portrait { padding-bottom:6px; }
+  .equipe .portrait img { aspect-ratio:1.04; }
+  .equipe .portrait b { font-size:23px; }
+  .equipe .portrait span { font-size:12px; }
+  .equipe .portrait i { width:25px; height:25px; font:700 18px/25px system-ui; }
+  .casting footer { flex-direction:column; }
+  .casting footer .or,.niveaux { width:100%; }
+  .niveaux button { padding:8px 1px; white-space:normal; }
+  .niveaux b { font-size:18px; }
+  .niveaux span { font-size:12px; }
+  .talent { padding:6px; font-size:15px; }
+  .tour { display:none; }
+}
+@media(max-aspect-ratio: 1/1) {
+  .affiche { padding: max(45vh,220px) 0 max(22px,env(safe-area-inset-bottom)); width:min(84%,360px); margin:auto; gap:9px; justify-content:flex-end; }
+  .affiche h1 { font-size:clamp(92px,15vh,143px); margin-bottom:8px; }
+  .billet { display:none; }
+  .rue { height:54%; object-position:63% center; }
+  .accueil::before { background:linear-gradient(transparent 30%,#07111d 54%); }
+  .retour { background:#07111de0; padding:6px 12px; border-radius:4px; }
+}
+@media(max-height:600px) and (orientation:landscape) {
+  .affiche { padding:44px 0 12px; gap:6px; width:34vw; margin-left:4vw; }
+  .affiche h1 { font-size:16vh; margin-bottom:2px; }
+  .affiche h1 small { font-size:11px; letter-spacing:.16em; }
+  .billet,.tour { display:none; }
+  .retour { top:8px; }
+  .email,.email.or { min-height:41px; font-size:19px; padding:6px 14px; }
+  .equipe { grid-template-columns:repeat(6,minmax(0,1fr)); }
+}

@@ -66,7 +66,7 @@ Retour de l'utilisateur sur la V1 : « ça fait trop enfant ». Donc : sombre, a
 
 Pour Tiago, suivre [le journal de reprise](REPRISE-TIAGO.md) et le compléter à chaque étape.
 
-Cible de refonte, encore à intégrer. Sur le NAS, lire `Blender-Horde/README.md` et ouvrir les cinq WebP de `Blender-Horde/references/` depuis la racine Projets Dev. Ce sont des maquettes. Les règles, les valeurs, les sauvegardes et les actions viennent du jeu actuel. Conserver le mode silencieux demandé par Maxime.
+Première passe en prévisualisation, étapes 9 à 15 du journal. Référence de jouabilité précisée par Maxime le 31/12/2026, Demeo × Dungeons & Dragons: Battlemarked. Les références visuelles restent les créations originales de Saint-Loup. Sur le NAS, lire `Blender-Horde/README.md` et ouvrir les cinq WebP de `Blender-Horde/references/` depuis la racine Projets Dev. Ce sont des maquettes. Les règles, les valeurs, les sauvegardes et les actions viennent du jeu actuel. Conserver le mode silencieux demandé par Maxime.
 
 **Saint-Loup sous la pluie.** BD franco-belge adulte, gouache et ombres à l’encre, figurines de collection peintes sur des socles pavés à liseré coloré. Garde-robe de quartier, outils du quotidien et magie. Lisibilité en plongée avant le détail des visages. Bleu pétrole #101923, lune #426486, réverbères #FFB454, texte ivoire #F2E8D5. Plaques émaillées sombres, coins coupés, filet laiton, titres condensés, boutons jaune signal, anciens tickets de bus comme motif discret. Réserver le turquoise aux déplacements et au focus, le rouge au danger. Associer formes et symboles aux couleurs.
 

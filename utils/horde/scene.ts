@@ -132,7 +132,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
 
   // --- repères au sol ---
   const carre = image('carre', 128, 128, (g) => { g.fillStyle = '#ffffff2e'; g.strokeStyle = '#ffffffd0'; g.lineWidth = 5; g.beginPath(); g.roundRect(10, 10, 108, 108, 6); g.fill(); g.stroke(); });
-  const dalles = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: carre, transparent: true, depthWrite: false, color: '#9fb4bd' }), L * H);
+  const dalles = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: carre, transparent: true, depthWrite: false, color: '#56e3da' }), L * H);
   dalles.count = 0; dalles.position.y = 0.022; dalles.frustumCulled = false; dalles.renderOrder = 5; scene.add(dalles);
   const rond = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff4a32', transparent: true, depthWrite: false })); rond.visible = false; rond.renderOrder = 6; scene.add(rond); // l'ennemi sélectionné
   const anneau = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.45, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0e2c4', transparent: true, depthWrite: false })); anneau.position.y = 0.03; anneau.visible = false; scene.add(anneau);
@@ -332,7 +332,7 @@ export function creerScene(toile: HTMLCanvasElement, options: { tape: (t: Tape) 
     marques = m;
     const o = new THREE.Object3D();
     dalles.count = m.cases.length; m.cases.forEach((k, i) => { o.position.set(wx(k % L), dansLeNoir(k % L, Math.floor(k / L)) ? PLAFOND : 0, wz(Math.floor(k / L))); o.updateMatrix(); dalles.setMatrixAt(i, o.matrix); }); dalles.instanceMatrix.needsUpdate = true;
-    (dalles.material as THREE.MeshBasicMaterial).color.set(m.ennemi !== undefined ? '#ff4630' : m.visee ? '#d0632f' : '#a9bcc4');
+    (dalles.material as THREE.MeshBasicMaterial).color.set(m.ennemi !== undefined ? '#ff4630' : m.visee ? '#d0632f' : '#56e3da');
     const vu = m.ennemi === undefined ? undefined : pionsB.get(m.ennemi); rond.visible = !!vu; if (vu) rond.position.set(vu.g.position.x, vu.g.position.y + 0.035, vu.g.position.z);
     fleches.forEach((f, i) => { f.visible = !!m.gestes[i]; if (m.gestes[i]) f.position.set(wx(m.gestes[i].x), 1.4, wz(m.gestes[i].y)); });
     for (const [id, p] of pionsH) if (p.bord) p.bord.material = id === m.heros ? traitVif : trait;

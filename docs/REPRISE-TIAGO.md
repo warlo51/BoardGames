@@ -54,3 +54,31 @@ Demande de Maxime le 31/12/2026 à 11 h 49 : les modèles et le site ne respecta
 - Point faible : la chevelure de Soline, à reprendre avec une planche de face, profil et dos si Maxime en fournit une.
 
 Suite : validation des six héros, fabrication de la série sur le PC (relancer `Activer-Personnages-PC.cmd`), zombies, puis accueil, choix d'équipe et écran de jeu.
+
+## 9. Diagnostic du 31/12, départ cd8dc7c sur horde
+
+La capture n'est pas une comparaison entre deux moteurs. Blender-Horde/fabrication-personnage.py exécute un script local choisi par nom, avec des teintes optionnelles. Aucun prompt ni image de référence dans cette étape. Le test PC de l'étape 6 n'a pas remplacé le GLB. Dans outils/horde/tiago_fournil.py, carrure() conserve chaque articulation, élargit de 6 à 7 % le torse en X et épaissit les bras. La planche montre un buste bien plus massif. La main libre semble décollée du manche sur la capture de face. À contrôler avec les poses. Dans utils/horde/miniature.ts le lissage, les paliers de couleur et de lumière et le contour interne à 88 % aplatissent la gouache. Distinguer silhouette, pose et rendu avant de refaire un modèle. Suite : accueil, équipe, HUD et essai de rendu. Aucun calcul Blender sur le NAS.
+
+## 10. Illustrations
+
+Nouveau fond sans interface public/horde/img/saint-loup.webp, six portraits et six vignettes dans heros/*-bd*.webp, produits d’après les planches privées accueil, équipe et héros. Les anciennes images restent disponibles. Suite : intégrer les écrans et tester les cadrages.
+
+## 11. Référence de jouabilité précisée par Maxime
+
+Demeo × Dungeons & Dragons: Battlemarked est la référence de jouabilité depuis la conception. Favoriser la lecture tactique sur table, la sélection des figurines, les coûts et la prévision des attaques. Visuels originaux de Saint-Loup selon les cinq planches. Ne pas changer les règles pendant cette passe visuelle.
+
+## 12. Essai Three.js
+
+Même GLB tiago-fournil (491 424 octets) chargé dans Chromium avec les matériaux et poses du jeu, caméra fixe, deux lumières de contrôle. Main gauche hors du manche au repos confirmée de profil puis rapprochée dans modeles.ts (bg, ag). Carrure X/Z à 1,24 pour Tiago, 1,15 pour Marcel et 1,07 pour les autres héros. miniature.ts réduit les traits intérieurs, conserve plus de texture et adoucit les transitions. scene.ts passe les cases de déplacement au turquoise. Aucun GLB modifié. La frappe reste à une main, le buste élargi ne remplace pas une sculpture de référence. Suite : interface.
+
+## 13. Interface intégrée
+
+pages/horde/index.vue et saint-loup.css séparent le menu et l’équipe. Accueil accessible même après échec WebGL, vitesse des zombies, règles, sauvegarde, 2 à 4 héros, noms, dons, difficultés. Plaques laiton, actions, tour et phase sur grand écran, vignettes et habillage des jets. utils/horde/images.ts pointe vers les nouvelles illustrations. Test Chromium logiciel avec Vue/Vite isolé à 1280 × 768 et 390 × 844. Retour au menu, remplacement de Nadia par Marcel, saisie du nom Max, Nuit noire, lancement et composition sauvegardée contrôlés. Seul le GLB de Tiago était présent dans ce test local, les autres utilisaient les figurines de secours. Recadrage mobile ajusté après contrôle. Suite : build Nuxt en preview, tests des règles, validation.
+
+## 14. Comparaison des six héros
+
+Rendus isolés WebGL des six GLB du dépôt. Cinq héros partageaient la même orientation de buste et de tête via GARDE. Variations de regards, appuis, perche d’Inès et bras des mages dans modeles.ts, contrôlées de face. Limite de sculpture visible sur les cheveux de Soline, les volumes de Marcel et les vêtements. Le premier build Vercel a réussi. Nouvelle preview requise après ces poses et la correction de portée CSS pour la carte de progression.
+
+## 15. Preview à valider
+
+https://board-games-du7vf7hzx-warlo51s-projects.vercel.app/horde — accès Vercel du projet, redirection pour les visiteurs anonymes. Build Nuxt réussi, vercel curl /horde 200, titre et nouveau fond confirmés. tests/horde.test.ts OK avec Node 24 hors NAS. Second test Chromium logiciel, douze GLB et matieres.jpg présents, équipe, difficulté, entrée sur le plateau, quitter et reprendre OK. Pas de test sur téléphone physique ni de partie complète manuelle. Les illustrations de butin, le décor 3D et la chorégraphie des combats restent ceux du jeu. Le modèle de Tiago n’a pas été refabriqué. Suite : attendre validation explicite de Maxime avant main. Pour la sculpture, commencer par les épaules de Tiago, puis veste et ventre de Marcel, cheveux de Soline, comparaison face/profil/dos et plongée. Conserver les socles et les jambes fixes. Utiliser la file PC si régénération, jamais de Blender sur NAS.
