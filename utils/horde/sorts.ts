@@ -120,3 +120,28 @@ export const CHUTE_ESSAIM: Cle[] = [[0.25, { e: [0.6], saut: [0.2] }, 'lent'], [
 export const CHUTE_CHAUDIERE: Cle[] = [[0.2, { bassin: [-0.15, 0, 0.08], buste: [-0.2, 0, 0] }, 'lent'], [0.5, { c: [0, -0.32, 0], bassin: [0.12, 0, 0.12], buste: [0.15, 0, 0.1], f: [0.1] }, 'vif'], [1, { c: [0, -0.42, 0], f: [1] }]];
 /** La recrue sort de la suie, avance, griffe, puis se défait. */
 export const RECRUE: Cle[] = [[0, { f: [1], sombre: [1.1], ...deux([0.4, 0.85, 0.2], [0.1, 1, 0.1]) }], [0.22, { f: [0.15], sombre: [0], ...deux([0.7, 0.2, 0.5], [0.3, 0.6, 0.7]) }, 'lent'], [0.42, { f: [0], va: [0, 0], buste: [0, -0.4, 0], bd: [-0.75, 0.55, 0.1], ad: [-0.35, 0.85, 0.4] }], [0.52, { va: [0, 0.3], buste: [0.5, 0.3, 0], ...deux([0.1, -0.35, 0.95], [-0.2, -0.6, 0.75]), ...FENTE }, 'vif'], [0.7, { f: [0], buste: [0.4, 0.2, 0] }], [1, { f: [1], c: [0, -0.4, 0], buste: [0.7, 0, 0.2] }]];
+
+// Seconde arme. Les effets suivent la pointe dans la main, y compris pendant le retour.
+export function secondeAttaque(id:string,c:C):Action {
+  const pique = (elan:number,haut:number):Cle[] => [
+    [.22,{buste:[-.12,-.62,0],bd:[-.72,-.3,-.48],ad:[.2,.3,.92],fd:R(-.38,.6,.7)},'lent'],
+    [.42,{va:[0,elan],buste:[.28,.6,-.13],bd:[-.2,.04,.96],ad:[.1,haut,1],fd:R(.08,haut,1)},'vif'],
+    [.64,{va:[0,elan*.7],buste:[.1,.12,0],fd:R(.12,.6,.7)}]
+  ];
+  switch(id){
+    case 'odalie':return agir('Cinglement',1.18,fauche(.48,.32,.49),[
+      [.29,s=>lame(s,c,.29)], [.46,s=>{s.M.ruban(()=>s.arme(),()=>s.but(),{c,duree:.32,onde:.12});s.attire(.28,.29);coup(s,c,.85);}]]);
+    case 'fournaud':return agir('Crochet de forge',1.48,abat(.42,.38,.55),[
+      [.36,s=>lame(s,c,.28)], [.54,s=>{coup(s,c,1.35);s.M.onde(s.but(.18),{c,r:.62,duree:.34});s.attire(.18,.22);}]]);
+    case 'isaure':return agir('Entaille',.96,fauche(.66,.27,.46),[
+      [.27,s=>lame(s,c,.24)], [.45,s=>{s.M.seme(13,{ou:s.but(),forme:ECLAT,c,vite:1.2,vie:.38,taille:.045});coup(s,c);}]]);
+    case 'grimaud':return agir('Entrave',1.28,pique(.5,-.28),[
+      [.39,s=>{s.M.ruban(()=>s.arme(),()=>s.but(.19),{c,duree:.5,monte:.18});s.M.onde(s.but(.19),{c,r:.37,duree:.46});s.touche(.62,c,0);}]]);
+    case 'aubeline':return agir('Piqûre',.87,pique(.73,.09),[
+      [.28,s=>lame(s,c,.2)], [.42,s=>{coup(s,c,.83);s.M.flash(s.but(),c,14,.24);}]]);
+    case 'ambroise':return agir('Résonance',1.45,[[.28,DRESSE],[.52,{...FENTE,bd:[-.32,.12,.94],ad:[.12,.28,.88],fd:R(.06,.68,.75)}]],[
+      [.45,s=>{for(let i=0;i<3;i++)s.M.apres(i*.12,()=>s.M.onde(s.arme(),{c,r:.66,face:s.vers,va:s.vers.clone().multiplyScalar(s.loin),duree:.38}));}],
+      [.69,s=>coup(s,c,.9)]]);
+    default:throw Error('Aucune arme alternative pour '+id);
+  }
+}

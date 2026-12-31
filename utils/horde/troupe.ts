@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { arsenal, type Equipement } from './arsenal';
+import { secondeAttaque } from './sorts';
 import { Acteur, type Cle, type Infos } from './acteur';
 import { PERSONNAGES } from './eteints';
 import { creerMagie, OR, VIOLET } from './magie';
@@ -10,7 +12,7 @@ import { AVANCE, CHUTE_CHAUDIERE, CHUTE_ESSAIM, CHUTE_ETEINT, CHUTE_HEROS, FICHE
 
 type V3 = THREE.Vector3; type C = [number, number, number];
 export type Geste = 'avance' | 'attaque' | 'pouvoir' | 'touche' | 'chute';
-interface Perso { id: string; genre: string; g: THREE.Group; o: THREE.Object3D; socle: THREE.Object3D; corps: THREE.SkinnedMesh; normal: THREE.Material; efface: THREE.Material; u: ReglagePeau; a: Acteur; haut: number; ou: V3; tour: number; biais: number; recul: V3; tombe: boolean; lueurs: THREE.Sprite[] }
+interface Perso { arsenal?:Awaited<ReturnType<typeof arsenal>>; id: string; genre: string; g: THREE.Group; o: THREE.Object3D; socle: THREE.Object3D; corps: THREE.SkinnedMesh; normal: THREE.Material; efface: THREE.Material; u: ReglagePeau; a: Acteur; haut: number; ou: V3; tour: number; biais: number; recul: V3; tombe: boolean; lueurs: THREE.Sprite[] }
 export interface Decor { scene: THREE.Scene; ch: GLTFLoader; socle: (col: string, vif: boolean) => THREE.Group; halo: THREE.SpriteMaterial; haloSuie: THREE.SpriteMaterial }
 const K = 0.74, SOL = 0.005, DESSUS = 0.107;
 const RANG: Record<string, [number, number]> = { heros: [2.0, 1.0], ennemi: [0.35, 1.02], boss: [-1.45, 1.75] };
@@ -29,6 +31,16 @@ export async function creerTroupe({ scene, ch, socle, halo, haloSuie }: Decor) {
   };
   await Promise.all(PERSONNAGES.map(async (p) => { modeles.set(p.id, (await ch.loadAsync(`/horde/3d/eteints/${p.id}.glb`)).scene); }));
   for (const p of PERSONNAGES) tous.set(p.id, cree(p.id, p.genre));
+  await Promise.all([...tous.values()].filter(p=>p.genre==='heros').map(async p=>{
+    p.arsenal=await arsenal(p.id,p.corps,ch,M);
+  }));
+  function equipe(id:string,e:Equipement){
+    const p=tous.get(id);
+    if(!p?.arsenal)return;
+    place();
+    p.arsenal.equipe(e);
+    p.a.directionArme=e.alternative ? (id==='fournaud'?[-.21,.93,.32,1]:[-.34,.83,.44,1]) : undefined;
+  }
   for (let i = 0; i < 2; i++) { const r = cree('mouche', 'ennemi'); r.g.visible = false; recrues.push(r); }
   const rang = (id: string): [number, number, number] => { const p = PERSONNAGES.find((q) => q.id === id)!, r = PERSONNAGES.filter((q) => q.genre === p.genre), i = r.indexOf(p) - (r.length - 1) / 2, [z, pas] = RANG[p.genre]; return [i * pas, z - Math.abs(i) * 0.07, -i * 0.06]; };
   const seul = () => tous.get(vu), face = () => { const p = seul(); return p && rival ? tous.get(FICHES[p.id].face)! : undefined; }, ecart = (p: Perso) => FICHES[p.id].ecart ?? 1.7;
@@ -47,11 +59,16 @@ export async function creerTroupe({ scene, ch, socle, halo, haloSuie }: Decor) {
       r.a.joue(RECRUE, 2.1, [[0.5, () => { const l = face(), p = r.g.position.clone().addScaledVector(vers, 0.75).setY(0.75); M.impact(p, VIOLET, 0.35, vers); if (l && l.g.position.distanceTo(p) < 1.2) touche(l, 0.8, VIOLET, 0.08, vers); }], [0.78, () => M.suie(r.g.position.clone().setY(0.5), 16, 0.28, 0.9)]], true); M.apres(2.15, () => { r.g.visible = false; r.a.repose(); }); });
   }
   function agit(p: Perso, quoi: 'attaque' | 'pouvoir') {
-    const f = FICHES[p.id], act = f[quoi], l = face(), vers = new THREE.Vector3(Math.sin(p.tour), 0, Math.cos(p.tour)), cote = new THREE.Vector3(vers.z, 0, -vers.x), loin = l ? l.ou.clone().add(l.recul).distanceTo(p.ou) : 1.5;
+    const f = FICHES[p.id], act = quoi==='attaque' && p.arsenal?.etat.alternative ? secondeAttaque(p.id,p.arsenal.couleur) : f[quoi], l = face(), vers = new THREE.Vector3(Math.sin(p.tour), 0, Math.cos(p.tour)), cote = new THREE.Vector3(vers.z, 0, -vers.x), loin = l ? l.ou.clone().add(l.recul).distanceTo(p.ou) : 1.5;
     const but = (h = 0.5) => (l ? l.g.position.clone() : p.ou.clone().addScaledVector(vers, loin)).setY(h ? DESSUS + (l ? l.haut : 1.25) * h : 0.03);
-    const s: Scene3 = { M, vers, cote, loin, but, sol: (d = 0, x = 0) => p.g.position.clone().addScaledVector(vers, d).addScaledVector(cote, x).setY(0.03), os: (n, q) => p.a.lieu(n, q), arme: (c = 'r', part = 1) => p.a.lieu(`hand_${c}`, f.bout[c].map((x) => x * part)),
+    const s: Scene3 = { M, vers, cote, loin, but, sol: (d = 0, x = 0) => p.g.position.clone().addScaledVector(vers, d).addScaledVector(cote, x).setY(0.03), os: (n, q) => p.a.lieu(n, q), arme: (c = 'r', part = 1) => c==='r' && p.arsenal?.etat.alternative ? p.arsenal.bout(part) : p.a.lieu(`hand_${c}`, f.bout[c].map((x) => x * part)),
       touche: (force, c, recul) => { if (l) touche(l, force, c, recul, vers); }, attire: (d, duree) => { if (!l) return; const de = l.recul.clone(); M.vie(duree, (k) => l.recul.copy(de).addScaledVector(vers, -d * k * k * (3 - 2 * k))); }, lampes: (part, duree) => { nuitVers = part; nuitReste = duree; }, secousse: (x) => { choc = Math.max(choc, vu === 'tous' ? x * 0.4 : x); }, ralenti: (t) => { if (seul()) lent = Math.max(lent, t); }, meute: (ou, _, retard = 0) => recrue(ou, l ? l.g.position.clone().sub(ou).setY(0).normalize() : vers, retard), cachesocle: (oui) => { p.socle.visible = !oui; } };
     const cles = act.cles.map(([t, q, e]) => (q?.va && q.va[1] >= 9 ? [t, { ...q, va: [q.va[0], q.va[1] === 99 ? loin + 0.75 : loin + (p.id === 'nuee' ? -0.12 : 0.45)] }, e] : [t, q, e]) as Cle);
+    if(quoi==='attaque' && p.arsenal && p.arsenal.etat.element!=='Neutre'){
+      const c=p.arsenal.couleur;
+      M.trainee(()=>s.arme(),()=>s.arme('r',.72),{c,duree:act.duree*.7});
+      M.apres(act.duree*.48,()=>M.seme(15,{ou:s.but(),c,dans:.08,vite:.9,vie:.4,taille:.026}));
+    }
     p.a.joue(cles, act.duree, act.faits.map(([t, h]) => [t, () => h(s)]), false, () => { p.socle.visible = true; });
   }
   /** Joue un geste sur le personnage choisi, ou sur tout le groupe affiché, avec un léger décalage. */
@@ -73,15 +90,15 @@ export async function creerTroupe({ scene, ch, socle, halo, haloSuie }: Decor) {
   function releve(p: Perso) { p.tombe = false; p.a.repose(); }
   function image(dt0: number) {
     if (nuitReste > 0 && (nuitReste -= dt0) <= 0) nuitVers = 1; nuit += (nuitVers - nuit) * Math.min(1, dt0 * 5); choc *= Math.exp(-dt0 * 9); const dt = lent > 0 ? dt0 * 0.06 : dt0; lent -= dt0;
-    for (const q of [...tous.values(), ...recrues]) { if (!q.g.visible) continue; q.a.maj(dt); const p = q.a.pose, s = Math.sin(q.tour), c = Math.cos(q.tour); if (q.id !== vu || rival || !tourne) q.g.rotation.y = q.tour + q.biais; else if (!q.a.occupe) q.tour = q.g.rotation.y += dt * 0.5;
+    for (const q of [...tous.values(), ...recrues]) { if (!q.g.visible) continue; q.a.maj(dt); q.arsenal?.anime(dt,!q.tombe); const p = q.a.pose, s = Math.sin(q.tour), c = Math.cos(q.tour); if (q.id !== vu || rival || !tourne) q.g.rotation.y = q.tour + q.biais; else if (!q.a.occupe) q.tour = q.g.rotation.y += dt * 0.5;
       if (!q.a.occupe) q.recul.multiplyScalar(Math.exp(-dt * 2.5)); q.g.position.set(q.ou.x + q.recul.x + s * p.va[1] + c * p.va[0], SOL - p.sombre[0] + p.saut[0] * K, q.ou.z + q.recul.z + c * p.va[1] - s * p.va[0]);
       const f = Math.max(0, p.f[0]), u = q.u; u.fond.value = f; u.essaim.value = p.e[0]; u.temps.value += dt; u.coup.value.w *= Math.exp(-dt0 * 7); q.corps.material = f > 0.002 ? q.efface : q.normal; q.corps.castShadow = f < 0.5; q.o.visible = f < 0.995;
       for (const l of q.lueurs) l.material.opacity = 0.34 * (1 - f) * (q.tombe ? 0.15 : 1); }
     M.maj(dt);
   }
-  return { geste, image, M, get rival() { return !!face(); }, place, choisit(k: string) { vu = k; place(); }, adversaire(oui: boolean) { rival = oui; place(); }, tourne(oui: boolean) { tourne = oui; }, haut: () => Math.max(seul()?.haut ?? 0, face()?.haut ?? 0), haut1: () => seul()?.haut ?? 0, ecart: () => { const p = seul(); return p && face() ? ecart(p) : 0; }, get nuit() { return nuit; }, get choc() { return choc; },
+  return { equipe, geste, image, M, get rival() { return !!face(); }, place, choisit(k: string) { vu = k; place(); }, adversaire(oui: boolean) { rival = oui; place(); }, tourne(oui: boolean) { tourne = oui; }, haut: () => Math.max(seul()?.haut ?? 0, face()?.haut ?? 0), haut1: () => seul()?.haut ?? 0, ecart: () => { const p = seul(); return p && face() ? ecart(p) : 0; }, get nuit() { return nuit; }, get choc() { return choc; },
     /** Prépare les matières d'effacement avant qu'elles ne servent, pour éviter un à-coup. */
     prepare(rendu: THREE.WebGLRenderer, camera: THREE.Camera) { for (const m of ['efface', 'normal'] as const) { for (const q of tous.values()) q.corps.material = q[m]; rendu.compile(scene, camera); } },
-    detruire() { for (const t of suite) clearTimeout(t); M.detruire(); for (const q of [...tous.values(), ...recrues]) { q.normal.dispose(); q.efface.dispose(); } } };
+    detruire() { for (const t of suite) clearTimeout(t); M.detruire(); for (const q of [...tous.values(), ...recrues]) { q.arsenal?.detruire(); q.normal.dispose(); q.efface.dispose(); } } };
 }
 export const NOMS_GESTES = (id: string) => ({ attaque: FICHES[id]?.attaque.nom ?? '', pouvoir: FICHES[id]?.pouvoir.nom ?? '' });

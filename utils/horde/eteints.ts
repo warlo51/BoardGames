@@ -48,3 +48,13 @@ export const EQUIPEMENTS: Record<string, string> = {
 };
 export const COMBINAISONS: Record<string, string> = { 'lame-feu': 'Lame de feu', 'volet-phare': 'Volet-phare', 'masse-grelots': 'Masse à grelots', 'lance-lueurs': 'Lance-lueurs', 'souffle-brasier': 'Souffle-brasier', 'grappin-toit': 'Grappin de toit' };
 export const equipement = (id: string, mini = false) => lien(`objets/${id}${mini ? '-mini' : ''}`);
+
+// Hors du butin commun. Chaque paire appartient à un seul héros.
+export const EXCLUSIFS: Record<string, { arme: string; nom: string; accessoire: string; libelle: string }> = {
+  odalie: { arme: 'fouet-meches', nom: 'Fouet de mèches', accessoire: 'broche-veille', libelle: 'Broche de veille' },
+  fournaud: { arme: 'tisonnier-crochets', nom: 'Tisonnier à crochets', accessoire: 'tablier-fonte', libelle: 'Tablier de fonte' },
+  isaure: { arme: 'coupe-verre', nom: 'Coupe-verre', accessoire: 'lunettes-recuit', libelle: 'Lunettes de recuit' },
+  grimaud: { arme: 'corde-suie', nom: 'Corde à suie', accessoire: 'pochon-feutre', libelle: 'Pochon de feutre' },
+  aubeline: { arme: 'dard-ruches', nom: 'Dard des ruches', accessoire: 'voilette-cire', libelle: 'Voilette de cire' },
+  ambroise: { arme: 'diapason-fendu', nom: 'Diapason fendu', accessoire: 'gants-sonneur', libelle: 'Gants de sonneur' },
+};

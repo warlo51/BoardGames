@@ -12,6 +12,22 @@
       </template>
     </div>
     <nav aria-label="Personnages">
+      <section v-if="tenue && armeBis && perso" aria-label="Arsenal">
+        <button v-for="autre in [false,true]" :key="String(autre)" :aria-pressed="tenue.alternative===autre" @click="equipe({alternative:autre})">
+          <img width="34" height="34" :src="arme(autre ? armeBis.arme : perso.arme!,true)" alt="">
+          {{ autre ? armeBis.nom : ARMES_HEROS[perso.arme!] }}
+        </button>
+        <label>Rareté
+          <select :value="tenue.rang" @change="equipe({rang:Number(($event.target as HTMLSelectElement).value) as Equipement['rang']})">
+            <option v-for="(nom,i) in ['Départ','Ouvragé','Rare','Légendaire']" :key="i" :value="i" :disabled="i===0 && tenue.alternative">{{ nom }} · +{{ i }}</option>
+          </select>
+        </label>
+        <label>Élément
+          <select :value="tenue.element" @change="equipe({element:($event.target as HTMLSelectElement).value as Equipement['element']})">
+            <option v-for="e in ['Neutre','Feu','Eau','Air','Terre']" :key="e">{{ e }}</option>
+          </select>
+        </label>
+      </section>
       <div><button v-for="[k, t] in GROUPES" :key="k" :aria-pressed="vue === k" @click="va(k)">{{ t }}</button><template v-if="perso"><button :aria-pressed="rival" @click="face">Adversaire</button><button v-if="!rival" :aria-pressed="tourne" @click="bascule">Rotation</button></template></div>
       <div><button v-for="p in PERSONNAGES" :key="p.id" :aria-pressed="vue === p.id" @click="va(p.id)">{{ p.nom }}</button></div>
     </nav>
@@ -21,25 +37,42 @@
 <script setup lang="ts">
 // Les 16 personnages des Éteints, avec leurs gestes et leurs effets. Page d'essai : aucune partie ici.
 import type { Geste } from '~/utils/horde/troupe';
-import { PERSONNAGES } from '~/utils/horde/eteints';
+import type { Equipement } from '~/utils/horde/arsenal';
+import { PERSONNAGES, EXCLUSIFS, ARMES_HEROS, arme } from '~/utils/horde/eteints';
 useHead({ title: 'Horde, les Éteints en 3D', meta: [{ name: 'robots', content: 'noindex' }] });
 type Cour = Awaited<ReturnType<typeof import('~/utils/horde/cour').creerCour>>;
 const GROUPES: [string, string][] = [['tous', 'Tous'], ['heros', 'Les héros'], ['ennemi', 'Les ennemis'], ['boss', 'Les boss']];
 const toile = ref<HTMLCanvasElement>(), etat = ref('Chargement des personnages…'), ips = ref(0), vue = ref('tous'), tourne = ref(true), rival = ref(true), noms = shallowRef<(id: string) => { attaque: string; pouvoir: string }>(), perso = computed(() => PERSONNAGES.find((p) => p.id === vue.value));
 let q: Cour | undefined, minuterie: ReturnType<typeof setInterval> | undefined, parti = false;
-const gestes = computed((): [Geste, string, string?][] => { const n = perso.value && noms.value?.(perso.value.id); return [['attaque', 'Attaque', n?.attaque], ['pouvoir', 'Pouvoir', n?.pouvoir], ['avance', 'Avancer'], ['touche', 'Encaisser'], ['chute', 'Tomber']]; });
+const choix=reactive<Record<string, Equipement>>({});
+const tenue=computed(()=>choix[vue.value]);
+const armeBis=computed(()=>EXCLUSIFS[vue.value]);
+function equipe(patch:Partial<Equipement>) {
+  arrete();
+  const id=vue.value;
+  const e={...choix[id]!, ...patch};
+  if(e.alternative&&!e.rang)e.rang=1;
+  choix[id]=e;
+  q?.equipe?.(id,e);
+}
+const gestes = computed((): [Geste, string, string?][] => { const n = perso.value && noms.value?.(perso.value.id); return [['attaque', 'Attaque', tenue.value?.alternative ? armeBis.value?.nom : n?.attaque], ['pouvoir', 'Pouvoir', n?.pouvoir], ['avance', 'Avancer'], ['touche', 'Encaisser'], ['chute', 'Tomber']]; });
 let enchaine: ReturnType<typeof setTimeout>[] = [];
 const arrete = () => { enchaine.forEach(clearTimeout); enchaine = []; };
 const joue = (g: Geste) => { arrete(); q?.geste(g); };
 // en arrivant sur un personnage, il montre une fois son attaque puis son pouvoir
-const va = (k: string) => { arrete(); vue.value = k; q?.montre(k); if (perso.value) enchaine = [setTimeout(() => q?.geste('attaque'), 900), setTimeout(() => q?.geste('pouvoir'), 3100)]; };
+const va = (k: string) => { arrete(); vue.value = k;
+  if(EXCLUSIFS[k])choix[k]??={alternative:false,rang:0,element:'Neutre'};
+  q?.montre(k); if (perso.value) enchaine = [setTimeout(() => q?.geste('attaque'), 900), setTimeout(() => q?.geste('pouvoir'), 3100)]; };
 const face = () => { arrete(); rival.value = !rival.value; q?.adversaire(rival.value, vue.value); };
 const bascule = () => { tourne.value = !tourne.value; q?.tourne(tourne.value); };
 onMounted(async () => {
   try {
     const [{ creerCour }, { NOMS_GESTES }] = await Promise.all([import('~/utils/horde/cour'), import('~/utils/horde/troupe')]); const cree = await creerCour(toile.value!, true);
     if (parti) return cree.detruire();
-    q = cree; noms.value = NOMS_GESTES; etat.value = ''; minuterie = setInterval(() => { ips.value = q!.mesure.ips; }, 500);
+    q = cree; noms.value = NOMS_GESTES; etat.value = '';
+    if (location.hash==='#arsenal') { rival.value=false; q.adversaire(false,'odalie'); va('odalie'); equipe({alternative:true,rang:2,element:'Feu'}); }
+    else if(vue.value!=='tous')q.montre(vue.value);
+    minuterie = setInterval(() => { ips.value = q!.mesure.ips; }, 500);
   } catch (e) { console.error(e); etat.value = 'La 3D ne démarre pas sur cet appareil. Recharge la page, ou essaie un autre navigateur.'; }
 });
 onBeforeUnmount(() => { parti = true; clearInterval(minuterie); arrete(); q?.detruire(); });
@@ -70,4 +103,11 @@ button:focus-visible { outline: 3px solid #56e3da; outline-offset: -4px; }
   nav div { display: grid; gap: 4px; overflow: visible; }
   nav button { min-height: 32px; border-width: 1px; text-align: left; }
 }
+section {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+section button {display:flex;align-items:center;text-align:left;gap:6px;white-space:normal;line-height:1.1;padding:3px 6px;font-size:14px}
+section img {flex:none;object-fit:contain}
+section label {display:grid;gap:2px;color:#edc783;font-size:13px}
+section select {min-width:0;width:100%;border:1px solid #766044;border-radius:4px;padding:6px 4px;background:#1a293a;color:white;font:inherit;font-size:15px}
+@media(min-width:900px){section{grid-template-columns:1fr}}
+@media(max-height:650px) and (max-width:899px){.essai{grid-template:100% / 176px 1fr}.vue{grid-area:1/2}nav{grid-area:1/1;display:block;overflow:auto}nav div,section{display:grid;grid-template-columns:1fr;margin-bottom:8px}nav button{white-space:normal}.gestes button{min-height:32px;font-size:13px}.gestes small,.mesure{display:none}}
 </style>

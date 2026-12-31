@@ -1,0 +1,106 @@
+import * as T from 'three';
+import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { EXCLUSIFS } from './eteints';
+import { FEU, AZUR, GOUTTE, ECLAT, VOLUTE, type Magie } from './magie';
+
+type V = [number, number, number];
+export type ElementArme = 'Neutre'|'Feu'|'Eau'|'Air'|'Terre';
+export type Equipement = { alternative:boolean; rang:0|1|2|3; element:ElementArme };
+const couleurs: Record<ElementArme,V> = {
+  Neutre:[1.6,1.15,.55], Feu:FEU, Eau:AZUR, Air:[1.25,2.4,2.2], Terre:[.78,1.35,.24]
+};
+// Plages [début, fin[ en triangles des exports corrigés par coutures.py.
+// L'empreinte de l'index interdit d'enlever une partie d'une autre sculpture.
+const prises: Record<string,[number,number,number,V,number]> = {
+  odalie:[12376,12856,3486740324,[-.04,-.097,.008],.029],
+  fournaud:[7488,8048,854829517,[.02,-.18,.01],.058],
+  isaure:[11206,11956,1272127119,[-.037,-.12,.01],.034],
+  grimaud:[7797,9097,3176430001,[-.005,-.098,.023],.04],
+  aubeline:[11217,12337,3271081225,[-.039,-.1,.018],.028],
+  ambroise:[9450,10618,618276217,[-.037,-.1,.011],.034]
+};
+
+export function separer(id:string, corps:T.SkinnedMesh) {
+  const [a,b,attendu]=prises[id];
+  const g=corps.geometry, index=g.getIndex()!;
+  let h=2166136261;
+  for(let i=0;i<index.count;i++) h=Math.imul(h^index.getX(i),16777619);
+  if((h>>>0)!==attendu) throw Error('Recalibrer la prise de '+id+' pour ce GLB');
+  const indices=Array.from(index.array);
+  const piece=indices.splice(3*a,3*(b-a));
+  const main=corps.skeleton.bones.findIndex(o=>o.name==='hand_r');
+  const os=g.getAttribute('skinIndex'),poids=g.getAttribute('skinWeight');
+  if(main<0||piece.some(i=>os.getX(i)!==main||poids.getX(i)<.999))throw Error('Poids inattendus pour '+id);
+  const extraire=(tab:number[])=>{
+    const mesh=new T.BufferGeometry();
+    for(const nom of Object.keys(g.attributes))mesh.setAttribute(nom,g.getAttribute(nom));
+    return mesh.setIndex(tab);
+  };
+  corps.geometry=extraire(indices);
+  const arme=new T.SkinnedMesh(extraire(piece),corps.material);
+  arme.name='origine-'+id;
+  arme.bind(corps.skeleton,corps.bindMatrix);
+  arme.castShadow=arme.receiveShadow=true;
+  arme.frustumCulled=false;
+  corps.add(arme);
+  return arme;
+}
+
+export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magie){
+  const [, , , centre,rayon]=prises[id];
+  const main=corps.skeleton.getBoneByName('hand_r')!;
+  const origine=separer(id,corps);
+  const lumieres=main.children.filter(o=>o instanceof T.Sprite);
+  const pivot=new T.Group();
+  pivot.position.set(...centre);
+  const y=new T.Vector3().fromArray(corps.userData.axe_r).negate().normalize();
+  const x=new T.Vector3().fromArray(corps.userData.paume_r).normalize();
+  const z=x.clone().cross(y).normalize();
+  x.crossVectors(y,z);
+  pivot.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
+  main.add(pivot);
+  const libelle=EXCLUSIFS[id]!.arme;
+  const alt=(await ch.loadAsync('/horde/3d/arsenal/'+libelle+'.glb')).scene;
+  alt.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=o.receiveShadow=true;o.material.emissiveMap=o.material.map;o.material.emissive.setScalar(.38);}});
+  const sommet=new T.Box3().setFromObject(alt).max.y;
+  pivot.add(alt);
+  const metal=new T.MeshStandardMaterial({metalness:.6,roughness:.36});
+  const anneaux=Array.from({length:3},(_,i)=>{
+    const m=new T.Mesh(new T.CylinderGeometry(rayon,rayon,.012,12),metal);
+    m.position.y=.088+i*.02;pivot.add(m);return m;
+  });
+  const cristal=new T.Mesh(new T.OctahedronGeometry(.026),new T.MeshBasicMaterial());
+  cristal.position.set(0,.098,rayon);pivot.add(cristal);
+  let etat:Equipement={alternative:false,rang:0,element:'Neutre'};
+  function equipe(e:Equipement){
+    etat={...e};
+    origine.visible=!e.alternative;alt.visible=e.alternative;
+    for(const l of lumieres)l.visible=!e.alternative;
+    anneaux.forEach((m,i)=>{m.visible=i<e.rang;});
+    metal.color.set([0,0xc17b46,0x52e6ea,0xffbc28][e.rang]);
+    metal.emissive.copy(metal.color).multiplyScalar(.58);
+    cristal.visible=e.element!=='Neutre'||e.rang===3;
+    cristal.material.color.setRGB(...couleurs[e.element]);
+  }
+  equipe(etat);
+  let delai=0;
+  const bout=(part=1)=>pivot.localToWorld(new T.Vector3(0,sommet*part,0));
+  return {equipe,bout,get etat(){return etat;},get couleur(){return couleurs[etat.element];},
+    anime(dt:number,actif:boolean){
+      origine.material=corps.material;
+      cristal.rotation.y+=dt*2;
+      if(!actif || (!cristal.visible))return;
+      delai-=dt;if(delai>0)return;
+      delai=.09;
+      const e=etat.element;
+      M.seme(2,{ou:cristal.getWorldPosition(new T.Vector3()),dans:.024,c:couleurs[e],
+        forme:e==='Terre'?ECLAT:e==='Eau'?GOUTTE:e==='Air'?VOLUTE:0,
+        taille:e==='Air'?.065:.021,vie:.43,vite:.12,poids:e==='Feu'?-.9:e==='Eau'?1.1:-.3});
+    },
+    detruire(){
+      alt.traverse(o=>{if(o instanceof T.Mesh){o.material.map?.dispose();o.material.dispose();o.geometry.dispose();}});
+      for(const m of anneaux)m.geometry.dispose();
+      metal.dispose();cristal.material.dispose();cristal.geometry.dispose();origine.geometry.dispose();
+    }
+  };
+}

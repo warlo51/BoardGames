@@ -83,5 +83,5 @@ export async function creerCour(toile: HTMLCanvasElement, troupe = false) {
     final.rend(); if (gens) camera.position.sub(bouge);
     images++; if (t - depuis > 1000) { mesure.ips = Math.round(images * 1000 / (t - depuis)); images = 0; depuis = t; } };
   id = requestAnimationFrame(image);
-  return { vue, etat, mesure, montre, geste: (q: Geste) => gens?.geste(q), tourne: (oui: boolean) => gens?.tourne(oui), adversaire(oui: boolean, k: string) { gens?.adversaire(oui); cadre(k); }, zone(oui: boolean) { zone.visible = oui; }, detruire() { cancelAnimationFrame(id); veille.disconnect(); cam.dispose(); gens?.detruire(); scene.traverse((o: any) => { o.geometry?.dispose(); }); final.detruire(); rendu.dispose(); } };
+  return { vue, etat, mesure, montre, equipe: gens?.equipe, geste: (q: Geste) => gens?.geste(q), tourne: (oui: boolean) => gens?.tourne(oui), adversaire(oui: boolean, k: string) { gens?.adversaire(oui); cadre(k); }, zone(oui: boolean) { zone.visible = oui; }, detruire() { cancelAnimationFrame(id); veille.disconnect(); cam.dispose(); gens?.detruire(); scene.traverse((o: any) => { o.geometry?.dispose(); }); final.detruire(); rendu.dispose(); } };
 }
