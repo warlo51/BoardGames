@@ -54,6 +54,6 @@ button:focus-visible { outline: 3px solid #56e3da; outline-offset: -4px; }
   .vue { grid-column: 2; grid-row: 1; }
   nav { grid-column: 1; grid-row: 1; align-content: start; gap: 16px; padding: 12px; overflow-y: auto; border-top: 0; border-right: 1px solid #bc9053; }
   nav div { display: grid; gap: 4px; overflow: visible; }
-  button { min-height: 34px; border-width: 1px; text-align: left; }
+  button { min-height: 32px; border-width: 1px; text-align: left; }
 }
 </style>

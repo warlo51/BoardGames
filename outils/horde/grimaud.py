@@ -33,7 +33,7 @@ def sculpte(corps, mac):
         return d
     M.piece('jambes', J, .0065, fin=1, relief=.009, rug=.85, bump=('grain', 80, .3)); M.piece('griffes', dans(griffes, p(290, 1020, 600), (.33, .1, .05)), .005, relief=.0, rug=.5, source='corps')
     gen = lambda P: union(boule(P, p(370, 797, 662), (.074, .045, .09)), boule(P, p(208, 797, 662), (.074, .045, .09))); M.piece('genoux', dans(gen, p(290, 797, 665), (.26, .07, .11)), .006, fin=1, relief=.003, rug=.55)
-    M.piece('queue', dans(lambda P: chaine(P, [p(290, 605, 775), p(290, 640, 805), p(290, 655, 850)], [.03, .042, .012], .01) + .004 * bruit(P, 40, 3), p(290, 635, 810), .13), .006, C=lambda v, n: patine(v, n, teinte('#3b3a40'), 3, 1.6), rug=.9, os='pelvis')
+    M.piece('queue', dans(lambda P: chaine(P, [p(290, 590, 770), p(294, 620, 800), p(304, 652, 832), p(306, 660, 872)], [.036, .05, .04, .012], .01) + .009 * bruit(P, 34, 3), p(290, 635, 810), .13), .006, C=lambda v, n: patine(v, n, teinte('#242227'), 3, 1.6), rug=.9, os='pelvis')
     # corde double, ceinture
     M.piece('corde', M.sangle(tronc, M.ligne((180, 300), (420, 505)), .066, .024, .014), .0055, fin=1, relief=.007, rug=.9, source='tout', mini=.1)
     M.piece('boucle', dans(lambda P: creuse(boite(P, p(285, 556, 606), (.125, .022, .1), rond=.008), boite(P, p(285, 556, 600), (.085, .08, .062), rond=.006)), p(285, 556, 606), .09), .0045, relief=.001, fin=1, rug=.4, metal=.5, os='spine_01')

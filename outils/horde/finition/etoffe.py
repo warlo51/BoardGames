@@ -1,6 +1,6 @@
 """Finition des Éteints après l'export du PC : l'allègement de Blender écrase parfois les tissus minces (une coque de quelques millimètres).
 Ces pièces sont reprises de la sculpture d'origine, allégées autrement, repeintes dans une bande ajoutée sous les images, puis remises dans le GLB.
-Usage : MPFB=<anatomie> python3 etoffe.py <script> <entrée.glb> <sortie.glb> piece=triangles[,piece=triangles]   (pip : xatlas fast_simplification)"""
+Usage : MPFB=<anatomie> python3 etoffe.py <script> <entrée.glb> <sortie.glb> piece=triangles[,piece=triangles] [hauteur de bande]  (pip : xatlas fast_simplification)"""
 import sans_blender, importlib, io, json, struct, sys
 import numpy as np, xatlas, fast_simplification
 from PIL import Image
@@ -63,12 +63,12 @@ def cuire(piece, cible, L, H):
     im = im[tuple(distance_transform_edt(~plein, return_distances=False, return_indices=True))]; _, i = arbre.query(np.c_[pos, nm * .03]); no = nm * .5 + n[i] * .5; no /= np.linalg.norm(no, axis=1)[:, None]
     return pos, no, px, ti.astype(int), im
 
-def main(script, entree, sortie, pieces):
+def main(script, entree, sortie, pieces, bande_=0):
     from types import SimpleNamespace as E
     from personnages import corps, mac
     c, P, _ = importlib.import_module(script).sculpte(corps, mac); g, A, I, ibm, ims = lire(entree); yup = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
     zup = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1); noms = list(P); lab = tranches(zup(A['POSITION'][:, :3].astype(float))[I].mean(1), P); print({n: int((lab == i).sum()) for i, n in enumerate(noms)})
-    garde = I[~np.isin(lab, [noms.index(n) for n in pieces])]; H0 = 1024; B = 128 * int(np.ceil(1.3 * len(pieces))); L = 1024 // len(pieces); H = H0 + B; bande = np.zeros((B, 1024, 3)); mat = np.zeros((B, 1024, 3)); N = {k: [v] for k, v in A.items()}; N['TEXCOORD_0'] = [np.c_[A['TEXCOORD_0'][:, 0], np.round(A['TEXCOORD_0'][:, 1].astype(float) * H0 / H)].astype('u2')]; F = [garde]; base = len(A['POSITION'])
+    garde = I[~np.isin(lab, [noms.index(n) for n in pieces])]; H0 = 1024; B = bande_ or 128 * int(np.ceil(1.3 * len(pieces))); L = 1024 // len(pieces); H = H0 + B; bande = np.zeros((B, 1024, 3)); mat = np.zeros((B, 1024, 3)); N = {k: [v] for k, v in A.items()}; N['TEXCOORD_0'] = [np.c_[A['TEXCOORD_0'][:, 0], np.round(A['TEXCOORD_0'][:, 1].astype(float) * H0 / H)].astype('u2')]; F = [garde]; base = len(A['POSITION'])
     class O(dict): pass
     V.pts = lambda o: o.v
     for q, (n, cible) in enumerate(pieces.items()):
@@ -81,4 +81,4 @@ def main(script, entree, sortie, pieces):
     for im, x in zip(ims, (bande, np.full((B, 1024, 3), [.5, .5, 1.]), mat)): k = im.width / 1024; b = Image.fromarray((x * 255 + .5).astype('u1')).resize((im.width, round(B * k)), Image.LANCZOS); t = Image.new('RGB', (im.width, im.height + b.height)); t.paste(im, (0, 0)); t.paste(b, (0, im.height)); R.append(t)
     ecrire(sortie, g, A, I, ibm, R); print(sortie, len(I), 'triangles', R[0].size)
 
-if __name__ == '__main__': main(*sys.argv[1:4], {k: int(v) for k, v in (x.split('=') for x in sys.argv[4].split(','))})
+if __name__ == '__main__': main(*sys.argv[1:4], {k: int(v) for k, v in (x.split('=') for x in sys.argv[4].split(","))}, *map(int, sys.argv[5:6]))
