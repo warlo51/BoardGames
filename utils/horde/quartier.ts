@@ -55,7 +55,7 @@ function attente(z: Zone) {
 export async function creerQuartier(toile: HTMLCanvasElement) {
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, powerPreference: 'high-performance' }); rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.85;
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFShadowMap; rendu.shadowMap.autoUpdate = false; rendu.setClearColor('#0a1420');
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 1, 120); scene.fog = new THREE.Fog('#0a1420', 30, 75);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 1, 170), brume = new THREE.Fog('#0a1420', 30, 75); scene.fog = brume;
   scene.add(new THREE.HemisphereLight('#7f9cc0', '#1b1a22', 1.15));
   const lune = new THREE.DirectionalLight('#a9c4e8', 2.1); lune.position.set(-9, 18, 9); lune.castShadow = true; lune.shadow.mapSize.set(2048, 2048); lune.shadow.bias = -0.001; lune.shadow.normalBias = 0.03; Object.assign(lune.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 2, far: 44 }); scene.add(lune);
   scene.environment = cielReflets(rendu); scene.environmentIntensity = 1;
@@ -153,9 +153,11 @@ export async function creerQuartier(toile: HTMLCanvasElement) {
   ([['trainard', 7, 4], ['trainard', 8, 5], ['cavaleur', 7, 7], ['souffleur', 7, 9], ['vigile', 1, 7], ['trainard', 14, 1], ['murmure', 15, 8], ['trainard', 16, -4], ['cavaleur', 3, -5], ['trainard', 7, -4], ['passeur', 15, -8], ['trainard', 5, -8]] as [string, number, number][]).forEach(([k, x, r], i) => pion(k as Modele, '#8e2a22', a + x, b + r, -0.7, i));
 
   // --- caméra, boucle, mesures ---
-  const cam = new MapControls(camera, toile); cam.enableDamping = true; cam.dampingFactor = 0.12; cam.minDistance = 5; cam.maxDistance = 48; cam.maxPolarAngle = 1.25; cam.minPolarAngle = 0.2;
+  const cam = new MapControls(camera, toile); cam.enableDamping = true; cam.dampingFactor = 0.12; cam.minDistance = 5; cam.maxDistance = 90; cam.maxPolarAngle = 1.25; cam.minPolarAngle = 0.2;
   const VUES = { place: [centre[0], centre[1] - 0.6, 15.5], quartier: [0, 0.5, 40], boutique: [boutiques.find((q) => q.place)!.x + 0.5, boutiques.find((q) => q.place)!.r + 0.8, 6.8] } as const;
-  function vue(k: keyof typeof VUES) { const [x, z, e] = VUES[k], q = e * Math.max(1, 0.95 / camera.aspect); cam.target.set(x, 0.3, z); camera.position.set(x + (k === 'quartier' ? 0 : q * 0.12), q * 0.74, z + q * 0.66); }
+  // La brume recule avec la caméra, sinon le quartier entier s'éteint sur un écran étroit.
+  cam.addEventListener('change', () => { const d = Math.max(0, cam.getDistance() - 26); brume.near = 30 + d; brume.far = 75 + d; });
+  function vue(k: keyof typeof VUES) { const [x, z, e] = VUES[k], q = k === 'quartier' ? Math.max(e, 41 / camera.aspect) : e * Math.max(1, 0.95 / camera.aspect); cam.target.set(x, 0.3, z); camera.position.set(x + (k === 'quartier' ? 0 : q * 0.12), q * 0.74, z + q * 0.66); }
   const taille = () => { const w = toile.clientWidth, h = toile.clientHeight; if (!w || !h) return; rendu.setPixelRatio(Math.min(2, devicePixelRatio)); rendu.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const veille = new ResizeObserver(taille); veille.observe(toile); taille(); vue('place');
   let id = 0, avant = 0, images = 0, depuis = 0, lentes = 0; const mesure = { ips: 0, lentes: 0, triangles: 0, appels: 0 };

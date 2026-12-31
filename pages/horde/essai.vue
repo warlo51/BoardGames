@@ -20,7 +20,7 @@
 useHead({ title: 'Horde, essai du décor', meta: [{ name: 'robots', content: 'noindex' }] });
 type Quartier = Awaited<ReturnType<typeof import('~/utils/horde/quartier').creerQuartier>>;
 type Vue = 'place' | 'boutique' | 'quartier'; type Mode = 'facade' | 'ouvert' | 'etage';
-const VUES: [Vue, string][] = [['place', 'La place'], ['boutique', 'Boulangerie'], ['quartier', 'Tout le quartier']];
+const VUES: [Vue, string][] = [['place', 'La place'], ['boutique', 'Boulangerie'], ['quartier', 'Quartier']];
 const MODES: [Mode, string][] = [['facade', 'Façade'], ['ouvert', 'Intérieur'], ['etage', 'Étage']];
 const toile = ref<HTMLCanvasElement>(), etat = ref('Chargement du quartier…'), ips = ref(0), vue = ref<Vue>('place'), mode = ref<Mode>('facade'), traits = ref(true);
 let q: Quartier | undefined, minuterie: ReturnType<typeof setInterval> | undefined, parti = false;
@@ -46,4 +46,9 @@ nav div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 button { min-height: 44px; padding: 0 14px; border: 2px solid #bc9053; border-radius: 4px; background: none; color: inherit; font: 600 15px Saira, system-ui, sans-serif; cursor: pointer; }
 button[aria-pressed='true'] { background: #ffbc37; border-color: #ffbc37; color: #101923; }
 button:focus-visible { outline: 3px solid #56e3da; outline-offset: 2px; }
+@media (max-width: 600px) {
+  nav { gap: 6px; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); }
+  nav div { gap: 6px; flex-wrap: nowrap; }
+  button { flex: 1 1 auto; padding: 0 8px; font-size: 14px; }
+}
 </style>
