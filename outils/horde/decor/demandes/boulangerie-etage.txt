@@ -1,0 +1,6 @@
+Étage de la boulangerie : le logement du boulanger, explorable, pour le plateau de Horde. Se pose sur le rez-de-chaussée, à 1,35 m.
+Dimensions : 3 x 3 cases, murs de 0,80 m, façade de 0,50 m, ouvert sur le dessus.
+Contenu : parquet, arrivée de l'escalier avec garde-corps au fond à gauche, lit au fond au milieu, armoire au fond à droite, table ronde et deux chaises à l'avant gauche, tapis, deux tableaux, trois fenêtres éclairées avec volets gris-bleu et jardinières fleuries.
+Cases gardées libres : la case devant l'escalier, le milieu, l'avant au milieu et à droite, le côté droit pour la caisse à fouiller.
+Couleurs : enduit A89A7C, parquet 7A5636, volets 5E6E74, couverture 5B3A5E, tapis 6E2B2E, fleurs A33327, zinc 39444E.
+Interdits : texte, logo, personnage, toit.

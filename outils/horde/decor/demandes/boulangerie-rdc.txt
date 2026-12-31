@@ -1,0 +1,6 @@
+Boulangerie de village, rez-de-chaussée explorable, pour le plateau de Horde. Référence : la boulangerie de la maquette. BD franco-belge adulte, gouache, lumière chaude.
+Dimensions : 3 x 3 cases (3 m), murs de 1,35 m, ouverte sur le dessus et côté place (la façade est un autre modèle, que le jeu retire quand un héros entre).
+Contenu : carrelage en damier, murs d'enduit et chaînes d'angle en pierre, lambris de bois, escalier dans l'angle au fond à gauche, comptoir vitrine et étagères de pains au fond à droite, sacs de farine à l'avant gauche, porte de côté bordeaux vers la ruelle, lampes chaudes.
+Cases gardées libres : le milieu, le côté droit à l'avant, la case devant l'escalier.
+Couleurs : enduit A89A7C, bois 4E3322 et 7A5636, damier CBBFA5, pierre 6E7277, pains B9783A, lampes FFC46B.
+Interdits : texte à l'intérieur, logo, personnage, toit.

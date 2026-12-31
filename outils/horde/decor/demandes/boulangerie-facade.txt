@@ -1,0 +1,5 @@
+Façade de la boulangerie, modèle amovible, pour le plateau de Horde. Référence : la boulangerie de la maquette.
+Dimensions : 3 m de large, 1,35 m de haut, store avancé de 0,40 m, porte au milieu.
+Contenu : devanture en bois bordeaux à panneaux, deux vitrines éclairées avec des pains, porte vitrée, enseigne BOULANGERIE en lettres dorées en relief, store de toile bordeaux rayé à festons sur bras de fer, deux petites lampes, chaînes d'angle en pierre.
+Couleurs : bordeaux 7A1F2B et 541620, or D9A441, lettres F0D9A0, vitres E9A44E lumineuses, fer 1C2022, pierre 6E7277.
+Interdits : logo, personnage.

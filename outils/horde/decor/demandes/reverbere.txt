@@ -1,0 +1,5 @@
+Réverbère parisien pour le plateau de Horde, d'après la maquette de la place. BD franco-belge adulte, fonte peinte, nuit de pluie.
+Dimensions : 2,32 m de haut, pied de 0,30 m, une case au maximum. Pied à six pans avec panneaux, bagues, fût fin, barre d'échelle à boules, lanterne à quatre faces évasées, petit toit à clochetons.
+Couleurs : fonte 1C2022, arêtes 3A4248, verre lumineux FFB45A, flamme FFE3A8.
+Le jeu ajoute la lumière au sol sur 2 cases, le halo et les reflets.
+Interdits : texte, logo, câble.
