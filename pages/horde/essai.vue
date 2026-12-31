@@ -44,7 +44,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 small { display: block; font-size: 13px; }
 nav { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 8px; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); background: #101923e6; }
 nav div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-button { min-height: 44px; padding: 0 14px; border: 2px solid #bc9053; border-radius: 4px; background: none; color: inherit; font: 600 15px Saira, system-ui, sans-serif; cursor: pointer; }
+button { white-space: nowrap; min-height: 44px; padding: 0 14px; border: 2px solid #bc9053; border-radius: 4px; background: none; color: inherit; font: 600 15px Saira, system-ui, sans-serif; cursor: pointer; }
 button[aria-pressed='true'] { background: #ffbc37; border-color: #ffbc37; color: #101923; }
 button:focus-visible { outline: 3px solid #56e3da; outline-offset: 2px; }
 @media (min-width: 900px) {
