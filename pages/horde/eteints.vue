@@ -7,7 +7,7 @@
         <p class="mesure" aria-live="off"><b>{{ ips }}</b> images/s</p>
         <h2 v-if="perso" aria-live="polite">{{ perso.nom }}<small v-if="perso.titre">{{ perso.titre }}</small></h2>
         <div class="gestes" role="group" aria-label="Gestes">
-          <button v-for="[g, t, d] in gestes" :key="g" :class="{ fort: g === 'attaque' || g === 'pouvoir' }" :aria-pressed="g === 'marche' ? marche : undefined" @click="joue(g)">{{ t }}<small v-if="d">{{ d }}</small></button>
+          <button v-for="[g, t, d] in gestes" :key="g" :class="{ fort: g === 'attaque' || g === 'pouvoir' }" @click="joue(g)">{{ t }}<small v-if="d">{{ d }}</small></button>
         </div>
       </template>
     </div>
@@ -25,14 +25,14 @@ import { PERSONNAGES } from '~/utils/horde/eteints';
 useHead({ title: 'Horde, les Éteints en 3D', meta: [{ name: 'robots', content: 'noindex' }] });
 type Cour = Awaited<ReturnType<typeof import('~/utils/horde/cour').creerCour>>;
 const GROUPES: [string, string][] = [['tous', 'Tous'], ['heros', 'Les héros'], ['ennemi', 'Les ennemis'], ['boss', 'Les boss']];
-const toile = ref<HTMLCanvasElement>(), etat = ref('Chargement des personnages…'), ips = ref(0), vue = ref('tous'), tourne = ref(true), rival = ref(true), marche = ref(false), noms = shallowRef<(id: string) => { attaque: string; pouvoir: string }>(), perso = computed(() => PERSONNAGES.find((p) => p.id === vue.value));
+const toile = ref<HTMLCanvasElement>(), etat = ref('Chargement des personnages…'), ips = ref(0), vue = ref('tous'), tourne = ref(true), rival = ref(true), noms = shallowRef<(id: string) => { attaque: string; pouvoir: string }>(), perso = computed(() => PERSONNAGES.find((p) => p.id === vue.value));
 let q: Cour | undefined, minuterie: ReturnType<typeof setInterval> | undefined, parti = false;
-const gestes = computed((): [Geste, string, string?][] => { const n = perso.value && noms.value?.(perso.value.id); return [['attaque', 'Attaque', n?.attaque], ['pouvoir', 'Pouvoir', n?.pouvoir], ['marche', 'Marcher'], ['touche', 'Encaisser'], ['chute', 'Tomber']]; });
+const gestes = computed((): [Geste, string, string?][] => { const n = perso.value && noms.value?.(perso.value.id); return [['attaque', 'Attaque', n?.attaque], ['pouvoir', 'Pouvoir', n?.pouvoir], ['avance', 'Avancer'], ['touche', 'Encaisser'], ['chute', 'Tomber']]; });
 let enchaine: ReturnType<typeof setTimeout>[] = [];
 const arrete = () => { enchaine.forEach(clearTimeout); enchaine = []; };
-const joue = (g: Geste) => { arrete(); if (g === 'marche') marche.value = !marche.value; q?.geste(g); };
+const joue = (g: Geste) => { arrete(); q?.geste(g); };
 // en arrivant sur un personnage, il montre une fois son attaque puis son pouvoir
-const va = (k: string) => { arrete(); marche.value = false; vue.value = k; q?.montre(k); if (perso.value) enchaine = [setTimeout(() => q?.geste('attaque'), 900), setTimeout(() => q?.geste('pouvoir'), 3100)]; };
+const va = (k: string) => { arrete(); vue.value = k; q?.montre(k); if (perso.value) enchaine = [setTimeout(() => q?.geste('attaque'), 900), setTimeout(() => q?.geste('pouvoir'), 3100)]; };
 const face = () => { arrete(); rival.value = !rival.value; q?.adversaire(rival.value, vue.value); };
 const bascule = () => { tourne.value = !tourne.value; q?.tourne(tourne.value); };
 onMounted(async () => {
@@ -57,7 +57,6 @@ small { display: block; font-size: 14px; font-weight: 400; }
 .gestes { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 12px; pointer-events: none; }
 .gestes button { pointer-events: auto; background: #101923e6; text-align: center; min-height: 48px; }
 .gestes .fort { border-color: #ffbc37; }
-.gestes button[aria-pressed='true'] { background: #ffbc37; }
 .gestes small { font-size: 13px; }
 nav { display: grid; gap: 8px; min-width: 0; padding: 10px 10px max(10px, env(safe-area-inset-bottom)); background: #101923; border-top: 1px solid #bc9053; }
 nav div { display: flex; gap: 8px; overflow-x: auto; }

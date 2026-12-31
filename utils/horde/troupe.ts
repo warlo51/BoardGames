@@ -6,10 +6,10 @@ import { Acteur, type Cle, type Infos } from './acteur';
 import { PERSONNAGES } from './eteints';
 import { creerMagie, OR, VIOLET } from './magie';
 import { enEssaim, peau, reglagePeau, type ReglagePeau } from './sculpture';
-import { CHUTE_CHAUDIERE, CHUTE_ESSAIM, CHUTE_ETEINT, CHUTE_HEROS, FICHES, RECRUE, TOUCHE, TOUCHE_ESSAIM, type Scene3 } from './sorts';
+import { AVANCE, CHUTE_CHAUDIERE, CHUTE_ESSAIM, CHUTE_ETEINT, CHUTE_HEROS, FICHES, RECRUE, TOUCHE, TOUCHE_ESSAIM, type Scene3 } from './sorts';
 
 type V3 = THREE.Vector3; type C = [number, number, number];
-export type Geste = 'marche' | 'attaque' | 'pouvoir' | 'touche' | 'chute';
+export type Geste = 'avance' | 'attaque' | 'pouvoir' | 'touche' | 'chute';
 interface Perso { id: string; genre: string; g: THREE.Group; o: THREE.Object3D; socle: THREE.Object3D; corps: THREE.SkinnedMesh; normal: THREE.Material; efface: THREE.Material; u: ReglagePeau; a: Acteur; haut: number; ou: V3; tour: number; biais: number; recul: V3; tombe: boolean; lueurs: THREE.Sprite[] }
 export interface Decor { scene: THREE.Scene; ch: GLTFLoader; socle: (col: string, vif: boolean) => THREE.Group; halo: THREE.SpriteMaterial; haloSuie: THREE.SpriteMaterial }
 const K = 0.74, SOL = 0.005, DESSUS = 0.107;
@@ -36,7 +36,7 @@ export async function creerTroupe({ scene, ch, socle, halo, haloSuie }: Decor) {
   function place() {
     for (const t of suite) clearTimeout(t); suite = []; M.vide(); nuitVers = 1; nuitReste = 0; choc = lent = 0; for (const r of recrues) { r.g.visible = false; r.a.repose(); }
     const p = seul(), l = face();
-    for (const q of tous.values()) { q.a.repose(); q.a.marche = q.tombe = false; q.recul.set(0, 0, 0); q.u.coup.value.w = 0; q.socle.visible = true; q.g.visible = vu === 'tous' || q === p || q === l || q.genre === vu; const [x, z, t] = rang(q.id); q.ou.set(x, SOL, vu === 'tous' ? z : 0.6); q.tour = t; q.biais = 0; }
+    for (const q of tous.values()) { q.a.repose(); q.tombe = false; q.recul.set(0, 0, 0); q.u.coup.value.w = 0; q.socle.visible = true; q.g.visible = vu === 'tous' || q === p || q === l || q.genre === vu; const [x, z, t] = rang(q.id); q.ou.set(x, SOL, vu === 'tous' ? z : 0.6); q.tour = t; q.biais = 0; }
     if (p && l) { const d = ecart(p) / 2, s = p.genre === 'heros' ? 1 : -1; p.ou.set(-d * s, SOL, 0.6); p.tour = (Math.PI / 2) * s; p.biais = -0.38 * s; l.biais = 0.38 * s; l.ou.set(d * s, SOL, 0.6); l.tour = (-Math.PI / 2) * s; } else if (p) { p.ou.set(0, SOL, 0.6); p.tour = 0; }
     for (const q of tous.values()) { q.g.position.copy(q.ou); q.g.rotation.y = q.tour + q.biais; }
   }
@@ -59,7 +59,8 @@ export async function creerTroupe({ scene, ch, socle, halo, haloSuie }: Decor) {
     const l = seul() ? [seul()!] : [...tous.values()].filter((q) => q.g.visible);
     l.forEach((p, i) => {
       const lance = () => {
-        if (quoi === 'marche') { p.a.marche = !p.a.marche; return; } if (p.tombe) releve(p);
+        if (p.tombe) releve(p);
+        if (quoi === 'avance') { const poussiere = () => { M.fumee(p.g.position.clone().setY(0.05), 5, 0.12); if (p.genre !== 'heros') M.suie(p.g.position.clone().setY(0.08), 4, 0.12, 0.4); }; return p.a.joue(AVANCE(seul() ? 0.8 : 0.45), 1.5 + 0.9 / FICHES[p.id].allure.rythme, [[0.12, poussiere], [0.24, poussiere], [0.38, poussiere]]); }
         if (quoi === 'attaque' || quoi === 'pouvoir') return agit(p, quoi);
         if (quoi === 'touche') { const v = new THREE.Vector3(-Math.sin(p.tour), 0, -Math.cos(p.tour)), c = p.genre === 'heros' ? VIOLET : OR; M.impact(p.g.position.clone().setY(p.haut * 0.55).addScaledVector(v, -0.2), c, 0.5, v); return touche(p, 1.1, c, 0.12, v); }
         p.tombe = true; const c = p.genre === 'heros' ? VIOLET : OR; flash(p, c, 1.6); M.impact(p.g.position.clone().setY(p.haut * 0.55), c, 0.6);
@@ -73,7 +74,7 @@ export async function creerTroupe({ scene, ch, socle, halo, haloSuie }: Decor) {
   function image(dt0: number) {
     if (nuitReste > 0 && (nuitReste -= dt0) <= 0) nuitVers = 1; nuit += (nuitVers - nuit) * Math.min(1, dt0 * 5); choc *= Math.exp(-dt0 * 9); const dt = lent > 0 ? dt0 * 0.06 : dt0; lent -= dt0;
     for (const q of [...tous.values(), ...recrues]) { if (!q.g.visible) continue; q.a.maj(dt); const p = q.a.pose, s = Math.sin(q.tour), c = Math.cos(q.tour); if (q.id !== vu || rival || !tourne) q.g.rotation.y = q.tour + q.biais; else if (!q.a.occupe) q.tour = q.g.rotation.y += dt * 0.5;
-      if (!q.a.occupe) q.recul.multiplyScalar(Math.exp(-dt * 2.5)); q.g.position.set(q.ou.x + q.recul.x + s * p.va[1] + c * p.va[0], SOL - p.sombre[0], q.ou.z + q.recul.z + c * p.va[1] - s * p.va[0]);
+      if (!q.a.occupe) q.recul.multiplyScalar(Math.exp(-dt * 2.5)); q.g.position.set(q.ou.x + q.recul.x + s * p.va[1] + c * p.va[0], SOL - p.sombre[0] + p.saut[0] * K, q.ou.z + q.recul.z + c * p.va[1] - s * p.va[0]);
       const f = Math.max(0, p.f[0]), u = q.u; u.fond.value = f; u.essaim.value = p.e[0]; u.temps.value += dt; u.coup.value.w *= Math.exp(-dt0 * 7); q.corps.material = f > 0.002 ? q.efface : q.normal; q.corps.castShadow = f < 0.5; q.o.visible = f < 0.995;
       for (const l of q.lueurs) l.material.opacity = 0.34 * (1 - f) * (q.tombe ? 0.15 : 1); }
     M.maj(dt);
