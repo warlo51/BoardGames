@@ -2,13 +2,15 @@
 import assert from 'node:assert/strict';
 import * as R from '../utils/horde/essai-mission/regles.ts';
 import { COMMUNS, estArme, PERSOS, RECETTES } from '../utils/horde/essai-mission/equipement.ts';
+import { VOIES } from '../utils/horde/essai-mission/voies.ts';
 import { PLATEAUX, type NomPlateau } from '../utils/horde/essai-mission/plateaux.ts';
 const N = +(process.argv[2] ?? 150);
 const sain = (E: R.Etat) => { const c = [...E.heros.filter((h) => !h.sorti).map((h) => h.c), ...E.ennemis.map((e) => e.c)]; assert.equal(new Set(c).size, c.length, 'deux figurines sur une case'); for (const q of c) assert(R.libreDecor(q), 'figurine dans le décor'); assert(R.LAMPES.length - E.decor.chutes.length >= R.P.but && E.decor.barres.every((b) => b[1] > 0 && b[1] <= 6), 'décor'); for (const h of E.heros) assert(h.pv >= 0 && h.pv <= R.HEROS[h.id].pv && h.actions >= 0 && h.sac.length <= R.HEROS[h.id].sac && [...h.sac, ...h.perso].every((p) => p.usure <= 3) && h.perso.every((p) => PERSOS[p.id].heros === h.id) && h.sac.every((p) => p.id in COMMUNS) && h.perso.length <= 3 && R.enMain(h)); assert(E.ennemis.length <= R.MAX); for (const e of E.ennemis) assert(e.pv > 0 && e.res.every((r) => Math.abs(r) <= 50)); };
-export const ROBOT = { cherche: true, equipe: true, decor: true };
+export const ROBOT = { cherche: true, equipe: true, decor: true, voie: 0, xp: 0, appel: false };
 export function joue(mode: NomPlateau, ids: string[], graine: number, prepare?: (E: R.Etat) => void) {
-  let E = R.nouvelle(mode, ids, graine), garde = 0; prepare?.(E); const fait = (F: R.Fait[]) => { sain(E); return F.length > 0 || !!E.jet; };
+  let E = R.nouvelle(mode, ids, graine, ROBOT.xp), garde = 0; prepare?.(E); const fait = (F: R.Fait[]) => { sain(E); return F.length > 0 || !!E.jet; };
   while (!E.fin && garde++ < 4000) {
+    for (const q of R.aChoisir(E)) assert(R.prendVoie(E, q.id, VOIES[q.id][ROBOT.voie].id));
     if (E.jet) { fait(R.force(E, R.forcable(R.heros(E, E.jet.h)))); continue; }
     if (garde % 50 === 0) E = JSON.parse(JSON.stringify(E)); // la sauvegarde ne perd rien
     if (!E.actif) { assert(R.choisit(E, E.heros.find((h) => !h.joue && R.debout(h))!.id)); }
@@ -17,7 +19,8 @@ export function joue(mode: NomPlateau, ids: string[], graine: number, prepare?: 
     if (R.aRelever(E, id).length && fait(R.releve(E, id))) continue;
     if (R.lampesProches(E, id).length) { if (fait(R.allume(E, id))) continue; if (h.commence) { fait(R.termine(E)); continue; } }
     if (id === 'odalie' && P.cases.length && fait(R.pouvoir(E, id, P.cases[0]))) continue;
-    if (id === 'aubeline' && P.cases.length) { const a = E.heros.filter((q) => R.debout(q) && P.cases.includes(q.c) && q.pv <= R.HEROS[q.id].pv - 3).sort((a, b) => a.pv - b.pv)[0]; if (a && fait(R.pouvoir(E, id, a.c))) continue; }
+    if (id === 'aubeline' && P.cases.length) { const a = E.heros.filter((q) => R.debout(q) && P.cases.includes(q.c) && q.pv <= R.HEROS[q.id].pv - 3).sort((a, b) => a.pv - b.pv)[0]; if (a && fait(R.pouvoir(E, id, a.c, a.pv <= 3))) continue; }
+    if (id === 'ambroise' && ROBOT.appel && P.cases.length && h.actions === 1 && !h.bruit) { const c = P.cases.map((k) => ({ k, n: E.ennemis.filter((e) => R.ecart(e.c, k) <= 5).length })).sort((a, b) => b.n - a.n || R.ecart(a.k, h.c) - R.ecart(b.k, h.c))[0]; if (c.n > 2 && fait(R.pouvoir(E, id, c.k))) continue; }
     if (h.pv <= 3 && h.sac.some((p) => p.id === 'bocal-lueur') && fait(R.objet(E, id, h.sac.find((p) => p.id === 'bocal-lueur')!.n, id))) continue;
     if (ROBOT.equipe) {
       const note = (p: { id: string; rang: number; usure: number }) => (COMMUNS[p.id]?.deg ?? R.HEROS[id].deg) + p.rang + 0.5 * (COMMUNS[p.id]?.por ?? R.HEROS[id].por) - (COMMUNS[p.id]?.bruit ?? 1) - (p.usure > 2 ? 1 : 0), best = [...h.perso, ...h.sac].filter((p) => estArme(p.id)).sort((a, b) => note(b) - note(a))[0];
@@ -103,3 +106,32 @@ const clos = () => { const { E, h } = banc('odalie'); h.commence = true; h.c = R
 // chaque mur et chaque porte a son décor au bon endroit
 for (const nom of Object.keys(PLATEAUX) as NomPlateau[]) { R.installe({ plateau: nom, decor: R.neuf() }); const D = R.P.decor(), la = (b: R.Bord, re: RegExp) => D.some(([id, x, z]) => re.test(id) && Math.abs(x - (b.d === 's' ? R.X(b.a) + 0.5 : R.X(b.a) + 1)) < 0.01 && Math.abs(z - (b.d === 's' ? R.Z(b.a) + 1 : R.Z(b.a) + 0.5)) < 0.01); for (const m of R.PAROIS) assert(la(m, /^mur-(plein|abime)$/), `${nom} : mur sans décor ${R.X(m.a)},${R.Z(m.a)}`); for (const q of R.PORTES) assert(!la(q, /^mur-(plein|abime)$/), `${nom} : porte murée`); }
 console.log('décor à casser : tout est vérifié');
+// ---------- niveaux et voies ----------
+const eleve = (id: string, voie: string, niv: number, t = 'mouche') => { const b = banc(id, t); b.h.xp = [0, 8, 22, 42][niv - 1]; assert(R.prendVoie(b.E, id, voie) && !R.prendVoie(b.E, id, voie)); return { ...b, a: b.E.heros[1] }; };
+/** Fait finir le tour jusqu'à ce que la suite de faits voulue apparaisse, avec un autre hasard à chaque fois. */
+const jusqua = (E: R.Etat, f: (C: R.Etat, F: R.Fait[]) => boolean) => { for (let g = 0; g < 400; g++) { const C = JSON.parse(JSON.stringify(E)) as R.Etat; C.hasard = g * 31337; const F = R.termine(C); if (f(C, F)) return { C, F }; } throw Error('jamais vu'); };
+{ const { E, h } = banc('odalie'); assert(R.niveau(h) === 1 && !R.aChoisir(E).length && !R.prendVoie(E, 'odalie', 'phare')); h.xp = 8; assert(R.aChoisir(E)[0] === h && !R.prendVoie(E, 'odalie', 'miel') && R.prendVoie(E, 'odalie', 'phare') && R.don(h, 'phare', 1) && !R.don(h, 'phare', 2)); }
+// Odalie : halo qui suit une fois, puis soin, bouclier et dernière braise
+{ const { E, h, a } = eleve('odalie', 'phare', 3); a.c = R.cl(4, 7); h.c = R.cl(3, 8); E.ennemis = []; assert(R.lumiere(E, a.c) === 0); E.lampes[1] = false; h.c = R.cl(4, 1); a.c = R.cl(8, 2); h.commence = true; assert(R.lumiere(E, a.c) < 1); assert(R.allume(E, 'odalie').length); assert(R.lumiere(E, a.c) === 1 && h.don); h.joue = true; E.actif = 'fournaud'; const c = [...R.atteignables(E, 'fournaud').keys()].find((k) => R.lumiere(E, k) < 1)!; R.avance(E, 'fournaud', c); assert.equal(R.lumiere(E, c), 1); const d = [...R.atteignables(E, 'fournaud').keys()].find((k) => R.lumiere(E, k) < 1)!; R.avance(E, 'fournaud', d); assert.equal(R.lumiere(E, d), 0); }
+{ const { E, h, a } = eleve('odalie', 'lueur', 4); E.ennemis = []; h.c = R.cl(4, 1); h.commence = true; a.c = R.cl(3, 1); a.pv = 5; R.allume(E, 'odalie'); assert(a.pv === 8 && a.bouclier === 2 && h.pouvoir === 1); }
+{ const { E, h, a, e } = eleve('odalie', 'lueur', 4, 'conduit'); h.c = R.cl(8, 6); a.c = R.cl(7, 7); a.pv = 1; e.c = R.cl(7, 8); a.joue = true; const { C } = jusqua(E, (_, F) => F.some((f) => f.t === 'coup' && f.h === 'fournaud' && f.touche)); assert(C.heros[1].pv === 1 && !C.heros[1].terre && C.heros[0].unique); }
+// Fournaud : intercepte sans son pouvoir, ou rend le coup plus fort
+{ const { E, h, a, e } = eleve('fournaud', 'fournee', 3, 'conduit'); h.c = R.cl(7, 8); a.c = R.cl(7, 7); e.c = R.cl(8, 7); a.pv = 3; a.joue = true; const s = E.suie, { C, F } = jusqua(E, (_, G) => G.some((f) => f.t === 'coup' && f.touche && !f.crit)), c = F.find((f) => f.t === 'coup')!; assert(c.t === 'coup' && c.h === 'fournaud' && c.vise === 'odalie' && c.degats === 2 && C.heros[1].pv === 3 && C.suie === s + 2); }
+{ const { E, h, e } = eleve('fournaud', 'brasier', 3); h.charge = true; E.ennemis.push({ ...e, n: 901, c: R.cl(9, 7), par: [] }); assert.equal(R.bonus(E, h, e), 2); const F = touche(E, 'fournaud', 900), j = F.find((f) => f.t === 'jet'), b = F.find((f) => f.t === 'brule'); assert(j?.t === 'jet' && b?.t === 'brule' && j.degats === (j.crit ? 14 : 7) && b.degats === j.degats / 2 && !E.heros[0].charge); }
+// Isaure : rayons sans cible, puis résistance ignorée par un allié seulement
+{ const { E, h } = eleve('isaure', 'prisme', 3); let vu = false; for (let g = 0; g < 50 && !vu; g++) { const C = JSON.parse(JSON.stringify(E)) as R.Etat; C.hasard = g * 7919; const j = R.pouvoir(C, 'isaure', C.ennemis[0].c).find((f) => f.t === 'jet'); if (j?.t === 'jet' && j.touche) { vu = true; assert.equal(j.degats, j.crit ? 16 : 8); } } assert(vu && h); }
+{ const { E, a } = eleve('isaure', 'rosace', 2); E.ennemis[0].res = [30, 10, -20, 0]; touche(E, 'isaure', 900); const e = E.ennemis[0], f = E.heros[1]; R.enMain(f).el = 'feu'; assert(e.rosace!.n === 20 && R.degats(f, e, 10, false) === 9); R.enMain(f).el = 'eau'; assert.equal(R.degats(f, e, 10, false), 10); R.enMain(f).el = 'air'; assert.equal(R.degats(f, e, 10, false), 12); R.enMain(E.heros[0]).el = 'feu'; assert.equal(R.degats(E.heros[0], e, 10, false), 7); void a; }
+// Grimaud : cible isolée, puis bruit effacé
+{ const { E, h, e } = eleve('grimaud', 'toits', 3); assert.equal(R.bonus(E, h, e), 2); E.ennemis.push({ ...e, n: 901, c: R.cl(9, 7), par: [] }); assert.equal(R.bonus(E, h, e), 0); h.sorti2 = true; assert.equal(R.bonus(E, h, e), 2); }
+{ const { E } = eleve('grimaud', 'fumee', 3); E.ennemis[0].c = R.cl(0, 9); R.termine(E); const a = E.heros[1]; assert.equal(a.sourdine, 2); R.choisit(E, 'fournaud'); E.ennemis = [{ ...E.ennemis[0], c: R.cl(6, 8), pv: 99 }]; assert.equal(R.bruitPrevu(a, 1), 0); touche(E, 'fournaud', 900); assert(E.heros[1].bruit === 0 && E.heros[1].sourdine === 1); }
+// Aubeline : soin, régénération, gelée royale une fois, chemin éclairé
+{ const { E, h, a } = eleve('aubeline', 'miel', 4); E.ennemis = []; a.pv = 2; a.englue = 2; R.pouvoir(E, 'aubeline', a.c, true); assert(a.pv === 10 && !a.englue && h.unique && a.regen === 3 && h.pouvoir === 0); a.joue = true; E.vague = null; R.termine(E); assert(a.pv === 11 && a.regen === 2); a.pv = 2; R.choisit(E, 'aubeline'); R.pouvoir(E, 'aubeline', a.c, true); assert.equal(a.pv, 7); }
+{ const { E, a } = eleve('aubeline', 'essaim', 3); E.ennemis = []; a.c = R.cl(4, 6); E.lampes[0] = false; const c = R.cl(4, 8), F = R.pouvoir(E, 'aubeline', c); assert(F.length && R.lumiere(E, R.cl(4, 7)) === 1 && E.halos.length === 1 && E.halos[0].h === 'fournaud'); }
+// Ambroise : étourdit, puis défie
+{ const { E, e } = eleve('ambroise', 'appel', 2); e.c = R.cl(11, 5); E.ennemis.push({ ...e, n: 901, c: R.cl(12, 5), par: [] }); R.pouvoir(E, 'ambroise', R.cl(9, 6)); assert.equal(E.ennemis.filter((q) => q.lent).length, 1); }
+{ const { E, h, a, e } = eleve('ambroise', 'suie', 3, 'conduit'); E.lampes[0] = false; a.pv = 1; h.c = R.cl(8, 8); a.c = R.cl(7, 7); a.joue = true; e.c = R.cl(8, 5); R.pouvoir(E, 'ambroise', R.cl(8, 7)); assert(h.defi && e.attire); const { F } = jusqua(E, (_, G) => G.some((f) => f.t === 'coup' && f.touche && !f.crit)), c = F.find((f) => f.t === 'coup')!; assert(c.t === 'coup' && c.h === 'ambroise' && c.degats === 2, JSON.stringify(c)); }
+// niveau 4 : pouvoir deux fois par ronde, sauf pour les deux soigneuses
+for (const [id, l] of Object.entries(VOIES)) for (const v of l) { const { h } = eleve(id, v.id, 4); assert.equal(h.pouvoir, ['lueur', 'miel'].includes(v.id) ? 1 : 2); }
+// chaque voie, à chaque niveau, joue des parties entières
+{ const av = { ...ROBOT }; for (const xp of [8, 22, 42]) for (const voie of [0, 1]) for (const eq of [['odalie', 'fournaud', 'isaure'], ['grimaud', 'aubeline', 'ambroise']]) for (const m of ['cour', 'place'] as const) { Object.assign(ROBOT, { xp, voie, appel: true }); joue(m, eq, xp + voie); } Object.assign(ROBOT, av); }
+console.log('niveaux et voies : tout est vérifié');
