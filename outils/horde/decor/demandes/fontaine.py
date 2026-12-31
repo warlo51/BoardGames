@@ -1,7 +1,7 @@
 """Demande « pieces » de la fontaine, envoyée à IllustrationLab puis fabriquée par Blender sur le PC."""
 import json, math, random, sys
 r = random.Random(4); P = []; T = math.tau; R = lambda v: round(v, 4)
-def p(f, c, x, y, z, a, b, h, rx=0, ry=0, rz=0): P.append([f, c, [R(x), R(y), R(z)], [R(a), R(b), R(h)], [R(rx), R(ry), R(rz)]])
+def p(f, c, x, y, z, a, b, h, rx=0, ry=0, rz=0): P.append([f, c, [R(x), R(y), R(z)], [R(a), R(b), R(h)], [R((v + 180) % 360 - 180) for v in (rx, ry, rz)]])
 def anneau(n, r0, r1, z0, z1, teintes, dec=0, joint=.012, par=1, jeu=.004, creux=()):
     """Couronne de pierres : « par » blocs de même teinte par pierre."""
     for i in range(n):
