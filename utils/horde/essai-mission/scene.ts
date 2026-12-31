@@ -11,29 +11,12 @@ import { enEssaim, peau, peinture, profondeur, reglagePeau, sculpte } from '../s
 import { CHUTE_ESSAIM, CHUTE_ETEINT, CHUTE_HEROS, FICHES, RECRUE, TOUCHE, TOUCHE_ESSAIM, type Scene3 } from '../sorts';
 import { creerDes, type Lancer } from './des';
 import type { Pose } from './plateaux';
+import { SOLS, solDalles, solPave } from './sol';
 import { BOUCHES, CACHES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, libreDecor, lumiere, marche, type Etat, type Fait } from './regles';
 
 type V3 = THREE.Vector3; type C3 = [number, number, number];
 const K = 0.74, SOL = 0.005, DESSUS = 0.107, TEINTE: Record<string, C3> = { neutre: OR, feu: FEU, eau: AZUR, air: [1.25, 2.4, 2.2], terre: [0.78, 1.35, 0.24] };
 interface Pion { cle: string | number; id: string; heros: boolean; g: THREE.Group; o: THREE.Object3D; socle: THREE.Object3D; corps: THREE.SkinnedMesh; normal: THREE.Material; efface: THREE.Material; u: ReturnType<typeof reglagePeau>; a: Acteur; haut: number; ou: V3; tour: number; vise: number; recul: V3; tombe: boolean; lueurs: THREE.Sprite[]; bande: THREE.MeshStandardMaterial; pv: number; max: number; el: HTMLElement; occupe: Promise<void> }
-const SOLS: Record<string, 'pierre' | 'petite' | 'bois' | 'carreau' | 'herbe'> = { 'sol-paves': 'pierre', 'sol-petits-paves': 'petite', 'sol-plancher': 'bois', 'sol-carrelage': 'carreau', 'sol-herbe': 'herbe' };
-/** Pavés moins contrastés : chaque pierre se rapproche de la teinte moyenne, les joints restent visibles sans être noirs. */
-function adoucit(g: THREE.BufferGeometry) {
-  const t = g.attributes.teinte, m = new THREE.Color('#6E706C'), c = new THREE.Color(); for (let i = 0; i < t.count; i++) if (Math.round(t.getW(i)) === 1) { c.setRGB(t.getX(i), t.getY(i), t.getZ(i)).lerp(m, 0.55); t.setXYZW(i, c.r, c.g, c.b, 8); } return g;
-}
-/** Le sol « quadrillage » : une dalle par case. Les joints entre les dalles SONT le quadrillage, aucune ligne n'est dessinée par-dessus. */
-function poseDalles(poses: Pose[], mat: THREE.Material, fin: THREE.Material) {
-  const cases = new Map<string, [number, number]>(), T = { pierre: '6E706C', petite: '7B776D', bois: '6B4224', carreau: '9C9281', herbe: '5E6440' };
-  for (const [id, x, z] of poses) if (SOLS[id]) for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) { const k = `${SOLS[id]}${(x * 3 + a * 2 + z * 5 + b * 6 + 99) % 3 | 0}`; cases.set(`${k}|${x + a}|${z + b}`, [x + a, z + b]); }
-  const lots = new Map<string, [number, number][]>(); for (const [k, ou] of cases) { const m = k.split('|')[0]; lots.get(m)?.push(ou) ?? lots.set(m, [ou]); }
-  return [...lots].flatMap(([k, ou]) => {
-    const quoi = k.slice(0, -1) as keyof typeof T, n = +k.slice(-1), g0 = new THREE.Group(), nb = quoi === 'bois' ? 3 : 1, cote = quoi === 'herbe' ? 0.975 : 0.96, large = cote / nb;
-    for (let i = 0; i < nb; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(cote, 0.13, large - (nb > 1 ? 0.008 : 0)), new THREE.MeshBasicMaterial({ name: T[quoi] })); b.position.set(0, -0.065 + n * 0.004, (i - (nb - 1) / 2) * large); g0.add(b); }
-    const g = sculpte(g0), t = g.attributes.teinte; if (quoi !== 'bois') { const c = new THREE.Color(`#${T[quoi]}`); for (let i = 0; i < t.count; i++) t.setXYZW(i, c.r, c.g, c.b, 7); }
-    const o = new THREE.InstancedMesh(g, mat, ou.length), m = new THREE.Object3D(); ou.forEach(([x, z], i) => { m.position.set(x, 0, z); m.rotation.y = quoi === 'bois' ? 0 : ((x * 7 + z * 11) & 3) * Math.PI / 2; m.updateMatrix(); o.setMatrixAt(i, m.matrix); }); o.computeBoundingSphere(); o.receiveShadow = true;
-    const p = new THREE.InstancedMesh(g, fin, ou.length); p.instanceMatrix = o.instanceMatrix; p.boundingSphere = o.boundingSphere; p.renderOrder = -1; return [o, p];
-  });
-}
 export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, avance: (n: number, sur: number) => void) {
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: false, powerPreference: 'high-performance' }); rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFShadowMap; rendu.setClearColor('#0a1319');
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.5, 200); const grand = Math.max(1, H / 10); scene.fog = new THREE.Fog('#0c1820', 24 * grand, 52 * grand); const ciel = new THREE.HemisphereLight('#86a6bc', '#3e2e22', 1.05); scene.add(ciel); scene.environment = cielReflets(rendu); scene.environmentIntensity = 0.55;
@@ -43,11 +26,11 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
 
   // --- décor ---
   const mat = peinture(), fin = profondeur(); mat.userData.u.guerre.value = 1; P.foyers.forEach((f, i) => mat.userData.u.foyers.value[i].fromArray(f));
-  const lots = new Map<string, Pose[]>(); for (const p of P.decor()) lots.get(p[0])?.push(p) ?? lots.set(p[0], [p]); const objets = new Map<string, Promise<THREE.BufferGeometry>>(), m0 = new THREE.Object3D(), moule = (id: string) => { if (!objets.has(id)) objets.set(id, ch.loadAsync(`/horde/3d/decor/${id}.glb`).then((g) => SOLS[id] ? adoucit(sculpte(g.scene)) : sculpte(g.scene))); return objets.get(id)!; };
+  const lots = new Map<string, Pose[]>(); for (const p of P.decor()) lots.get(p[0])?.push(p) ?? lots.set(p[0], [p]); const objets = new Map<string, Promise<THREE.BufferGeometry>>(), m0 = new THREE.Object3D(), moule = (id: string) => { if (!objets.has(id)) objets.set(id, ch.loadAsync(`/horde/3d/decor/${id}.glb`).then((g) => sculpte(g.scene))); return objets.get(id)!; };
   const seul = async (id: string, c: number, tour = 0) => { const g = new THREE.Mesh(await moule(id), mat); g.position.set(X(c) + 0.5, 0, Z(c) + 0.5); g.rotation.y = tour * Math.PI / 180; g.castShadow = g.receiveShadow = true; scene.add(g); return g; };
   const tous = [...Object.keys(HEROS), ...Object.keys(ENNEMIS)], sur = lots.size + tous.length + LAMPES.length + CACHES.length; let faits = 0; const compte = <T>(p: Promise<T>) => p.then((v) => { avance(++faits, sur); return v; });
   const lampes: { oui: THREE.Mesh; non: THREE.Mesh; l: THREE.PointLight; force: number }[] = [], caches: THREE.Mesh[] = [];
-  const ancien: THREE.Object3D[] = [], dalles = poseDalles([...lots.values()].flat(), mat, fin); scene.add(...dalles);
+  const poses = [...lots.values()].flat(), ancien: THREE.Object3D[] = solPave(P, poses, mat, fin), dalles = solDalles(P, poses, mat, fin); scene.add(...ancien, ...dalles);
   await Promise.all([
     ...[...lots].map(([id, ou]) => compte(moule(id).then((g) => { const o = new THREE.InstancedMesh(g, mat, ou.length); ou.forEach(([, x, z, tour = 0, y = 0], i) => { m0.position.set(x, y, z); m0.rotation.y = tour * Math.PI / 180; m0.updateMatrix(); o.setMatrixAt(i, m0.matrix); }); o.computeBoundingSphere(); if (SOLS[id]) ancien.push(o); o.castShadow = !id.startsWith('sol-'); o.receiveShadow = true; const p = new THREE.InstancedMesh(g, fin, ou.length); p.instanceMatrix = o.instanceMatrix; p.boundingSphere = o.boundingSphere; p.renderOrder = -1; if (SOLS[id]) ancien.push(p); scene.add(o, p); }))),
     ...tous.map((id) => compte(ch.loadAsync(`/horde/3d/eteints/${id}.glb`).then((g) => { modeles.set(id, g.scene); }))),

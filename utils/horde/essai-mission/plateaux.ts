@@ -11,7 +11,10 @@ export interface Plateau {
   blocs: Case[]; opaques: Case[];
   /** Murs entre deux cases : [x, z, 's'] sépare (x, z) de la case au sud, 'e' de la case à l'est. */
   murs: [number, number, 's' | 'e'][];
-  noires: [x0: number, z0: number, x1: number, z1: number][]; places: Case[]; nids: Case[]; foyers: number[][]; decor: () => Pose[];
+  noires: [x0: number, z0: number, x1: number, z1: number][]; places: Case[]; nids: Case[]; foyers: number[][];
+  /** Plan du sol, en cases [x0, z0, x1, z1] : allées vers les entrées, trottoirs devant les maisons, cercles de pavés. */
+  sol: { allees: number[][]; trottoirs: number[][]; ronds: { x: number; z: number; r: number }[] };
+  decor: () => Pose[];
 }
 const rang = (n: number, f: (i: number) => Case) => Array.from({ length: n }, (_, i) => f(i));
 const pave = (x0: number, z0: number, w: number, h: number) => rang(w * h, (i) => [x0 + (i % w), z0 + Math.floor(i / w)]);
@@ -25,8 +28,9 @@ const cour: Plateau = {
   murs: [[0, 2, 's'], [1, 2, 's'], [2, 2, 's'], [4, 2, 's'], [4, 0, 'e'], [4, 2, 'e']], noires: [[0, 0, 4, 2]],
   places: [[7, 6], [6, 6], [8, 6], [7, 7]], nids: [[11, 3], [2, 5], [3, 2], [12, 3], [1, 7], [6, 1], [9, 8], [4, 3]],
   foyers: [[1.5, 0.6, 0.6, 1.2], [9.6, 0, 2.6, 1.6], [10.5, 0.4, 9.4, 1.1], [13.6, 0, 4.4, 1.3], [0.2, 0.6, 7.2, 1.0], [6.2, 0.9, 0, 0.9]],
+  sol: { allees: [[0, 5, 14, 6], [6, 0, 7, 5]], trottoirs: [[0, 3, 6, 4], [5, 0, 6, 3]], ronds: [{ x: 7.5, z: 5.5, r: 2.1 }] },
   decor() {
-    const P: Pose[] = [], L = 14, H = 10; for (let i = 0; i < L / 2; i++) for (let j = 0; j < H / 2; j++) P.push([i < 2 && j < 1 ? 'sol-plancher' : (i * 5 + j * 3) % 7 < 2 ? 'sol-petits-paves' : 'sol-paves', i * 2 + 1, j * 2 + 1, i < 2 && j < 1 ? 0 : ((i * 7 + j * 3) % 4) * 90]);
+    const P: Pose[] = [], L = 14, H = 10; P.push(['sol-plancher', 1, 1], ['sol-plancher', 3, 1]);
     for (let x = 0; x < L; x++) if (x !== 6) P.push([x < 5 ? (x === 3 ? 'mur-abime' : 'mur-plein') : x % 3 === 0 ? 'mur-perce' : x % 3 === 1 ? 'mur-plein' : 'mur-abime', x + 0.5, -0.22]);
     for (let z = 0; z < 3; z++) P.push([z === 1 ? 'mur-abime' : 'mur-plein', -0.22, z + 0.5, 90]); for (let z = 3; z < H; z++) if (z !== 5) P.push(['palissade', -0.15, z + 0.5, 90]); for (let z = 0; z < H; z++) if (z !== 5) P.push([z === 8 ? 'grille-forcee' : 'grille', L + 0.12, z + 0.5, 90]);
     for (const x of [0, 1, 2, 4]) P.push(['mur-abime', x + 0.5, 3]); P.push(['mur-porte-defoncee', 3.5, 3]); for (const z of [0, 2]) P.push([z ? 'mur-abime' : 'mur-plein', 5, z + 0.5, 90]); P.push(['pile-angle', 5, 3]);
@@ -49,9 +53,11 @@ const place: Plateau = {
   noires: [[0, 0, 5, 3], [16, 0, 21, 3], [0, 18, 5, 23], [16, 18, 21, 23]], places: [[10, 14], [11, 14], [9, 14], [11, 15]],
   nids: [[6, 11], [15, 9], [9, 5], [13, 18], [4, 15], [18, 6], [3, 2], [18, 20], [11, 2], [4, 20], [19, 12], [1, 6], [16, 15]],
   foyers: [[8.9, 0, 3.4, 1.8], [15.9, 0.3, 16.5, 1.6], [0.3, 0, 12.5, 2.2], [21.7, 0, 12.5, 2.2], [10.5, 0, 0.4, 1.9], [17.5, 0.3, 11.5, 1.2]],
+  sol: { allees: [[0, 11, 22, 13], [10, 0, 12, 24]], trottoirs: [[0, 4, 7, 5], [6, 0, 7, 4], [15, 4, 22, 5], [15, 0, 16, 4], [0, 17, 7, 18], [6, 18, 7, 24], [15, 17, 22, 18], [15, 18, 16, 24]], ronds: [{ x: 11, z: 12, r: 3.6 }] },
   decor() {
     const P: Pose[] = [], L = 22, H = 24, dans = (i: number, j: number) => (i < 3 || i > 7) && (j < 2 || j > 8);
-    for (let i = 0; i < L / 2; i++) for (let j = 0; j < H / 2; j++) { const o = dans(i, j) ? (j < 2 && i > 7 ? 'sol-carrelage' : (i + j) % 5 === 0 ? 'sol-plancher-creve' : 'sol-plancher') : i > 7 && j > 3 && j < 8 ? 'sol-herbe' : i < 4 && j > 3 && j < 7 ? 'sol-petits-paves' : (i * 5 + j * 3) % 7 < 2 ? 'sol-petits-paves' : 'sol-paves'; P.push([o === 'sol-plancher-creve' ? 'sol-plancher' : o, i * 2 + 1, j * 2 + 1, dans(i, j) ? 0 : ((i * 7 + j * 3) % 4) * 90]); }
+    for (let i = 0; i < L / 2; i++) for (let j = 0; j < H / 2; j++) if (dans(i, j)) P.push([j < 2 && i > 7 ? 'sol-carrelage' : 'sol-plancher', i * 2 + 1, j * 2 + 1]);
+    for (const x of [17, 19, 21]) P.push(['sol-herbe', x, 10], ['sol-herbe', x, 14, 180]);
     const m = (id: string, xs: number[], z: number) => xs.forEach((x) => P.push([id, x + 0.5, z])), v = (id: string, x: number, zs: number[]) => zs.forEach((z) => P.push([id, x, z + 0.5, 90]));
     m('mur-plein', [0, 1, 2, 4, 5, 6, 8, 11, 13, 14, 16, 17, 19, 21], -0.22); m('mur-fenetre', [3, 18, 20], -0.22); m('mur-abime', [7, 9, 12, 15], -0.22);
     v('mur-plein', -0.22, [0, 1, 3, 18, 20, 21, 23]); v('mur-abime', -0.22, [2, 19, 22]); v('palissade', -0.15, [4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17]); v('mur-plein', L + 0.22, [0, 2, 3, 18, 19, 21, 22]); v('mur-abime', L + 0.22, [1, 20, 23]); v('grille', L + 0.12, [4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17]);
