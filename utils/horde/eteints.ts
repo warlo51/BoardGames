@@ -10,7 +10,7 @@ export const DOS_DE_CARTE = lien('cadres/dos-carte');
 
 export interface Personnage { id: string; nom: string; titre: string; genre: 'heros' | 'ennemi' | 'boss'; pouvoir: string; faiblesse?: string; voies?: [string, string]; arme?: string; haut?: number }
 export const HEROS: Personnage[] = [
-  { id: 'odalie', nom: 'Odalie', titre: 'Allumeuse', genre: 'heros', pouvoir: 'Rallume à distance', faiblesse: 'Le noir complet', voies: ['Phare', 'Mèche'], arme: 'perche' },
+  { id: 'odalie', nom: 'Odalie', titre: 'Allumeuse', genre: 'heros', pouvoir: 'Rallume à distance', faiblesse: 'Le noir complet', voies: ['Phare', 'Lueur de vie'], arme: 'perche' },
   { id: 'fournaud', nom: 'Fournaud', titre: 'Four vivant', genre: 'heros', pouvoir: 'Bloque et encaisse', faiblesse: 'Lent, fait monter la suie', voies: ['Fournée', 'Brasier'], arme: 'pelle' },
   { id: 'isaure', nom: 'Isaure', titre: 'Verrière', genre: 'heros', pouvoir: 'Divise son rayon en trois', faiblesse: 'Fragile', voies: ['Prisme', 'Rosace'], arme: 'lentille' },
   { id: 'grimaud', nom: 'Grimaud', titre: 'Blaireau ramoneur', genre: 'heros', pouvoir: 'Passe par les cheminées', faiblesse: 'Petit sac', voies: ['Toits', 'Fumée'], arme: 'herisson' },

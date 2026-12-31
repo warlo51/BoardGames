@@ -4,7 +4,7 @@ const L=22,H=24;
 export const P={bruit:3,vague:2,suieMax:20,ba:2,bp:1,d0:4,d1:3,lampe:3,...(workerData?.P??{})};
 const EN={ // pv armure pas degats portee valeur, résistances feu eau air terre
  mouche:[3,0,2,1,1,1,[-20,15,-30,10]],escarbille:[4,0,5,2,1,2,[40,-45,15,-15]],cireux:[6,3,2,2,1,3,[-50,20,30,-10]],eteigneur:[7,1,3,2,1,3,[-35,35,-15,20]],filandiere:[5,0,2,2,5,3,[-30,-10,25,15]],conduit:[10,1,2,4,1,4,[25,-20,-10,35]],nuee:[6,0,4,1,1,2,[-15,15,-45,40]]};
-const HE={odalie:[9,4,4,2,1],fournaud:[12,3,5,1,1],isaure:[7,4,4,5,1],grimaud:[8,4,4,1,1],aubeline:[8,4,3,2,1],ambroise:[10,4,4,1,2]};// coeurs pas degats portee bruit
+const HE={odalie:[9,4,4,2,1],fournaud:[12,3,5,1,1],isaure:[7,4,4,5,1],grimaud:[8,4,4,1,1],aubeline:[8,4,4,2,1],ambroise:[10,4,4,1,2]};// coeurs pas degats portee bruit
 const V=[['traine',['mouche','mouche','mouche']],['etincelle',['escarbille','mouche']],['veillee',['cireux','mouche']],['etouffoir',['eteigneur','nuee','mouche']],['toile',['filandiere','mouche','mouche']],['ramonage',['conduit','escarbille']]];
 export function partie(noms,mode,seed,stats){let s=seed>>>0;const r=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},d6=()=>1+Math.floor(r()*6),ri=n=>Math.floor(r()*n);
  const mur=new Uint8Array(L*H);for(let k=0;k<26;k++){const x=1+ri(L-4),y=1+ri(H-4),v=r()<.5;for(let i=0;i<3;i++)mur[(y+(v?i:0))*L+x+(v?0:i)]=1}
@@ -20,6 +20,7 @@ export function partie(noms,mode,seed,stats){let s=seed>>>0;const r=()=>{s=(s+0x
  for(let i=0;i<P.d0+P.d1*noms.length;i++){let x,y;do{x=ri(L);y=ri(H)}while(mur[y*L+x]||D({x,y},{x:11,y:12})<7);spawn(i%4==3?'escarbille':'mouche',x,y)}
  const occ=()=>new Set([...E.map(K),...heros.filter(h=>!h.mort).map(K)]);
  const va=(a,cible,pas,portee,o)=>{const d=champ(cible.x,cible.y);let n=0;o.delete(K(a));while(n<pas&&d[K(a)]>portee){let b=-1,bd=d[K(a)];for(const[c,ok]of[[K(a)-1,a.x>0],[K(a)+1,a.x<L-1],[K(a)-L,a.y>0],[K(a)+L,a.y<H-1]])if(ok&&!mur[c]&&!o.has(c)&&d[c]<bd){bd=d[c];b=c}if(b<0)break;a.x=b%L;a.y=(b/L)|0;n++}o.add(K(a));return n};
+ const rallume=(h,l)=>{l.a=1;suie=Math.max(0,suie-1);if(h.xr!==ronde){h.xr=ronde;h.xp++}if(P.voies&&h.id==='odalie'&&h.lr!==ronde){h.lr=ronde;heros.forEach(x=>{if(!x.mort&&!x.terre&&D(x,l)<=3){const v=Math.min(x.max,x.pv+3);stats.soinO+=v-x.pv;x.pv=v}})}};
  const blesse=(h,n)=>{h.pv-=n;stats.recu+=n;if(h.pv<=0){h.pv=0;h.terre=3;suie++;stats.terre++}};
  const agit=(e,but)=>{e.fait=1;const V=heros.filter(h=>!h.mort&&!h.terre);if(!V.length)return;const o=occ();let pas=Math.max(1,e.pas-(lum(e)>0?1:0));
   if(e.t==='eteigneur'){const l=lampes.filter(l=>l.a).sort((a,b)=>D(a,e)-D(b,e))[0];if(l){va(e,l,pas,1,o);if(D(e,l)<=1){l.a=0;suie++;stats.eteintes++;return}}}
@@ -35,12 +36,12 @@ export function partie(noms,mode,seed,stats){let s=seed>>>0;const r=()=>{s=(s+0x
   for(const h of heros){if(h.mort)continue;if(h.terre){h.terre--;if(!h.terre){h.mort=1}continue}
    let a=mode==='des'?4:3,bruit=0,pouv=1;const paie=f=>{if(a<=0)return false;if(mode==='des'){const tot=faces.reduce((x,y)=>x+y,0);if(!tot)return false;if(faces[f])faces[f]--;else if(f===0){faces[faces.indexOf(Math.max(...faces))]--}else{const g=faces.indexOf(Math.max(...faces));faces[g]--;bruit++;stats.convertis++}}a--;stats.actions++;return true};
    while(a>0){const tombe=heros.find(x=>x.terre&&!x.mort&&D(x,h)<=1);const pres=E.filter(e=>D(e,h)<=h.por).sort((x,y)=>x.pv-y.pv||D(x,h)-D(y,h));
-    if(tombe){if(!paie(2))break;tombe.terre=0;tombe.pv=3;continue}
-    if(h.id==='aubeline'&&pouv){const b=heros.filter(x=>!x.mort&&!x.terre&&D(x,h)<=4&&x.pv<=x.max-3).sort((x,y)=>x.pv/x.max-y.pv/y.max)[0];if(b){if(!paie(3))break;pouv=0;b.pv=Math.min(b.max,b.pv+3);continue}}
-    if(h.id==='odalie'&&pouv){const l=lampes.find(l=>!l.a&&D(l,h)<=6);if(l&&lum(h)>=0){if(!paie(3))break;pouv=0;l.a=1;suie=Math.max(0,suie-1);stats.rallumees++;continue}}
+    if(tombe){if(!paie(2))break;tombe.terre=0;tombe.pv=3;if(h.xt!==ronde){h.xt=ronde;h.xp++}continue}
+    if(h.id==='aubeline'&&pouv){const b=heros.filter(x=>!x.mort&&!x.terre&&D(x,h)<=4&&x.pv<=x.max-3).sort((x,y)=>x.pv/x.max-y.pv/y.max)[0];if(b){if(!paie(3))break;pouv=0;h.xp++;{const v=Math.min(b.max,b.pv+(P.voies?5:3));stats.soinA+=v-b.pv;b.pv=v}continue}}
+    if(h.id==='odalie'&&pouv){const l=lampes.find(l=>!l.a&&D(l,h)<=6);if(l&&lum(h)>=0){if(!paie(3))break;pouv=0;rallume(h,l);stats.rallumees++;continue}}
     if(h.id==='isaure'&&pouv&&pres.length>1){if(!paie(1))break;pouv=0;bruit+=1;pres.slice(0,3).forEach((e,i)=>frappe(h,e,i?2:4));continue}
     if(pres.length){if(!paie(1))break;bruit+=h.br+frappe(h,pres[0],h.deg);continue}
-    const l=lampes.find(l=>!l.a&&D(l,h)<=1);if(l){if(!paie(2))break;l.a=1;suie=Math.max(0,suie-1);stats.rallumees++;continue}
+    const l=lampes.find(l=>!l.a&&D(l,h)<=1);if(l){if(!paie(2))break;rallume(h,l);stats.rallumees++;continue}
     const c=caches.find(c=>c.etat===0&&D(c,h)<=1);if(c){if(!paie(2))break;c.p=(c.p??0)+1;if(c.p>=2){c.etat=1;stats.obj++}continue}
     if(h.pv<h.max&&h.pv<=3&&!h.soin){if(!paie(2))break;h.soin=1;h.pv=Math.min(h.max,h.pv+4);continue}
     // but : un allié à terre, un objet, une lampe, ou la place
@@ -62,5 +63,7 @@ export function partie(noms,mode,seed,stats){let s=seed>>>0;const r=()=>{s=(s+0x
 export const EQ={2:[['fournaud','isaure'],['odalie','grimaud']],3:[['odalie','fournaud','aubeline'],['isaure','grimaud','ambroise']],4:[['odalie','fournaud','isaure','aubeline'],['grimaud','ambroise','isaure','aubeline'],['odalie','fournaud','grimaud','ambroise']]};
 const mesure=(n,mode,N)=>{const st=new Proxy({},{get:(o,k)=>o[k]??0});let g=0,c={},R=[],xp=[];for(let i=0;i<N;i++){const e=EQ[n][i%EQ[n].length],p=partie(e,mode,i*7919+n,st);g+=p.g;if(p.cause)c[p.cause]=(c[p.cause]??0)+1;R.push(p.ronde);xp.push(...p.xp)}R.sort((a,b)=>a-b);const m=k=>+((st[k])/N).toFixed(1);xp.sort((a,b)=>a-b);
  return{heros:n,mode,gagne:Math.round(100*g/N)+'%',defaites:JSON.stringify(c),rondes:`${R[N*.1|0]}-${R[N>>1]}-${R[N*.9|0]}`,xpMed:xp[xp.length>>1],xp90:xp[xp.length*.9|0],tues:m('tues'),vagues:m('vagues'),terre:m('terre'),touche:Math.round(100*st.touches/st.jets)+'%',forces:m('force'),bruitTour:+(st.bruit/st.tours).toFixed(2),repTour:+(st.reponses/st.tours).toFixed(2),rall:m('rallumees'),eteintes:m('eteintes'),maxFig:st.max,convertis:m('convertis')}};
-if(isMainThread&&process.argv[1].endsWith('essai-regles.mjs')){const N=+process.argv[2]||60,X=process.argv[3]?JSON.parse(process.argv[3]):{};const J=[];for(const n of[2,3,4])for(const m of['fixe','des'])J.push(new Promise((ok,ko)=>{const w=new Worker(new URL(import.meta.url),{workerData:{n,m,N,P:X}});w.on('message',ok);w.on('error',ko)}));console.table(await Promise.all(J))}
+if(isMainThread&&process.argv[4]==='equipes'){const N=+process.argv[2],id=Object.keys(HE);const J=[];for(const voies of[0,1])for(const n of[2,3,4])J.push(new Promise((ok,ko)=>{const w=new Worker(new URL(import.meta.url),{workerData:{equipes:n,N,P:{...JSON.parse(process.argv[3]||'{}'),voies}}});w.on('message',ok);w.on('error',ko)}));const R=(await Promise.all(J)).flat(),m={};for(const x of R)(m[x.e]??={})[x.v]=x;console.log('équipe | sans voie | avec voies de soin | cœurs rendus Odalie, Aubeline');for(const[e,x]of Object.entries(m))console.log(e,'|',x[0].g+'%','|',x[1].g+'%','|',x[1].o,x[1].a,'| xp',x[1].xp)}
+else if(isMainThread&&process.argv[1].endsWith('essai-regles.mjs')){const N=+process.argv[2]||60,X=process.argv[3]?JSON.parse(process.argv[3]):{};const J=[];for(const n of[2,3,4])for(const m of['fixe','des'])J.push(new Promise((ok,ko)=>{const w=new Worker(new URL(import.meta.url),{workerData:{n,m,N,P:X}});w.on('message',ok);w.on('error',ko)}));console.table(await Promise.all(J))}
+else if(!isMainThread&&workerData.equipes){const id=Object.keys(HE),R=[];for(let k=0;k<64;k++){const e=id.filter((_,i)=>k>>i&1);if(e.length!==workerData.equipes)continue;const st=new Proxy({},{get:(o,k)=>o[k]??0});let g=0;const xp=e.map(()=>0);for(let i=0;i<workerData.N;i++){const p=partie(e,'fixe',i*7919+13,st);g+=p.g;p.xp.forEach((v,j)=>xp[j]+=v)}R.push({e:e.join(' + '),v:P.voies,g:Math.round(100*g/workerData.N),o:(st.soinO/workerData.N).toFixed(1),a:(st.soinA/workerData.N).toFixed(1),xp:xp.map(v=>Math.round(v/workerData.N)).join(' ')})}parentPort.postMessage(R)}
 else if(!isMainThread)parentPort.postMessage(mesure(workerData.n,workerData.m,workerData.N));
