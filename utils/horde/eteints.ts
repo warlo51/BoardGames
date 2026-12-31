@@ -37,6 +37,9 @@ export const enPied = (p: Personnage) => lien(`${dossier(p)}-pied`);
 export const buste = (p: Personnage) => lien(`${dossier(p)}-buste`);
 export const visage = (p: Personnage) => lien(`${dossier(p)}-visage`);
 
+/** Les seize, dans l’ordre des planches. */
+export const PERSONNAGES: Personnage[] = [...HEROS, ...ENNEMIS];
+
 export const ARMES_HEROS: Record<string, string> = { perche: "La perche d'Odalie", pelle: 'La pelle de Fournaud', lentille: "La lentille d'Isaure", herisson: 'Le hérisson de Grimaud', enfumoir: "L'enfumoir d'Aubeline", cloche: "La cloche d'Ambroise" };
 export const arme = (id: string, mini = false) => lien(`armes/${id}${mini ? '-mini' : ''}`);
 export const EQUIPEMENTS: Record<string, string> = {

@@ -93,9 +93,10 @@ export function peinture() {
 /** Premier passage qui ne note que la profondeur : ensuite, seule la surface visible est peinte, jamais ce qui est caché derrière. */
 export function profondeur() { return new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); }
 /** Figurine : les textures du PC, sans trait d'encre, avec un pinceau plus contrasté et le liseré. */
-export function peau(p: THREE.MeshStandardMaterial) {
+/** `braise` : les fissures violettes et vives de la peinture éclairent d'elles-mêmes (Éteints). */
+export function peau(p: THREE.MeshStandardMaterial, braise = false) {
   const m = new THREE.MeshStandardMaterial({ map: p.map, normalMap: p.normalMap, roughnessMap: p.roughnessMap, metalnessMap: p.metalnessMap, roughness: 0.95, metalness: 0.45, side: THREE.DoubleSide, normalScale: new THREE.Vector2(1.5, 1.5) }); m.map!.anisotropy = 8;
   m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <project_vertex>', '#include <project_vertex>\nvH = (modelMatrix * vec4(transformed, 1.)).y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <color_fragment>', 'vec3 c0 = diffuseColor.rgb; float lu = dot(c0, vec3(.3, .55, .15)); c0 = mix(vec3(lu), c0, 1.08); diffuseColor.rgb = max(c0, 0.) * 1.5 * mix(.62, 1.08, smoothstep(.1, 1.1, vH));').replace('#include <opaque_fragment>', LISERE('.75 * (.25 + diffuseColor.rgb * 2.2)')); };
-  m.customProgramCacheKey = () => 'peau'; return m;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <color_fragment>', 'vec3 c0 = diffuseColor.rgb; float lu = dot(c0, vec3(.3, .55, .15)); c0 = mix(vec3(lu), c0, 1.08); diffuseColor.rgb = max(c0, 0.) * 1.5 * mix(.62, 1.08, smoothstep(.1, 1.1, vH));').replace('#include <opaque_fragment>', LISERE('.75 * (.25 + diffuseColor.rgb * 2.2)')); if (braise) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'float vi = smoothstep(.06, .3, min(c0.b - c0.g * 1.6, c0.b - c0.r * .9)); totalEmissiveRadiance += c0 * vi * 3.2;'); };
+  m.customProgramCacheKey = () => braise ? 'peau-braise' : 'peau'; return m;
 }
