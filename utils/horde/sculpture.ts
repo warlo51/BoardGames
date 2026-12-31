@@ -1,0 +1,82 @@
+// Essai de style « figurine peinte ». Les objets du PC arrivent en formes nettes : ici chaque bloc reçoit des arêtes cassées, un léger désordre et sa propre teinte.
+import * as THREE from 'three';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+// 1 pierre, 2 bois, 3 métal, 4 feuille, 5 peinture, 9 lumière
+const BOIS = ['8A5A32', '7A4C28', '99683B', '6B4224', '5A371E', '4A3828', '4A2C1A'], PIERRE = ['8C8578', '7B776D', '9C9281', '6E706C', '857A68', '6F6D68', '7C7870', '63635F', '87806F', '2A2622'], METAL = ['3A4248', '23282C', 'C08A35', '6A3A24', '55402F', '7A4A2C', '3E2E26', '1C2022'], FEUILLE = ['6E7A2E', '8A8A34', '55662A', 'A8963C', '7A7030'];
+const sorte = (hex: string) => PIERRE.includes(hex) ? 1 : BOIS.includes(hex) ? 2 : METAL.includes(hex) ? 3 : FEUILLE.includes(hex) ? 4 : 5;
+const cle = (p: THREE.Vector3) => `${Math.round(p.x * 5e3)},${Math.round(p.y * 5e3)},${Math.round(p.z * 5e3)}`;
+
+/** Transforme un objet du PC en volume sculpté : normales douces, arêtes, teinte et repère de chaque pièce. */
+export function sculpte(scene: THREE.Object3D) {
+  const P: number[] = [], N: number[] = [], T: number[] = [], L: number[] = [], restes: THREE.BufferGeometry[] = [], c = new THREE.Color(); let graine = 7;
+  const al = () => (graine = (graine * 16807) % 2147483647) / 2147483647, V = () => new THREE.Vector3();
+  scene.updateMatrixWorld(true);
+  scene.traverse((o: any) => {
+    if (!o.isMesh) return; const vif = o.material.name[0] === '!', hex = o.material.name.replace('!', '').slice(0, 6), m = vif ? 9 : sorte(hex), g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld) as THREE.BufferGeometry, pos = g.attributes.position, n = pos.count / 3;
+    // pièces séparées : les triangles qui partagent un point vont ensemble
+    const chef = Array.from({ length: n }, (_, i) => i), tete = (i: number): number => { while (chef[i] !== i) i = chef[i] = chef[chef[i]]; return i; }, vus = new Map<string, number>(), pt = Array.from({ length: pos.count }, (_, i) => V().fromBufferAttribute(pos, i));
+    pt.forEach((p, i) => { const k = cle(p), t = Math.floor(i / 3), a = vus.get(k); if (a === undefined) vus.set(k, t); else chef[tete(t)] = tete(a); });
+    const lots = new Map<number, number[]>(); for (let t = 0; t < n; t++) { const k = tete(t); lots.get(k)?.push(t) ?? lots.set(k, [t]); }
+    for (const lot of lots.values()) {
+      const s = 0.86 + al() * 0.28, chaud = (al() - 0.5) * 0.07; c.set(`#${hex}`); const teinte = vif ? [c.r, c.g, c.b, 9] : [c.r * s * (1 + chaud), c.g * s, c.b * s * (1 - chaud), m], dec = al() * 20;
+      const pts = lot.flatMap((t) => [pt[t * 3], pt[t * 3 + 1], pt[t * 3 + 2]]), uniques = new Map(pts.map((p) => [cle(p), p])), axes: THREE.Vector3[] = [];
+      if (lot.length === 12 && uniques.size === 8) for (const t of lot) { const f = V().crossVectors(V().subVectors(pt[t * 3 + 1], pt[t * 3]), V().subVectors(pt[t * 3 + 2], pt[t * 3])).normalize(); if (!axes.some((a) => Math.abs(a.dot(f)) > 0.98)) axes.push(f); }
+      if (axes.length !== 3) { // rond, boule, feuille : on garde la forme, on adoucit
+        let q = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap((p) => [p.x, p.y, p.z]), 3)); q = toCreasedNormals(q, 0.7); const k = q.attributes.position.count;
+        q.setAttribute('teinte', new THREE.Float32BufferAttribute(Array.from({ length: k }, () => teinte).flat(), 4)); q.setAttribute('loc', new THREE.Float32BufferAttribute(pts.flatMap((p) => [p.y * 1 + dec, p.x, p.z]), 3)); restes.push(q); continue;
+      }
+      const mi = V(); for (const p of uniques.values()) mi.add(p); mi.divideScalar(8);
+      const cotes = axes.map((a) => ({ a, h: Math.max(...pts.map((p) => V().subVectors(p, mi).dot(a))) })).sort((a, b) => b.h - a.h), min = cotes[2].h * 2, r = Math.min(0.034, Math.max(0.003, min * (m === 1 ? 0.2 : 0.17))), flou = m === 1 ? Math.min(0.02, min * 0.09) : m === 2 ? Math.min(0.006, min * 0.05) : 0;
+      const S = [-1, 1], coin = new Map<string, THREE.Vector3>(); for (const a of S) for (const b of S) for (const d of S) { const p = mi.clone(); [a, b, d].forEach((q, i) => p.addScaledVector(cotes[i].a, q * cotes[i].h + (al() - 0.5) * 2 * flou)); coin.set(`${a}${b}${d}`, p); }
+      const pointe = (q: number[], i: number) => { const p = coin.get(q.join(''))!.clone(); for (let j = 0; j < 3; j++) if (j !== i) p.addScaledVector(cotes[j].a, -q[j] * r); return { p, n: cotes[i].a.clone().multiplyScalar(q[i]) }; };
+      const tri = (...v: { p: THREE.Vector3; n: THREE.Vector3 }[]) => { const f = V().crossVectors(V().subVectors(v[1].p, v[0].p), V().subVectors(v[2].p, v[0].p)), dehors = V().add(v[0].p).add(v[1].p).add(v[2].p).divideScalar(3).sub(mi); if (f.dot(dehors) < 0) v = [v[0], v[2], v[1]]; for (const { p, n } of v) { P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); T.push(...teinte); const d = V().subVectors(p, mi); L.push(d.dot(cotes[0].a) + dec, d.dot(cotes[1].a) + dec, d.dot(cotes[2].a)); } };
+      const met = (q: number[], i: number, v: number) => q.map((x, j) => (j === i ? v : x));
+      for (let i = 0; i < 3; i++) { const j = (i + 1) % 3, k = (i + 2) % 3;
+        for (const s0 of S) { const f = S.flatMap((a) => S.map((b) => pointe(met(met(met([0, 0, 0], i, s0), j, a), k, b), i))); tri(f[0], f[1], f[2]); tri(f[1], f[3], f[2]); }
+        for (const a of S) for (const b of S) { const q0 = met(met(met([0, 0, 0], j, a), k, b), i, -1), q1 = met(q0, i, 1), e = [pointe(q0, j), pointe(q1, j), pointe(q0, k), pointe(q1, k)]; tri(e[0], e[1], e[2]); tri(e[1], e[3], e[2]); } }
+      for (const a of S) for (const b of S) for (const d of S) tri(pointe([a, b, d], 0), pointe([a, b, d], 1), pointe([a, b, d], 2));
+    }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('teinte', new THREE.Float32BufferAttribute(T, 4)); g.setAttribute('loc', new THREE.Float32BufferAttribute(L, 3));
+  return mergeGeometries([...(P.length ? [g] : []), ...restes])!;
+}
+
+const BRUIT = `
+  float hs(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float br(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1., 0.)), f.x), mix(hs(i + vec2(0., 1.)), hs(i + vec2(1., 1.)), f.x), f.y); }
+  float fb(vec2 p){ return br(p) * .55 + br(p * 2.1 + 3.7) * .3 + br(p * 4.3 + 9.1) * .15; }`;
+// Liseré froid qui détache les volumes du fond, comme une lampe placée derrière la table.
+const LISERE = (f: string) => `#include <opaque_fragment>`.replace('#include', `{ vec3 vw = normalize(vViewPosition); float ri = pow(1. - max(dot(normal, vw), 0.), 3.2); vec3 nw = inverseTransformDirection(normal, viewMatrix); outgoingLight += vec3(.34, .52, .72) * ri * ${f} * smoothstep(-.2, .7, nw.y + .35 * -nw.z); if (!(dot(outgoingLight, vec3(1.)) < 1e4)) outgoingLight = vec3(0.); outgoingLight = clamp(outgoingLight, 0., 6.); }\n#include`);
+
+/** Matière des objets sculptés : bois veiné, pierre moussue, métal usé, arêtes éclaircies au pinceau. */
+export function peinture() {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 teinte; attribute vec3 loc; varying vec4 vT; varying vec3 vL, vB, vM;').replace('#include <project_vertex>', '#include <project_vertex>\nvT = teinte; vL = loc; vB = mat3(modelMatrix) * normal; vM = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vT; varying vec3 vL, vB, vM; float rug = .8, met = 0.; ${BRUIT}`)
+      .replace('#include <color_fragment>', `
+        float k = floor(vT.a + .5), usure = smoothstep(.04, .26, 1. - length(vB)); vec3 nw = normalize(vB), col = vT.rgb; float gros = fb(vM.xz * 1.7 + vM.y * 1.3);
+        if (k < 1.5) { // pierre : aplats irréguliers, fissures, mousse sur le dessus
+          float a = fb(vL.xy * 5. + vL.z * 7.), f = abs(fb(vL.xy * 3.1 + vL.z * 4. + 7.) - .5); col *= .62 + a * .8; col *= mix(.55, 1., smoothstep(.0, .022, f + .05 * step(.46, fb(vL.xy * 1.3 + 2.)))); col = mix(col, col * vec3(.86, .95, 1.12), gros * .6); rug = .92;
+          float mo = smoothstep(.50, .66, fb(vM.xz * 2.3 + 4.) + nw.y * .13 - .06) * smoothstep(.35, .8, nw.y); col = mix(col, vec3(.105, .125, .045) * (.6 + a * 1.1), mo * .85);
+          col = mix(col, vT.rgb * 1.75 + .03, usure * (.35 + .5 * a)); }
+        else if (k < 2.5) { // bois : veines dans la longueur de la planche
+          vec2 q = vec2(vL.x * 1.5, (vL.y + vL.z) * 17.); q.y += (fb(vec2(vL.x * 2.2, vL.y * 3.)) - .5) * 5.; float v = fb(q), noeud = smoothstep(.09, .02, abs(fract(q.y * .5) - .5) * (.4 + v)); col *= .58 + v * .92; col *= 1. - noeud * .38; rug = .72; col = mix(col, vT.rgb * vec3(1.95, 1.75, 1.45), usure * (.4 + .5 * v)); }
+        else if (k < 3.5) { float a = fb(vL.xy * 9. + vL.z * 5.); col *= .6 + a * .8; met = .55; rug = .42 + a * .3; col = mix(col, vT.rgb * 2.2 + .05, usure * .75); }
+        else if (k < 4.5) { col *= .34 + .62 * smoothstep(.1, 1.1, vM.y + gros * .4); col *= .85 + .4 * fract(vL.x * 3.7); rug = .8; }
+        else if (k < 8.5) { float a = fb(vL.xy * 7. + vL.z * 6.); col *= .78 + a * .45; float ecaille = smoothstep(.70, .74, fb(vL.xy * 11. + 3.)); col = mix(col, vec3(.10, .08, .065), ecaille * .7); rug = .5 + a * .25; col = mix(col, vT.rgb * 1.6 + .04, usure * .7); }
+        if (k < 8.5) { col *= mix(.55, 1., smoothstep(-.02, .45, vM.y)); col *= .90 + .22 * nw.y; }
+        diffuseColor.rgb = col;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = met;')
+      .replace('#include <opaque_fragment>', LISERE('(k < 1.5 ? .16 : .34) * (.3 + diffuseColor.rgb * 2.)').replace('#include', 'if (k > 8.5) outgoingLight = vT.rgb * vec3(2.1, 1.8, 1.7);\n#include'));
+  };
+  m.customProgramCacheKey = () => 'peinture'; return m;
+}
+/** Figurine : les textures du PC, sans trait d'encre, avec un pinceau plus contrasté et le liseré. */
+export function peau(p: THREE.MeshStandardMaterial) {
+  const m = new THREE.MeshStandardMaterial({ map: p.map, normalMap: p.normalMap, roughnessMap: p.roughnessMap, metalnessMap: p.metalnessMap, roughness: 0.95, metalness: 0.45, side: THREE.DoubleSide, normalScale: new THREE.Vector2(1.5, 1.5) }); m.map!.anisotropy = 8;
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <project_vertex>', '#include <project_vertex>\nvH = (modelMatrix * vec4(transformed, 1.)).y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <color_fragment>', 'vec3 c0 = diffuseColor.rgb; float lu = dot(c0, vec3(.3, .55, .15)); c0 = mix(vec3(lu), c0, 1.08); diffuseColor.rgb = max(c0, 0.) * 1.5 * mix(.62, 1.08, smoothstep(.1, 1.1, vH));').replace('#include <opaque_fragment>', LISERE('.75 * (.25 + diffuseColor.rgb * 2.2)')); };
+  m.customProgramCacheKey = () => 'peau'; return m;
+}
