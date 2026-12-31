@@ -15,7 +15,7 @@ import { arsenal, type ElementArme } from '../arsenal';
 import { secondeAttaque } from '../sorts';
 import { PERSOS } from './equipement';
 import { SOLS, solDalles, solPave } from './sol';
-import { arme, enMain, onde, voisines, PAROIS, PORTES, type Bord, BOUCHES, CACHES, CHEMINEES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, libreDecor, lumiere, type Etat, type Fait } from './regles';
+import { arme, enMain, onde, voisines, PAROIS, PORTES, type Bord, BOUCHES, CACHES, CHEMINEES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, libreDecor, lumiere, type Etat, type Fait, type Intention } from './regles';
 
 type V3 = THREE.Vector3; type C3 = [number, number, number];
 const K = 0.74, SOL = 0.005, DESSUS = 0.107, TEINTE: Record<string, C3> = { neutre: OR, feu: FEU, eau: AZUR, air: [1.25, 2.4, 2.2], terre: [0.78, 1.35, 0.24] };
@@ -73,8 +73,8 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
         if (s > .5) { vec3 k = s < 1.5 ? vec3(.2, 1.7, 1.5) : s < 2.5 ? vec3(2.4, 1.1, .2) : s < 3.5 ? vec3(2.4, .35, .2) : vec3(.9, 1.9, .5); float b = bord(q.g, c, f, 1, .07), z = (.16 + .05 * sin(t * 3.)) * (q.r < .1 ? .5 : 1.); z += sg; col = mix(col * a, k, max(z, b)) / max(a + z, .001) * step(.001, a + z); a = max(a, max(z, b * .95)); col = mix(col, k, max(b, q.r < .1 ? .1 + sg : .7)); }
         if (distance(c, vu) < .1 && libre > .5) { a = max(a, .3); col = mix(col, vec3(1.8, 1.9, 1.7), smoothstep(.09, .05, g) * .9 + .15); }
         gl_FragColor = vec4(col, a); }` })); sol.position.set(L / 2, 0.034, H / 2); sol.renderOrder = 1; scene.add(sol);
-  let zone = new Set<number>(), choix = new Map<number, number>(), dernier: Etat | null = null;
-  const peintCases = (E: Etat) => { for (let c = 0; c < L * H; c++) { const l = lumiere(E, c); donnees[c * 4] = l > 0 ? 255 : l < 0 ? 0 : 128; donnees[c * 4 + 1] = (choix.get(c) ?? (feux.includes(c) ? 3 : 0)) * 60; donnees[c * 4 + 2] = libreDecor(c) ? 255 : 0; donnees[c * 4 + 3] = zone.has(c) ? 0 : 255; } cases.needsUpdate = true; };
+  let trace = new Set<number>(), zone = new Set<number>(), choix = new Map<number, number>(), dernier: Etat | null = null;
+  const peintCases = (E: Etat) => { for (let c = 0; c < L * H; c++) { const l = lumiere(E, c); donnees[c * 4] = l > 0 ? 255 : l < 0 ? 0 : 128; donnees[c * 4 + 1] = (trace.has(c) ? 3 : choix.get(c) ?? (feux.includes(c) ? 3 : 0)) * 60; donnees[c * 4 + 2] = libreDecor(c) ? 255 : 0; donnees[c * 4 + 3] = zone.has(c) ? 0 : 255; } cases.needsUpdate = true; };
 
   // --- figurines ---
   const halo = new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, d = x.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, '#fff'); d.addColorStop(0.25, '#ffffff66'); d.addColorStop(1, '#ffffff00'); x.fillStyle = d; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -153,6 +153,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
         await refait(E.decor); choc = Math.max(choc, 0.14); for (const c of f.cases) { M.fumee(lieu(c, 0.15), 9, 0.26); M.bris(lieu(c, 0.2), 12, [0.3, 0.28, 0.25]); } const bout = lieu(f.cases[f.cases.length - 1], 0.3); M.flash(bout, OR, 24, 0.5); M.seme(50, { ou: bout, dans: 0.2, c: OR, taille: 0.02, vie: 1, vite: 2.2, poids: 4 }); ecrit(lieu(f.cases[0], 1.4), 'Réverbère abattu', 'bien'); await attends(0.5);
       }
       else if (f.t === 'protege') { const p = pions.get(f.h); if (p) ecrit(tete(p).setY(p.haut + 0.45), f.texte, 'bien'); await attends(0.3); }
+      else if (f.t === 'signe') { const p = pions.get(f.e); if (!p) continue; await p.occupe; suis(cl(Math.floor(p.ou.x), Math.floor(p.ou.z))); ecrit(tete(p).setY(p.haut + 0.45), f.texte, 'bien'); await attends(0.3); }
       else if (f.t === 'phase') { await Promise.all([...pions.values()].map((p) => p.occupe)); dit(f.nom, true, true); await attends(0.55); }
       else if (f.t === 'dit') { dit(f.texte, !!f.fort, false); if (f.fort) await attends(0.5); }
       else if (f.t === 'vague') dit(`Vague en préparation : ${VAGUES[f.id].nom}`, false, false);
@@ -174,6 +175,18 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   }
   /** Ce que ferait un bruit : la zone où il s'entend, et les Éteints qui répondront. */
   const ecoute = (c: number, n: number, qui: Set<number>) => { zone = new Set(); if (n) { const d = onde(c); for (let k = 0; k < L * H; k++) if (d[k] <= n * 3) zone.add(k); uSol.on.value.set(X(c) + 0.5, Z(c) + 0.5); } for (const p of pions.values()) if (!p.heros) p.el.classList.toggle('alerte', qui.has(p.cle as number)); if (dernier) peintCases(dernier); };
+  /** Les intentions : une étiquette sur chaque Éteint qui menace, et une sur chaque lampe en danger. */
+  let signes: { p: Pion; el: HTMLElement }[] = [];
+  const previens = (m: Map<number, Intention> | null) => {
+    for (const q of signes) q.el.remove(); signes = []; if (dernier) dernier.lampes.forEach((a, i) => { if (a) { panneaux[i].el.hidden = true; panneaux[i].el.classList.remove('menace'); } }); if (!m) return;
+    for (const [n, I] of m) {
+      const p = pions.get(n); if (!p) continue; const t = I.quoi === 'frappe' ? `${HEROS[I.h!].nom} -${I.n}` : I.quoi === 'eteint' ? 'Éteint la lampe' : I.quoi === 'casse' ? 'Casse la lampe' : I.quoi === 'cogne' ? `Barricade -${I.n}` : '';
+      for (const [texte, sorte] of [[t, I.quoi], [I.reforme ? '+1 Mouché' : '', 'reforme']]) if (texte) signes.push({ p, el: etiquette(`intention ${sorte}${t && I.reforme && sorte === 'reforme' ? ' deux' : ''}`, texte) });
+      if (I.i !== undefined && dernier?.lampes[I.i]) { const e = panneaux[I.i].el; e.hidden = false; e.classList.add('menace'); e.classList.remove('cassee'); e.textContent = I.quoi === 'casse' ? 'va être cassée' : "va s'éteindre"; }
+    }
+  };
+  /** Le chemin d'un Éteint, dessiné sur le sol. */
+  const chemine = (l: number[]) => { trace = new Set(l); if (dernier) peintCases(dernier); };
   /** Cases proposées au joueur : 1 avancer, 2 attaquer, 3 danger, 4 aider. */
   const propose = (m: Map<number, number>) => { choix = m; if (dernier) peintCases(dernier); };
 
@@ -202,9 +215,9 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     lampes.forEach((l, i) => { l.force += (+etatLampes[i] - l.force) * Math.min(1, dt * 5); l.l.intensity = 15 * l.force * (1 + Math.sin(uSol.t.value * 7 + i * 2) * 0.04); });
     for (const q of [...pions.values(), ...morts]) { q.a.maj(dt); q.ars?.anime(dt, !q.tombe); const p = q.a.pose, s = Math.sin(q.tour), c = Math.cos(q.tour); let e = q.vise - q.g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); q.g.rotation.y += e * Math.min(1, dt * 11); if (!q.a.occupe) { q.tour = q.vise; q.recul.multiplyScalar(Math.exp(-dt * 4)); }
       q.g.position.set(q.ou.x + q.recul.x + s * p.va[1] + c * p.va[0], SOL - p.sombre[0] + p.saut[0] * K, q.ou.z + q.recul.z + c * p.va[1] - s * p.va[0]); const f = Math.max(0, p.f[0]), u = q.u; u.fond.value = f; u.essaim.value = p.e[0]; u.temps.value += dt; u.coup.value.w *= Math.exp(-dt * 7); q.corps.material = f > 0.002 ? q.efface : q.normal; q.corps.castShadow = f < 0.5; q.o.visible = f < 0.995; for (const l of q.lueurs) l.material.opacity = 0.34 * (1 - f) * (q.tombe ? 0.15 : 1); if (q.el.isConnected) pose(q.el, v.copy(q.g.position).setY(q.haut + 0.16)); }
-    for (const f of flottants) { f.t += dt; pose(f.el, f.ou, -34 * f.t); f.el.style.opacity = String(Math.min(1, (1.5 - f.t) * 3)); if (f.t > 1.5) { f.el.remove(); flottants.delete(f); } } for (const p of panneaux) if (!p.el.hidden) pose(p.el, p.ou); if (vagueEl) pose(vagueEl.el, vagueEl.ou);
+    for (const f of flottants) { f.t += dt; pose(f.el, f.ou, -34 * f.t); f.el.style.opacity = String(Math.min(1, (1.5 - f.t) * 3)); if (f.t > 1.5) { f.el.remove(); flottants.delete(f); } } for (const q of signes) pose(q.el, v.copy(q.p.g.position).setY(q.p.haut + 0.16), q.el.classList.contains('deux') ? -34 : -15); for (const p of panneaux) if (!p.el.hidden) pose(p.el, p.ou); if (vagueEl) pose(vagueEl.el, vagueEl.ou);
     if (feux.length && (braise -= dt) <= 0) { braise = 0.05; for (const c of feux) M.seme(5, { ou: lieu(c, 0.06), dans: 0.36, c: FEU, taille: 0.075, vie: 0.6, vite: 0.35, poids: -1.6 }); } D.maj(dt); M.maj(dt); if (suit) { depuisCam.copy(but).sub(cam.target).setY(0); if (depuisCam.length() < 0.05) suit = false; depuisCam.multiplyScalar(1 - Math.exp(-dt * 4.5)); cam.target.add(depuisCam); camera.position.add(depuisCam); } cam.update(); paire = !paire; lune.shadow.needsUpdate = paire; secoue.set(Math.sin(t * 0.071) * choc, Math.sin(t * 0.083 + 1) * choc, 0); camera.position.add(secoue); camera.updateMatrixWorld(); final.rend(); camera.position.sub(secoue); images++; if (t - depuis > 1000) { mesure.ips = Math.round(images * 1000 / (t - depuis)); images = 0; depuis = t; if (!document.hidden) regle(mesure.ips); }
   }; id = requestAnimationFrame(image);
-  return { quadrille, joue, synchro, propose, ecoute, recentre, suis, mesure, pions, des: D, vide() { D.vide(); for (const p of [...pions.values(), ...morts]) retire(p); pions.clear(); choix.clear(); }, surClic(f: (c: number) => void) { clic = f; }, surSurvol(f: (c: number) => void) { surCase = f; }, surDit(f: typeof dit) { dit = f; }, vitesse(x: number) { vite = x; },
+  return { quadrille, joue, synchro, propose, previens, chemine, ecoute, recentre, suis, mesure, pions, des: D, vide() { D.vide(); for (const p of [...pions.values(), ...morts]) retire(p); pions.clear(); choix.clear(); trace.clear(); previens(null); }, surClic(f: (c: number) => void) { clic = f; }, surSurvol(f: (c: number) => void) { surCase = f; }, surDit(f: typeof dit) { dit = f; }, vitesse(x: number) { vite = x; },
     detruire() { cancelAnimationFrame(id); veille.disconnect(); toile.removeEventListener('pointerdown', bas); toile.removeEventListener('pointerup', hautP); toile.removeEventListener('pointermove', survol); cam.dispose(); D.detruire(); M.detruire(); for (const p of [...pions.values(), ...morts]) retire(p); calque.replaceChildren(); scene.traverse((o: any) => o.geometry?.dispose()); cases.dispose(); final.detruire(); rendu.dispose(); } };
 }
