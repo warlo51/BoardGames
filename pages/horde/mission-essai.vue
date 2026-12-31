@@ -119,7 +119,7 @@
           <li><b>Barricader :</b> avec des planches, une action ferme une porte et fait 1 bruit. Elle tient 6 dégâts. Les Éteints font le tour s'il est court, sinon ils la frappent. Le bruit la traverse, mais porte 3 cases de moins. Une planche bouche aussi une cheminée.</li>
           <li><b>Percer un mur :</b> avec la barre à brèche, deux actions et 3 bruits. Le passage reste ouvert pour tout le monde, Conduits compris.</li>
           <li><b>Renverser un réverbère :</b> deux actions et 3 bruits, sans objet. Il fait 4 dégâts sur trois cases et en bloque deux. La lampe est perdue et la suie monte de 1. Il faut garder assez de lampes pour gagner.</li>
-          <li><b>Expérience :</b> vaincre un Éteint rapporte de 1 à 4 points, et 1 point aux alliés qui l'ont blessé. Rallumer une lampe, relever un allié ou rendre 3 cœurs d'un coup rapporte 1 point.</li>
+          <li><b>Expérience :</b> vaincre un Éteint rapporte de 1 à 4 points, et 1 point aux alliés qui l'ont blessé. Rallumer une lampe, relever un allié ou rendre 3 cœurs d'un coup rapporte 1 point. Fournaud gagne aussi 1 point à chaque coup reçu à la place d'un allié.</li>
           <li><b>Niveaux :</b> à 8 points, le héros choisit une voie et reçoit son premier don. Il en reçoit d'autres à 22 et 42 points. Ses dons se lisent dans « Sac et armes ».</li>
           <li><b>Pas dans cet essai :</b> l'expérience ne passe pas encore d'une partie à l'autre.</li></ul></div>
     </section>

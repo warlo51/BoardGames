@@ -374,6 +374,7 @@ function blesse(E: Etat, e: Ennemi, vise: Heros, F: Fait[], defi = false) {
   if (n && h.bouclier) { const a = Math.min(n, h.bouclier); n -= a; h.bouclier -= a; garde.push(`Le bouclier absorbe ${a}`); }
   const O = E.heros.find((q) => q.id === 'odalie' && q !== h && debout(q) && don(q, 'lueur', 3) && !q.unique); if (n >= h.pv && O && lumiere(E, h.c) > 0) { n = h.pv - 1; O.unique = true; garde.push('Dernière braise : il reste debout'); }
   if (touche && don(h, 'brasier', 1)) h.charge = true;
+  if (tank && touche) tank.xp++;
   h.pv = Math.max(0, h.pv - n); F.push({ t: 'coup', de: j, il: Math.max(2, Math.min(6, 4 + lumiere(E, vise.c))), e: e.n, h: h.id, vise: vise.id, touche, crit, degats: n }); for (const texte of garde) F.push({ t: 'protege', h: h.id, texte });
   if (n) { if (e.t === 'cireux') h.englue = h.joue ? 2 : 1; if (e.t === 'nuee') h.aveugle = h.joue ? 2 : 1; if (h.id === 'isaure' && n >= 4) h.fele = true; }
   if (!h.pv) { h.terre = 3; h.rempart = false; h.englue = h.aveugle = 0; F.push({ t: 'tombe', h: h.id }); monte(E, 1, F); }
