@@ -1,9 +1,9 @@
 // L'équipement des Éteints : des données, aucune règle. Butin commun, matériel réservé à chaque héros (liste 08 bis) et six combinaisons.
 import type { Element } from './regles';
-/** `usure` : marques d'une arme, ou utilisations déjà dépensées d'un accessoire. `reste` : ce que le plastron peut encore absorber. */
+/** `usure` : marques d'une arme, ou utilisations déjà dépensées d'un accessoire. `reste` : ce que le plastron peut encore absorber, ou les planches qui restent. */
 export interface Piece { n: number; id: string; el: Element; rang: 0 | 1 | 2 | 3; usure: number; reste?: number }
-/** `arme` se tient en main, `porte` agit tant qu'il est dans le sac, `objet` s'utilise une fois. */
-export interface Commun { nom: string; genre: 'arme' | 'porte' | 'objet'; texte: string; deg?: number; por?: number; bruit?: number; el?: Element; crit5?: true; ligne?: true; pile?: number }
+/** `arme` se tient en main, `porte` agit tant qu'il est dans le sac, `objet` s'utilise une fois, `outil` sert à changer le décor. */
+export interface Commun { nom: string; genre: 'arme' | 'porte' | 'objet' | 'outil'; texte: string; deg?: number; por?: number; bruit?: number; el?: Element; crit5?: true; ligne?: true; pile?: number }
 export const COMMUNS: Record<string, Commun> = {
   'masse-pave': { nom: 'Masse-pavé', genre: 'arme', deg: 6, por: 1, bruit: 2, texte: 'Lourde et bruyante.', pile: 1 },
   'croc-gouttiere': { nom: 'Croc de gouttière', genre: 'arme', deg: 4, por: 2, bruit: 1, texte: "Tire la cible d'une case.", pile: 1 },
@@ -19,6 +19,8 @@ export const COMMUNS: Record<string, Commun> = {
   'boite-grelots': { nom: 'Boîte à grelots', genre: 'objet', texte: 'Fait un bruit de 4, à 5 cases au plus.', pile: 2 },
   'fiole-huile': { nom: "Fiole d'huile", genre: 'objet', texte: 'Enflamme une case à 4 cases au plus, pour la ronde : 2 dégâts de feu à chaque Éteint qui y passe. Sert aussi à combiner.', pile: 2 },
   'pain-cire': { nom: 'Pain de cire', genre: 'objet', texte: "Efface l'usure de l'arme tenue.", pile: 2 },
+  'planches-clous': { nom: 'Planches et clous', genre: 'outil', texte: 'De quoi barricader deux portes, ou boucher une cheminée.', pile: 1 },
+  'barre-breche': { nom: 'Barre à brèche', genre: 'outil', texte: "Perce un mur. Ne s'use pas." },
   'lame-feu': { nom: 'Lame de feu', genre: 'arme', deg: 5, por: 1, bruit: 0, el: 'feu', crit5: true, texte: 'Critique sur 5 ou 6. Fait fondre toute la cire.' },
   'volet-phare': { nom: 'Volet-phare', genre: 'porte', texte: 'Chaque coup reçu fait 1 dégât de moins, sans descendre sous 1. Éclaire 3 cases devant soi.' },
   'masse-grelots': { nom: 'Masse à grelots', genre: 'arme', deg: 7, por: 1, bruit: 4, texte: "Très forte, et toute la rue l'entend." },

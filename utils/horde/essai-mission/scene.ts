@@ -15,7 +15,7 @@ import { arsenal, type ElementArme } from '../arsenal';
 import { secondeAttaque } from '../sorts';
 import { PERSOS } from './equipement';
 import { SOLS, solDalles, solPave } from './sol';
-import { arme, enMain, BOUCHES, CACHES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, libreDecor, lumiere, marche, type Etat, type Fait } from './regles';
+import { arme, enMain, onde, voisines, PAROIS, PORTES, type Bord, BOUCHES, CACHES, CHEMINEES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, libreDecor, lumiere, type Etat, type Fait } from './regles';
 
 type V3 = THREE.Vector3; type C3 = [number, number, number];
 const K = 0.74, SOL = 0.005, DESSUS = 0.107, TEINTE: Record<string, C3> = { neutre: OR, feu: FEU, eau: AZUR, air: [1.25, 2.4, 2.2], terre: [0.78, 1.35, 0.24] };
@@ -31,16 +31,32 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   const mat = peinture(), fin = profondeur(); mat.userData.u.guerre.value = 1; P.foyers.forEach((f, i) => mat.userData.u.foyers.value[i].fromArray(f));
   const lots = new Map<string, Pose[]>(); for (const p of P.decor()) lots.get(p[0])?.push(p) ?? lots.set(p[0], [p]); const objets = new Map<string, Promise<THREE.BufferGeometry>>(), m0 = new THREE.Object3D(), moule = (id: string) => { if (!objets.has(id)) objets.set(id, ch.loadAsync(`/horde/3d/decor/${id}.glb`).then((g) => sculpte(g.scene))); return objets.get(id)!; };
   const seul = async (id: string, c: number, tour = 0) => { const g = new THREE.Mesh(await moule(id), mat); g.position.set(X(c) + 0.5, 0, Z(c) + 0.5); g.rotation.y = tour * Math.PI / 180; g.castShadow = g.receiveShadow = true; scene.add(g); return g; };
-  const tous = [...Object.keys(HEROS), ...Object.keys(ENNEMIS)], sur = lots.size + tous.length + LAMPES.length + CACHES.length; let faits = 0; const compte = <T>(p: Promise<T>) => p.then((v) => { avance(++faits, sur); return v; });
+  const tous = [...Object.keys(HEROS), ...Object.keys(ENNEMIS)], sur = lots.size + 3 + tous.length + LAMPES.length + CACHES.length; let faits = 0; const compte = <T>(p: Promise<T>) => p.then((v) => { avance(++faits, sur); return v; });
+  const poseesPar = new Map<string, { o: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }>(), coin = (x: number, z: number) => `${x.toFixed(2)},${z.toFixed(2)}`;
   const lampes: { oui: THREE.Mesh; non: THREE.Mesh; l: THREE.PointLight; force: number }[] = [], caches: THREE.Mesh[] = [];
   const poses = [...lots.values()].flat(), ancien: THREE.Object3D[] = solPave(P, poses, mat, fin), dalles = solDalles(P, poses, mat, fin); scene.add(...ancien, ...dalles);
   await Promise.all([
-    ...[...lots].map(([id, ou]) => compte(moule(id).then((g) => { const o = new THREE.InstancedMesh(g, mat, ou.length); ou.forEach(([, x, z, tour = 0, y = 0], i) => { m0.position.set(x, y, z); m0.rotation.y = tour * Math.PI / 180; m0.updateMatrix(); o.setMatrixAt(i, m0.matrix); }); o.computeBoundingSphere(); if (SOLS[id]) ancien.push(o); o.castShadow = !id.startsWith('sol-'); o.receiveShadow = true; const p = new THREE.InstancedMesh(g, fin, ou.length); p.instanceMatrix = o.instanceMatrix; p.boundingSphere = o.boundingSphere; p.renderOrder = -1; if (SOLS[id]) ancien.push(p); scene.add(o, p); }))),
+    ...[...lots].map(([id, ou]) => compte(moule(id).then((g) => { const o = new THREE.InstancedMesh(g, mat, ou.length); ou.forEach(([, x, z, tour = 0, y = 0], i) => { m0.position.set(x, y, z); m0.rotation.y = tour * Math.PI / 180; m0.updateMatrix(); o.setMatrixAt(i, m0.matrix); if (id.startsWith('mur-')) poseesPar.set(coin(x, z), { o, i, m: m0.matrix.clone() }); }); o.computeBoundingSphere(); if (SOLS[id]) ancien.push(o); o.castShadow = !id.startsWith('sol-'); o.receiveShadow = true; const p = new THREE.InstancedMesh(g, fin, ou.length); p.instanceMatrix = o.instanceMatrix; p.boundingSphere = o.boundingSphere; p.renderOrder = -1; if (SOLS[id]) ancien.push(p); scene.add(o, p); }))),
+    ...['mur-porte-barricadee', 'mur-perce', 'reverbere-tombe'].map((id) => compte(moule(id))),
     ...tous.map((id) => compte(ch.loadAsync(`/horde/3d/eteints/${id}.glb`).then((g) => { modeles.set(id, g.scene); }))),
     ...LAMPES.map((q, i) => compte(Promise.all((P.lampes[i].modele === 'socle' ? ['lampe-socle-allumee', 'lampe-socle'] : ['reverbere-crosse', 'reverbere-crosse-eteint']).map((m) => seul(m, q.c, P.lampes[i].tour))).then(([oui, non]) => { const l = new THREE.PointLight('#ffbf80', 0, 6.5, 1.6); l.position.set(X(q.c) + 0.5, 1.75, Z(q.c) + 0.5); scene.add(l); lampes[i] = { oui, non, l, force: 0 }; }))),
     ...CACHES.map((c, i) => compte(seul(P.caches[i].modele, c, P.caches[i].tour).then((o) => { o.position.x += P.caches[i].dx ?? 0; caches[i] = o; }))),
   ]);
   const fond = new THREE.Mesh(new THREE.CircleGeometry(90, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#1a2024', roughness: 1 })); fond.position.set(L / 2, -0.2, H / 2); fond.receiveShadow = true; scene.add(fond);
+
+  // --- ce qui se casse : l'état du décor devient des objets posés, et cache le mur ou la porte d'origine ---
+  const lieuBord = (b: Bord): [number, number, number] => (b.d === 's' ? [X(b.a) + 0.5, Z(b.a) + 1, 0] : [X(b.a) + 1, Z(b.a) + 0.5, Math.PI / 2]), refaits = new Map<string, THREE.Object3D>();
+  const planches = (() => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ name: '8A5A32' }), n = new THREE.MeshStandardMaterial({ name: '6B4224' }); [[0.22, 0.05], [0.5, -0.07], [0.8, 0.09]].forEach(([y, r], i) => { const p = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.17, 0.06), i % 2 ? n : m); p.position.set(0, y, 0.02 * i); p.rotation.z = r; g.add(p); }); const v = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.98, 0.06), n); v.position.set(-0.3, 0.5, 0.09); v.rotation.z = 0.06; g.add(v); return sculpte(g); })();
+  const pose1 = (g: THREE.BufferGeometry, x: number, z: number, tour: number, y = 0) => { const o = new THREE.Mesh(g, mat); o.position.set(x, y, z); o.rotation.y = tour; o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
+  async function refait(D: Etat['decor']) {
+    const veut = new Map<string, () => Promise<THREE.Object3D>>(), cache = new Set<string>(); const bord = (b: Bord, id: string, k: string) => { const [x, z, t] = lieuBord(b); cache.add(coin(x, z)); veut.set(k, async () => pose1(await moule(id), x, z, t)); };
+    for (const [i] of D.barres) bord(PORTES[i], 'mur-porte-barricadee', `b${i}`); for (const i of D.trous) bord(PAROIS[i], 'mur-perce', `t${i}`);
+    for (const { i, cases } of D.chutes) veut.set(`l${i}`, async () => { const dx = X(cases[0]) - X(LAMPES[i].c), dz = Z(cases[0]) - Z(LAMPES[i].c); return pose1(await moule('reverbere-tombe'), X(LAMPES[i].c) + 0.5 + dx * 1.45, Z(LAMPES[i].c) + 0.5 + dz * 1.45, Math.atan2(-dz, dx), 0.12); });
+    for (const i of D.bouchees) veut.set(`c${i}`, async () => { const c = CHEMINEES[i], v = voisines(c).sort((a, b) => Math.abs(X(a) - X(c)) - Math.abs(X(b) - X(c))).find((q) => libreDecor(q))!, dx = X(v) - X(c), dz = Z(v) - Z(c); return pose1(planches, X(c) + 0.5 + dx * 0.4, Z(c) + 0.5 + dz * 0.4, Math.atan2(dx, dz)); });
+    for (const [k, o] of refaits) if (!veut.has(k)) { scene.remove(o); refaits.delete(k); } const nul = new THREE.Matrix4().makeScale(0, 0, 0); for (const [k, q] of poseesPar) { q.o.setMatrixAt(q.i, cache.has(k) ? nul : q.m); q.o.instanceMatrix.needsUpdate = true; }
+    for (const [k, f] of veut) if (!refaits.has(k)) { const o = await f(); if (refaits.has(k)) scene.remove(o); else refaits.set(k, o); }
+    LAMPES.forEach((_, i) => { if (D.chutes.some((q) => q.i === i)) { lampes[i].oui.visible = lampes[i].non.visible = false; } });
+  }
 
   // --- cases : lumière, noir, choix possibles ---
   const donnees = new Uint8Array(L * H * 4), cases = new THREE.DataTexture(donnees, L, H); cases.magFilter = cases.minFilter = THREE.NearestFilter; const uSol = { d: { value: cases }, t: { value: 0 }, vu: { value: new THREE.Vector2(-9, -9) }, on: { value: new THREE.Vector2() }, trait: { value: 0.3 } };
@@ -125,6 +141,17 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
       else if (f.t === 'main') { const p = pions.get(f.h)!; arme3d(p, E); M.onde(p.g.position.clone().setY(0.04), { c: OR, r: 0.6, duree: 0.4 }); }
       else if (f.t === 'brule') { const p = pions.get(f.e); if (!p) continue; await p.occupe; encaisse(p, f.degats, false, p.g.position.clone().add(new THREE.Vector3(0, 0, 0.5)), FEU); if (f.mort) meurt(p); await attends(0.35); }
       else if (f.t === 'feu') { const p = pions.get(f.h)!, ou = lieu(f.c, 0.1); regarde(p, ou); M.flash(ou, FEU, 18, 0.5); M.onde(ou, { c: FEU, r: 0.8, duree: 0.5 }); feux = [...feux, f.c]; peintCases(E); await attends(0.5); }
+      else if (f.t === 'decor') {
+        const b = f.quoi === 'bouche' ? null : f.quoi === 'perce' ? PAROIS[f.i] : PORTES[f.i], [x, z] = b ? lieuBord(b) : [X(CHEMINEES[f.i]) + 0.5, Z(CHEMINEES[f.i]) + 0.5], ou = new THREE.Vector3(x, 0.8, z), p = f.h ? pions.get(f.h) : undefined; suis(cl(Math.min(L - 1, Math.floor(x)), Math.min(H - 1, Math.floor(z))));
+        const effet = () => { void refait(E.decor); M.bris(ou, f.quoi === 'perce' ? 40 : 16, f.quoi === 'perce' ? [0.3, 0.28, 0.25] : [0.3, 0.18, 0.08]); M.fumee(ou.clone().setY(0.3), f.quoi === 'perce' ? 16 : 6, 0.26); if (f.quoi === 'perce' || f.quoi === 'cede') choc = Math.max(choc, 0.08); ecrit(ou.clone().setY(1.9), { barre: 'Barricadée', ote: 'Dégagée', cede: 'La barricade cède', perce: 'Mur percé', bouche: 'Cheminée bouchée' }[f.quoi], f.quoi === 'cede' ? 'mal' : 'bien'); };
+        if (p && f.quoi === 'perce') await agit(p, 'attaque', null, ou, effet); else { if (p) regarde(p, ou); await attends(0.2); effet(); } await attends(0.6);
+      }
+      else if (f.t === 'cogne') { const p = pions.get(f.e); if (!p) continue; await p.occupe; const [x, z] = lieuBord(PORTES[f.i]), ou = new THREE.Vector3(x, 0.8, z); suis(cl(Math.floor(p.ou.x), Math.floor(p.ou.z))); await agit(p, 'attaque', null, ou, () => { M.bris(ou, 14, [0.3, 0.18, 0.08]); choc = Math.max(choc, 0.03); ecrit(ou.clone().setY(1.8), `Barricade ${f.reste}/6`, 'mal'); }); }
+      else if (f.t === 'chute') {
+        const p = pions.get(f.h)!, c0 = LAMPES[f.i].c, dx = X(f.cases[0]) - X(c0), dz = Z(f.cases[0]) - Z(c0), q = lampes[f.i], axe = new THREE.Vector3(dz, 0, -dx); suis(f.cases[0]); await agit(p, 'attaque', null, lieu(c0), () => { M.bris(lieu(c0, 0.3), 14, [0.25, 0.25, 0.27]); });
+        q.oui.visible = false; q.non.visible = true; const depart = q.non.quaternion.clone(), t = new THREE.Quaternion(); etatLampes[f.i] = false; await new Promise<void>((ok) => M.vie(0.6, (k) => { q.non.quaternion.copy(t.setFromAxisAngle(axe, 1.5 * k * k * k)).multiply(depart); }, ok)); q.non.quaternion.copy(depart);
+        await refait(E.decor); choc = Math.max(choc, 0.14); for (const c of f.cases) { M.fumee(lieu(c, 0.15), 9, 0.26); M.bris(lieu(c, 0.2), 12, [0.3, 0.28, 0.25]); } const bout = lieu(f.cases[f.cases.length - 1], 0.3); M.flash(bout, OR, 24, 0.5); M.seme(50, { ou: bout, dans: 0.2, c: OR, taille: 0.02, vie: 1, vite: 2.2, poids: 4 }); ecrit(lieu(f.cases[0], 1.4), 'Réverbère abattu', 'bien'); await attends(0.5);
+      }
       else if (f.t === 'protege') { const p = pions.get(f.h); if (p) ecrit(tete(p).setY(p.haut + 0.45), f.texte, 'bien'); await attends(0.3); }
       else if (f.t === 'phase') { await Promise.all([...pions.values()].map((p) => p.occupe)); dit(f.nom, true, true); await attends(0.55); }
       else if (f.t === 'dit') { dit(f.texte, !!f.fort, false); if (f.fort) await attends(0.5); }
@@ -135,16 +162,18 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   let feux: number[] = [], braise = 0;
   const etatLampes = LAMPES.map(() => false), panneaux: { el: HTMLElement; ou: V3 }[] = []; let vagueEl: { el: HTMLElement; ou: V3 } | null = null;
   LAMPES.forEach((q) => panneaux.push({ el: etiquette('lampe-morte', 'à rallumer'), ou: lieu(q.c, 2.35) })); CACHES.forEach((c) => panneaux.push({ el: etiquette('cache', '?'), ou: lieu(c, 1.15) }));
+  const barres = PORTES.map((b) => { const [x, z] = lieuBord(b), q = { el: etiquette('cache'), ou: new THREE.Vector3(x, 2, z) }; q.el.hidden = true; panneaux.push(q); return q; });
   /** Remet la scène exactement dans l'état des règles. */
   function synchro(E: Etat, actif: string | null = E.actif) {
     dernier = E; const vus = new Set<string | number>(); for (const h of E.heros) { if (h.sorti) continue; vus.add(h.id); const p = pions.get(h.id) ?? pion(h.id, h.id, h.c, h.pv); p.ou.copy(lieu(h.c, SOL)); p.pv = h.pv; ecritVie(p); if (!!h.terre !== p.tombe) { p.tombe = !!h.terre; if (h.terre) p.a.joue(CHUTE_HEROS, 0.1, [], true); else p.a.repose(); } p.bande.emissiveIntensity = h.id === actif ? 2.4 : 0.1; p.el.classList.toggle('fini', h.joue); arme3d(p, E); }
     feux = E.feux.map((q) => q.c);
     for (const e of E.ennemis) { vus.add(e.n); const p = pions.get(e.n) ?? pion(e.n, e.t, e.c, e.pv); p.ou.copy(lieu(e.c, SOL)); p.pv = e.pv; ecritVie(p); } for (const p of [...pions.values()]) if (!vus.has(p.cle)) { pions.delete(p.cle); retire(p); }
     E.lampes.forEach((a, i) => { etatLampes[i] = a; lampes[i].oui.visible = a; lampes[i].non.visible = !a; lampes[i].non.rotation.z = E.cassees[i] ? 0.4 : 0; panneaux[i].el.hidden = a; panneaux[i].el.textContent = E.cassees[i] ? 'cassée' : 'à rallumer'; panneaux[i].el.classList.toggle('cassee', E.cassees[i]); }); E.caches.forEach((o, i) => { const e = panneaux[LAMPES.length + i].el; e.hidden = o.vu && !o.p.length; e.textContent = o.vu ? `${o.p.length} objet${o.p.length > 1 ? 's' : ''}` : '?'; });
+    E.decor.chutes.forEach((q) => { panneaux[q.i].el.hidden = true; }); void refait(E.decor); barres.forEach((q, i) => { const b = E.decor.barres.find((r) => r[0] === i); q.el.hidden = !b; if (b) q.el.textContent = `barricade ${b[1]}/6`; });
     vagueEl?.el.remove(); vagueEl = null; if (E.vague) vagueEl = { el: etiquette('vague-ici', VAGUES[E.vague.id].nom), ou: lieu(BOUCHES[E.vague.bouche].c, 0.9) }; peintCases(E);
   }
   /** Ce que ferait un bruit : la zone où il s'entend, et les Éteints qui répondront. */
-  const ecoute = (c: number, n: number, qui: Set<number>) => { zone = new Set(); if (n) { const d = marche(c); for (let k = 0; k < L * H; k++) if (d[k] <= n * 3) zone.add(k); uSol.on.value.set(X(c) + 0.5, Z(c) + 0.5); } for (const p of pions.values()) if (!p.heros) p.el.classList.toggle('alerte', qui.has(p.cle as number)); if (dernier) peintCases(dernier); };
+  const ecoute = (c: number, n: number, qui: Set<number>) => { zone = new Set(); if (n) { const d = onde(c); for (let k = 0; k < L * H; k++) if (d[k] <= n * 3) zone.add(k); uSol.on.value.set(X(c) + 0.5, Z(c) + 0.5); } for (const p of pions.values()) if (!p.heros) p.el.classList.toggle('alerte', qui.has(p.cle as number)); if (dernier) peintCases(dernier); };
   /** Cases proposées au joueur : 1 avancer, 2 attaquer, 3 danger, 4 aider. */
   const propose = (m: Map<number, number>) => { choix = m; if (dernier) peintCases(dernier); };
 
