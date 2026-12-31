@@ -31,3 +31,7 @@ Fait par Claude le 31/12/2026, sur `horde` et `claude/project-thread-b9zn3q` (m�
 - Pas testé : fluidité sur un vrai téléphone.
 
 Suite : aperçu Vercel à faire valider par Maxime, puis mise en production seulement après son accord. Ensuite, décider si les cinq autres héros suivent la même direction.
+
+## 6. Fabrication sur le PC
+
+À la demande de Maxime, les personnages passent désormais par la file du PC (`Blender-Horde/README.md`, « Personnages articulés »). Essai réel `tiago-pc-01` le 31/12/2026 : même modèle, os identiques, 73 s. Le fichier du jeu n'a pas été remplacé, les deux sont équivalents.
