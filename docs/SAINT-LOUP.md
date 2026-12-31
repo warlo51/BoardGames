@@ -1,4 +1,8 @@
-# Horde · Saint-Loup · SL-03
+# Horde · Saint-Loup · SL-04 en essai
+
+Lire les étapes 22 à 25 de REPRISE-TIAGO.md. Le style et les fiches restent ceux de SL-03. Pour la preview de Tiago utiliser docs/SL-04.sha256, recette tiago-sl04, largeur 1,14, taille 0,75. La variante tiago-fournil reste historique et conserve son bandeau. La section suivante décrit la base SL-03 sur le commit 95c2960.
+
+## Référence SL-03
 
 Proposition en attente d’accord de Maxime. Dernière production connue sur main 2cfad70. Ne pas déduire une validation à partir d’un rendu ou d’une capture. SL-01 et SL-02 sont archivés.
 

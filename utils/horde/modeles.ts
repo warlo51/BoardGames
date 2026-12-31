@@ -7,7 +7,7 @@ import { borde, encre } from './miniature';
 
 export type Modele = 'nadia' | 'marcel' | 'ines' | 'tiago' | 'soline' | 'anselme' | 'trainard' | 'cavaleur' | 'vigile' | 'souffleur' | 'murmure' | 'passeur';
 // fichiers dont le nom diffère ; les anciens héros (nadia.glb, tiago.glb…) restent à côté pour revenir en arrière
-const FICHIER: Partial<Record<Modele, string>> = { murmure: 'murmurante', nadia: 'nadia-bus', marcel: 'marcel-petanque', ines: 'ines-reseau', tiago: 'tiago-saint-loup', soline: 'soline-braise', anselme: 'anselme-mousse' };
+const FICHIER: Partial<Record<Modele, string>> = { murmure: 'murmurante', nadia: 'nadia-bus', marcel: 'marcel-petanque', ines: 'ines-reseau', tiago: 'tiago-etude-sl04', soline: 'soline-braise', anselme: 'anselme-mousse' };
 const ECHELLE: Record<Modele, number> = { nadia: 0.74, marcel: 0.74, ines: 0.74, tiago: 0.75, soline: 0.74, anselme: 0.74, trainard: 0.665, cavaleur: 0.66, vigile: 0.71, souffleur: 0.78, murmure: 0.72, passeur: 0.72 };
 type V = [number, number, number];
 // Une pose : direction de chaque membre, dans le repère du buste (x à gauche, y en haut, z devant), et inclinaisons en radians.
@@ -135,7 +135,7 @@ export function creerModeles(matiere: (p: THREE.MeshStandardMaterialParameters, 
       const trait = new THREE.SkinnedMesh(corps.geometry, plume); trait.bind(corps.skeleton, corps.bindMatrix); trait.boundingSphere = corps.boundingSphere; trait.position.copy(corps.position); trait.quaternion.copy(corps.quaternion); trait.scale.copy(corps.scale); corps.parent!.add(trait);
       for (const l of f.extras.lueurs) { const g = lueur(l); g.position.set(...l.p); o.getObjectByName(l.os)!.add(g); }
       const k = ECHELLE[n] * (f.matieres.length > 1 ? [1, 1.03, 0.96][variante % 3] : 1); // Renforcer la silhouette sans changer la hauteur ni les points de prise.
-      const largeur = n === 'tiago' ? 1.24 : n === 'marcel' ? 1.15 : n === 'nadia' || n === 'ines' || n === 'soline' || n === 'anselme' ? 1.07 : 1;
+      const largeur = n === 'tiago' ? 1.14 : n === 'marcel' ? 1.15 : n === 'nadia' || n === 'ines' || n === 'soline' || n === 'anselme' ? 1.07 : 1;
       o.scale.set(k * largeur, k, k * largeur); return { objet: o, corps, figure: new Figure(o, n, f.extras) };
     },
     detruire() { for (const { scene, matieres } of faits.values()) { scene.traverse((o: any) => o.geometry?.dispose()); for (const m of matieres as THREE.MeshStandardMaterial[]) { m.map?.dispose(); m.normalMap?.dispose(); m.roughnessMap?.dispose(); m.dispose(); } } },

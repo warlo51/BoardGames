@@ -108,3 +108,21 @@ index.vue et saint-loup.css affichent arme, seuils et nombre de dés avant l’a
 ## 21. Livraison SL-03 à valider
 
 https://board-games-e13z9cm9k-warlo51s-projects.vercel.app/horde — build réussi. Accès authentifié 200 pour /horde et le GLB de Tiago, empreinte identique à la variante testée. Voir SAINT-LOUP.md et SL-03.sha256 (36 contrôles). Test Node 24 des règles réussi. Chromium logiciel, scénario de contrôle Tiago (9,8), Inès (10,9), traînard (9,9) avec plaie 3, Nuit noire, graine 42. Le jet 2 et 4 laisse 2 actions et donne 1 XP. Vue rapprochée rendue et réglage fixe enregistré. En rendu logiciel, le test ralenti image par image a dépassé 40 s. Contrôle terminé en ne rendant que les images utiles. La fenêtre de niveau doit être fermée avant d’ouvrir le menu en utilisation normale. Pas de mesure de fluidité sur téléphone, pas de test de tous les angles, occultations possibles. Aucun lancement PC, aucune nouvelle sculpture complète ni publication de l’onglet IllustrationLab. Prochaine étape après retour de Maxime : comparer les volumes et contrôler les obstacles de caméra avant de décliner une sculpture sur les six héros.
+
+## 22. Audit des fichiers Windows avant SL-04
+
+Dernier reçu installation-personnages.json à 10 h 34 UTC. 13 modèles, dont tiago-fournil. Cinq variantes de héros et bd.py sont absents du reçu. base.py, personnages.py, vetements.py et tiago_fournil.py ont changé depuis. Le statut personnages=true du PC ne prouve pas la version. Le canal PC accepte seulement des identifiants locaux et teintes. Ne pas exécuter des scripts reçus dans la file. Suite : variante Python versionnée, test d’installation et vérification des empreintes.
+
+## 23. Correctif de l’atelier SL-04
+
+Recette tiago_sl04.py, enveloppes communes volumes_sl04.py et option saint_loup dans tiago_fournil.py. Les anciennes commandes restent compatibles. L’installateur Windows teste tiago-sl04 (23 os, 6 000 à 12 000 triangles, empreinte du script) avant échange local. Quatre vues dont profil. Le reçu inventorie désormais scripts et visages. Le diagnostic de commander.mjs refuse une commande tiago-sl04 sur installation obsolète. Ancienne configuration NAS conservée dans Blender-Horde/sauvegarde-sl03. Contrôles de syntaxe Python et Node OK. Installation demandée à Maxime. Ne jamais déduire le succès d’après le seul état en ligne.
+
+## 24. Cinq recettes ignorées par l’ancien installateur
+
+Le filtre cherchait rendu( en début de ligne. Les cinq variantes BD utilisaient un appel sur la ligne de if __name__ == '__main__'. catalogue.mjs accepte les deux formes et contrôle la concordance du nom avec le fichier. node test-catalogue.mjs valide 19 recettes, six héros actuels, exclusion des utilitaires et les teintes de Tiago SL-04. Après succès, publication atomique de personnages-3d.json sur le NAS. IllustrationLab/modeles3d.mjs relit le catalogue à la consultation et à la création. Test node test-modeles3d.mjs OK. Un redémarrage du conteneur est nécessaire pour charger le nouveau code serveur.
+
+## 25. Étude SL-04 en preview, sans publication
+
+https://board-games-my2l0yrgf-warlo51s-projects.vercel.app/horde — HTML et GLB vérifiés en HTTP 200 via Vercel, empreinte du GLB identique. Dans BoardGames-horde, python outils/horde/apercu_sl04.py avec NumPy reconstruit l’étude à partir de la topologie SL-03. Elle reprend la déformation de volumes_sl04.py sur les sommets existants, normales adaptées et pelle mesurée 1,50 × 0,32 m. Échelle transversale du jeu ramenée de 1,24 à 1,14. Rendus Three.js face, trois quarts, profil, dos et frappe contrôlés. Les règles passent sous Node 24. Le GLB de prévisualisation est une étude, distincte de la nouvelle cuisson Blender du PC. Ne pas remplacer le GLB sans comparer les deux. Vérifier docs/SL-04.sha256 (41 fichiers) et, depuis Blender-Horde, design/SL-04/atelier.sha256.
+
+Dernier reçu consulté encore ancien. Suite : installation Windows, vérification de node commander.mjs (installation.pret doit valoir true et les 19 recettes doivent être dans installation-personnages.json), revue de apercu-essai-personnages.png, redémarrage du conteneur IllustrationLab pour la nouvelle lecture du catalogue. Vérifier le GLB réellement fabriqué avant validation de la série. Ne pas pousser main sans accord.

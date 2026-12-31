@@ -37,7 +37,7 @@ def raies(z0):
         return s
     return f
 
-def fabrique():
+def fabrique(saint_loup=False):
     c = carrure(corps({**mac(am_y=.35, cm_y=.65, um_yxa=.75, um_yax=.25), 'chin/chin-width-incr': .4, 'head/head-square': .4}, 10)); P = {}; man = mannequin(c); e = c.oeil
     P['peau'] = peau_visage(c, 'tiago-encre', tete_mains(c, -.02, .16), '#a06848', '#8a4a3c', '#120c0a', '#4a2a1e', fin=1, haut=.042, large=.054, bas=-.075, force=1, teinte='#b0713f'); P['yeux'] = yeux(c, '#2a1509', '#d8cfc2'); P['yeux']['os'] = 'head'
     P['pantalon'] = peint(pantalon_drape(c, man, .016, .05), matiere('pantalon', ('#252b38', '#343c4c'), .85, bump=('toile', 60, .15), tache=('#1a1f2a', 5, .6)))
@@ -78,7 +78,8 @@ def fabrique():
     for j in range(1, 10): Q[j, :, 1] = np.minimum(Q[j, :, 1], Q[j - 1, :, 1] + .003)
     o = objet('torchon', Q.reshape(-1, 3), [[j * 8 + i, j * 8 + i + 1, j * 8 + i + 9, j * 8 + i + 8] for j in range(9) for i in range(7)]); devant(o); P['torchon'] = peint(subdiv(epaisseur(lisse(o, 1), .009), 1), matiere('torchon', ('#d9ccb0', '#efe5cd'), .9, bump=('toile', 70, .2), ajoute=raies(zh - .225))); P['torchon']['jupe'] = .8; P['torchon']['lissew'] = 3
     # bandeau étroit, boucles et barbe volumineuses
-    H = Surface(P['peau']); P['bandeau'] = peint(deplace(subdiv(joindre('b', ceinture(H, e[2] + .056, .028, .006, 40, e[1] + .085, lambda a: -.004 - .012 * math.sin(a), .004)), 1), lambda p: .002 * bruit(p, 40)), matiere('bandeau', ('#55307e', '#7447a2'), .75, bump=('toile', 60, .25))); P['bandeau']['os'] = 'head'
+    if not saint_loup:
+        H = Surface(P['peau']); P['bandeau'] = peint(deplace(subdiv(joindre('b', ceinture(H, e[2] + .056, .028, .006, 40, e[1] + .085, lambda a: -.004 - .012 * math.sin(a), .004)), 1), lambda p: .002 * bruit(p, 40)), matiere('bandeau', ('#55307e', '#7447a2'), .75, bump=('toile', 60, .25))); P['bandeau']['os'] = 'head'
     noir = matiere('cheveux', ('#100c0b', '#241c1b'), .92, bump=('grain', 90, .3)); hz = lambda p: p[2] > e[2] + .078 or (p[1] > e[1] + .085 and p[2] > e[2] - .05) or (p[1] > e[1] + .05 and p[2] > e[2] + .0)
     G, r = seme(c, hz, 260, 4); b = []
     for p, m in G:
@@ -89,12 +90,15 @@ def fabrique():
     P['barbe'] = peint(joindre('barbe', crane(c, bz, .013, 3), barbe(c, bz, 620, lambda p: .01 + .05 * min(1, max(0, (e[2] - .05 - p[2]) / .05)), .0066, 5, boucle=.007)), noir); P['barbe']['os'] = 'head'
     P['bottes'], P['semelles'] = godillots(c, .13, .013, matiere('botte', ('#33231a', '#4c3526'), .55, bump=('grain', 45, .3)))
     # grande pelle à four, bois clair fariné ; même prise que l'ancienne
-    m = [tube('manche', [(0, 0, z) for z in np.linspace(-.3, .62, 8)], .0155, 8), tube('douille', [(0, 0, .53), (0, 0, .64), (0, 0, .76)], [.021, .02, .009], 8, .8)]
+    m = [tube('manche', [(0, 0, z) for z in np.linspace(-.515 if saint_loup else -.3, .62, 8)], .0155, 8), tube('douille', [(0, 0, .53), (0, 0, .64), (0, 0, .76)], [.021, .02, .009], 8, .8)]
     B2 = [(-.035, .6), (.035, .6), (.085, .645), (.125, .7), (.13, .92), (.12, .965), (.09, .985), (-.09, .985), (-.12, .965), (-.13, .92), (-.125, .7), (-.085, .645)]; N2 = len(B2)
+    if saint_loup:
+        B2 = [(x * .32 / .26, .985 - (.985 - z) * .38 / .385) for x, z in B2]
     pl = objet('plateau', [(x, y, z) for y in (-.008, .008) for x, z in B2], [list(range(N2)), list(range(N2, 2 * N2))[::-1]] + [[i, i + N2, (i + 1) % N2 + N2, (i + 1) % N2] for i in range(N2)])
     for x in (*m, pl): x.data.transform(Matrix.Rotation(math.pi, 4, 'X'))   # plateau du côté du pouce : la pelle se porte haute
     P['arme'] = peint(joindre('arme', *m, pl), matiere('bois', ('#a06a38', '#c98f52'), .7, bump=('cotes', 40, .25), ajoute=farine(.6, .75))); en_main(c, P['arme'], 'r'); plie(c, [P['peau']], 'r', *POING); plie(c, [P['peau']], 'l', *POING)
-    for x in ('liens', 'boutons', 'bandeau', 'cheveux', 'barbe', 'arme'): dehors(P[x])
+    for x in ('liens', 'boutons', 'bandeau', 'cheveux', 'barbe', 'arme'):
+        if x in P: dehors(P[x])
     # coiffure et barbe : une seule peau bosselée dans le jeu, les boucles fines sont cuites dessus
     s3 = lisse(remaille(copie(P['cheveux'], 'simple3'), .011), 1); s4 = lisse(remaille(copie(P['barbe'], 'simple4'), .008), 3)
     return c, P, {'chemise': s, 'tablier': s2, 'cheveux': s3, 'barbe': s4}
