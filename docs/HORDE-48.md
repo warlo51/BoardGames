@@ -21,4 +21,4 @@ Ouvrir /horde/mission-essai#tirs ou Horde-48.html hors ligne. Cour, graine 48 et
 
 Exécuter avec tsx les tests horde-tirs, horde-multides, horde-engagement, horde-evenements et horde-interieurs sous tests/ (extension .test.ts). Vérifiés sur NAS. Contrôle du chargement réel sous Chromium WebGL sur ordinateur et des interactions Vue avec scène simulée. Pas de test tactile physique.
 
-Le journal de horde-essai.test.ts 6 atteint la fin après 36 parties et les vérifications de niveaux. 302 vagues conformes. 2 écarts sur 2 356 intentions ennemies, à investiguer séparément. La série par défaut de 900 parties a dépassé le délai de commande, sans résultat complet confirmé.
+Le journal de horde-essai.test.ts 6 atteint la fin après 36 parties et les vérifications de niveaux. 302 vagues conformes. 2 écarts sur 2 356 intentions ennemies, à investiguer séparément. Le processus a poursuivi après le délai de commande. Les 900 parties sont consignées (Cour puis Place, 150 parties par configuration). Victoires à deux 68 % et 53 %, à trois 95 % et 56 %, à quatre 96 % et 59 %. Ce test ne mesure pas isolément les tirs alliés.
