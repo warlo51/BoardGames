@@ -1,3 +1,4 @@
+import { assemble, type Etage } from './quartiers';
 // Les plateaux jouables : cases bloquées, murs, lampes, entrées, et le décor 3D qui leur correspond. Des données, aucune règle.
 export type Pose = [id: string, x: number, z: number, tour?: number, y?: number];
 type Case = [x: number, z: number];
@@ -16,7 +17,11 @@ export interface Plateau {
   /** Intérieurs sans fenêtre éclairée, et leur nom dans le même ordre. Chacun se découvre une seule fois ; un étage sera un intérieur de plus (tâche 26). */
   noires: [x0: number, z0: number, x1: number, z1: number][]; interieurs: { nom: string; en: string }[]; places: Case[]; nids: Case[]; foyers: number[][];
   /** Plan du sol, en cases [x0, z0, x1, z1] : allées vers les entrées, trottoirs devant les maisons, cercles de pavés. */
-  sol: { allees: number[][]; trottoirs: number[][]; ronds: { x: number; z: number; r: number }[] };
+  sol: { allees: number[][]; trottoirs: number[][]; ronds: { x: number; z: number; r: number }[]; parquets?: number[][]; carreaux?: number[][]; eau?: number[][] };
+  /** Largeur au sol, quand des étages prolongent la grille à l'est. */
+  lg?: number; etages?: Etage[];
+  /** Cases surélevées, pour le dessin seulement : un pont. */
+  hauteurs?: [x: number, z: number, y: number][];
   decor: () => Pose[];
 }
 const rang = (n: number, f: (i: number) => Case) => Array.from({ length: n }, (_, i) => f(i));
@@ -74,5 +79,9 @@ const place: Plateau = {
     return P;
   },
 };
-export const PLATEAUX = { cour, place };
-export type NomPlateau = keyof typeof PLATEAUX;
+export const PLATEAUX: Record<string, Plateau> = { cour, place };
+/** « cour », « place », ou « quartiers:marche+lilas/place+quai » : les rangées sont séparées par une barre. */
+export type NomPlateau = string;
+export function plan(nom: NomPlateau): Plateau { return (PLATEAUX[nom] ??= assemble(nom.slice(nom.indexOf(':') + 1).split('/').map((r) => r.split('+')))); }
+/** Un grand plateau pour une partie libre : la place et trois quartiers tirés par la graine, dans un ordre tiré aussi. */
+export function auHasard(graine: number) { let s = graine >>> 0 || 1; const t = (n: number) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) % n; }, l = ['depot', 'quai', 'marche', 'lilas', 'ecole']; while (l.length > 3) l.splice(t(l.length), 1); l.splice(t(4), 0, 'place'); for (let i = 3; i > 0; i--) { const j = t(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return `quartiers:${l[0]}+${l[1]}/${l[2]}+${l[3]}`; }

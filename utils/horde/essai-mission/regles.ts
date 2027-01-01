@@ -1,6 +1,7 @@
 // Mission d'essai des Éteints : les règles, sans affichage. Trois actions par héros, un ou plusieurs plateaux (plateaux.ts).
 // L'état est un objet JSON, le hasard a une graine. Chaque action renvoie des « faits » que la scène anime. Le jeu en ligne n'utilise pas ce fichier.
-import { PLATEAUX, type NomPlateau } from './plateaux';
+import { plan, type NomPlateau, type Plateau } from './plateaux';
+import { HAUTEUR, SENS } from './quartiers';
 import { PALIERS, VOIES } from './voies';
 import { COMMUNS, DEGATS_GAUCHE, DEUX_MAINS, estArme, nomDe, ouVa, PERSOS, RANGS, recette, type Piece, type Place } from './equipement';
 import { decouvre, ecoute, type Lieu, peuple } from './interieurs';
@@ -37,7 +38,11 @@ export const VAGUES: Record<string, { nom: string; suite: string[]; texte: strin
 
 // ---------- le plateau ----------
 /** Le plateau en cours. Un seul à la fois : `charge` remplace toutes ces valeurs. */
-export let L = 0, H = 0, LAMPES: { c: number; allumee: boolean; cassee: boolean }[] = [], CHEMINEES: number[] = [], CACHES: number[] = [], BOUCHES: { c: number; nom: string }[] = [], P = PLATEAUX.cour as (typeof PLATEAUX)[NomPlateau];
+export let L = 0, H = 0, LAMPES: { c: number; allumee: boolean; cassee: boolean }[] = [], CHEMINEES: number[] = [], CACHES: number[] = [], BOUCHES: { c: number; nom: string }[] = [], P = {} as Plateau;
+/** Largeur au sol. À droite commencent les étages, rangés dans la même grille : `REEL` dit où chaque case se trouve vraiment (x, z, hauteur). */
+export let LG = 0, REEL: [number, number, number][] = [], NIVEAU = new Int8Array(0);
+/** Escaliers (case du haut, case du bas) et fenêtres (case du haut, case juste dessous dans la rue, côté). */
+let LIENS = new Map<number, number[]>(), VITRES = new Map<number, { bas: number; s: [number, number] }[]>();
 /** Passages qu'on peut barricader : les deux cases, et si le côté est au sud ou à l'est de la première. */
 export interface Bord { a: number; b: number; d: 's' | 'e' }
 export let PORTES: Bord[] = [], PAROIS: Bord[] = [];
@@ -45,9 +50,12 @@ let BLOCS = new Set<number>(), FIXES = new Set<number>(), OPAQUES = new Set<numb
 export const cl = (x: number, z: number) => z * L + x, X = (c: number) => c % L, Z = (c: number) => (c / L) | 0;
 const cote = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 export function charge(nom: NomPlateau) {
-  const p = PLATEAUX[nom], k = ([x, z]: [number, number]) => cl(x, z); if (P === p && L) return; P = p; L = p.l; H = p.h; const bord = ([x, z, d]: [number, number, 's' | 'e']): Bord => ({ a: cl(x, z), b: d === 's' ? cl(x, z + 1) : cl(x + 1, z), d }); PAROIS = p.murs.map(bord); PORTES = p.portes.map(bord); pose0 = '';
+  const p = plan(nom), k = ([x, z]: [number, number]) => cl(x, z); if (P === p && L) return; P = p; L = p.l; H = p.h; const bord = ([x, z, d]: [number, number, 's' | 'e']): Bord => ({ a: cl(x, z), b: d === 's' ? cl(x, z + 1) : cl(x + 1, z), d }); PAROIS = p.murs.map(bord); PORTES = p.portes.map(bord); pose0 = '';
   LAMPES = p.lampes.map((l) => ({ c: k(l.ou), allumee: !!l.allumee, cassee: !!l.cassee })); CHEMINEES = p.cheminees.map(k); CACHES = p.caches.map((q) => k(q.ou)); BOUCHES = p.bouches.map((q) => ({ c: k(q.ou), nom: q.nom }));
   OPAQUES = new Set([...CHEMINEES, ...p.opaques.map(k)]); FIXES = new Set([...LAMPES.map((l) => l.c), ...CACHES, ...OPAQUES, ...p.blocs.map(k)]);
+  LG = p.lg ?? L; REEL = Array.from({ length: L * H }, (_, c) => [X(c), Z(c), 0]); NIVEAU = new Int8Array(L * H); LIENS = new Map(); VITRES = new Map(); for (const [x, z, y] of p.hauteurs ?? []) REEL[cl(x, z)][2] = y;
+  for (const e of p.etages ?? []) { for (let j = 0; j < e.r[3]; j++) for (let i = 0; i < e.r[2]; i++) { const c = cl(e.g[0] + i, e.g[1] + j); REEL[c] = [e.r[0] + i, e.r[1] + j, e.niveau * HAUTEUR]; NIVEAU[c] = e.niveau; } const [a, b] = e.marche; LIENS.set(a, [...(LIENS.get(a) ?? []), b]); LIENS.set(b, [...(LIENS.get(b) ?? []), a]); }
+  for (const e of p.etages ?? []) for (const [x, z, s] of e.fenetres) { const c = cl(x, z), [rx, rz] = REEL[c], [a, b] = SENS[s]; if (rx + a >= 0 && rz + b >= 0 && rx + a < LG && rz + b < H) VITRES.set(c, [...(VITRES.get(c) ?? []), { bas: cl(rx + a, rz + b), s: [a, b] }]); }
   NOIRES = new Set(); for (const [x0, z0, x1, z1] of p.noires) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) NOIRES.add(cl(x, z));
 }
 /** Ce que l'équipe et la horde ont changé : portes barricadées (cœurs restants), murs percés, réverbères tombés, cheminées bouchées. */
@@ -63,8 +71,15 @@ export const dedans = (c: number) => NOIRES.has(c);
 /** Numéro de l'intérieur qui contient cette case, ou -1 dehors. */
 export const interieur = (c: number) => P.noires.findIndex(([x0, z0, x1, z1]) => X(c) >= x0 && X(c) <= x1 && Z(c) >= z0 && Z(c) <= z1);
 export const libreDecor = (c: number) => !BLOCS.has(c);
-export const ecart = (a: number, b: number) => Math.abs(X(a) - X(b)) + Math.abs(Z(a) - Z(b));
-export const voisines = (c: number) => { const r: number[] = [], x = X(c), z = Z(c); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x + a >= 0 && x + a < L && z + b >= 0 && z + b < H && !MURS.has(cote(c, cl(x + a, z + b)))) r.push(cl(x + a, z + b)); return r; };
+/** Distance à vol d'oiseau, en cases. Un étage compte pour deux, sauf entre les deux bouts d'un escalier. */
+export const ecart = (a: number, b: number) => Math.abs(REEL[a][0] - REEL[b][0]) + Math.abs(REEL[a][1] - REEL[b][1]) + (NIVEAU[a] === NIVEAU[b] ? 0 : LIENS.get(a)?.includes(b) ? 1 : 2 * Math.abs(NIVEAU[a] - NIVEAU[b]));
+/** Numéro de l'étage d'une case, ou -1 au sol. */
+export const etageDe = (c: number) => (NIVEAU[c] ? P.etages!.findIndex((e) => X(c) >= e.g[0] && X(c) < e.g[0] + e.r[2] && Z(c) >= e.g[1] && Z(c) < e.g[1] + e.r[3]) : -1);
+/** La case qui se trouve à cet endroit de la scène, à ce niveau. -1 hors du plancher. */
+export const caseReelle = (x: number, z: number, n = 0) => { const a = Math.floor(x), b = Math.floor(z); if (a < 0 || b < 0 || a >= LG || b >= H) return -1; if (!n) return cl(a, b); const e = P.etages?.find((q) => q.niveau === n && a >= q.r[0] && b >= q.r[1] && a < q.r[0] + q.r[2] && b < q.r[1] + q.r[3]); return e ? cl(e.g[0] + a - e.r[0], e.g[1] + b - e.r[1]) : -1; };
+/** Les cases de la rue visibles depuis une fenêtre, et les fenêtres visibles de la rue. */
+export const vitres = (c: number) => VITRES.get(c) ?? [];
+export const voisines = (c: number) => { const r: number[] = [], x = X(c), z = Z(c); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x + a >= 0 && x + a < L && z + b >= 0 && z + b < H && !MURS.has(cote(c, cl(x + a, z + b)))) r.push(cl(x + a, z + b)); const s = LIENS.get(c); if (s) r.push(...s); return r; };
 /** Distance qu'une barricade ajoute : au bruit qui la traverse, et au chemin d'un Éteint qui préfère la contourner. */
 const DETOUR = 3;
 /** Distances depuis une case en passant à travers les barricades. Sert au bruit et au choix du chemin de la horde. */
@@ -77,11 +92,14 @@ const touche4 = (a: number, b: number) => voisines(a).includes(b);
 /** Deux cases se voient si la ligne droite ne rencontre ni mur ni gros décor. En diagonale, il suffit qu'un des deux côtés soit libre. */
 export function voit(a: number, b: number): boolean {
   if (a === b) return true; const k = Math.min(a, b) * L * H + Math.max(a, b), deja = VUE.get(k); if (deja !== undefined) return deja; [a, b] = [Math.min(a, b), Math.max(a, b)];
+  if (NIVEAU[a] !== NIVEAU[b] || (NIVEAU[a] && etageDe(a) !== etageDe(b))) { const v = LIENS.get(a)?.includes(b) || deHaut(a, b) || deHaut(b, a); VUE.set(k, v); return v; }
   let x = X(a), z = Z(a); const nx = Math.abs(X(b) - x), nz = Math.abs(Z(b) - z), sx = Math.sign(X(b) - x), sz = Math.sign(Z(b) - z); let ix = 0, iz = 0, ok = true;
   const passe = (p: number, q: number) => !MURS.has(cote(p, q)) && (q === b || !OPAQUES.has(q));
   while (ok && (ix < nx || iz < nz)) { const d = (1 + 2 * ix) * nz - (1 + 2 * iz) * nx, c = cl(x, z); if (d === 0) { const m = cl(x + sx, z), n = cl(x, z + sz), f = cl(x + sx, z + sz); ok = (passe(c, m) && passe(m, f)) || (passe(c, n) && passe(n, f)); x += sx; z += sz; ix++; iz++; } else if (d < 0) { ok = passe(c, cl(x + sx, z)); x += sx; ix++; } else { ok = passe(c, cl(x, z + sz)); z += sz; iz++; } }
   VUE.set(k, ok); return ok;
 }
+/** D'une fenêtre, on voit la rue devant soi, comme si on se tenait juste dessous. L'inverse est vrai aussi. */
+function deHaut(haut: number, bas: number): boolean { return !NIVEAU[bas] && vitres(haut).some(({ bas: o, s }) => (X(bas) - X(o)) * s[0] + (Z(bas) - Z(o)) * s[1] >= 0 && voit(o, bas)); }
 export const atteint = (a: number, b: number, portee: number) => (portee === 1 ? touche4(a, b) : ecart(a, b) <= portee && voit(a, b));
 
 // ---------- l'état ----------
@@ -325,10 +343,10 @@ const armureVue = (h: Heros, e: Ennemi) => (e.t !== 'cireux' ? e.armure : enMain
 /** Dégâts contre cette cible, armure et élément compris. */
 export const degats = (h: Heros, e: Ennemi, base: number, crit: boolean) => apresDefense(h, e, puissance(h, base) * (crit ? 2 : 1));
 const apresDefense = (h: Heros, e: Ennemi, brut: number) => { const n = Math.max(0, brut - armureVue(h, e)), el = enMain(h).el, r0 = el === 'neutre' ? 0 : e.res[ELEMENTS.indexOf(el)], r = r0 > 0 && e.rosace && e.rosace.h !== h.id ? Math.max(0, r0 - e.rosace.n) : r0; return Math.round(n * (100 - r)) / 100; };
-const aligne = (a: number, b: number) => X(a) === X(b) || Z(a) === Z(b);
+const aligne = (a: number, b: number) => NIVEAU[a] === NIVEAU[b] && (X(a) === X(b) || Z(a) === Z(b));
 export const visables = (E: Etat, id: string) => { const h = heros(E, id), a = arme(h); return E.ennemis.filter((e) => (a.ligne ? aligne(h.c, e.c) && ecart(h.c, e.c) <= a.por && voit(h.c, e.c) : atteint(h.c, e.c, a.por))); };
 /** Une arme en ligne touche aussi tous ceux qui sont dans la même direction. */
-export const enLigne = (E: Etat, id: string, e: Ennemi) => { const h = heros(E, id), s = (a: number, b: number) => Math.sign(a - b); return arme(h).ligne ? visables(E, id).filter((q) => q !== e && s(X(q.c), X(h.c)) === s(X(e.c), X(h.c)) && s(Z(q.c), Z(h.c)) === s(Z(e.c), Z(h.c))) : []; };
+export const enLigne = (E: Etat, id: string, e: Ennemi) => { const h = heros(E, id), s = (a: number, b: number) => Math.sign(a - b); return arme(h).ligne ? visables(E, id).filter((q) => q !== e && NIVEAU[q.c] === NIVEAU[h.c] && NIVEAU[e.c] === NIVEAU[h.c] && s(X(q.c), X(h.c)) === s(X(e.c), X(h.c)) && s(Z(q.c), Z(h.c)) === s(Z(e.c), Z(h.c))) : []; };
 export const probabilite = (nombre: number, il: number) => Math.round(100 * (1 - ((il - 1) / 6) ** nombre));
 export function viseDes(h: Heros, mod: number, physique = true) {
   const a = arme(h);
@@ -395,6 +413,7 @@ function effets(E: Etat, h: Heros, e: Ennemi, mort: boolean, F: Fait[]) {
 }
 /** Même traversée de grille que voit. Un angle effleuré ne traverse aucune des cases latérales. */
 export function trajetTir(a: number, b: number) {
+  if (NIVEAU[a] !== NIVEAU[b]) return [b];
   let x=X(a), z=Z(a), ix=0, iz=0;
   const dx=X(b)-x, dz=Z(b)-z, cases:number[]=[];
   while(x!==X(b) || z!==Z(b)){
@@ -410,7 +429,7 @@ export function exposition(E: Etat, id: string, n: number) {
   installe(E);
   const h=heros(E,id), a=arme(h), cible=visables(E,id).find(e=>e.n===n);
   const cases:number[]=[], allies:string[]=[];
-  const zone=a.ligne;
+  const zone=a.ligne && !!cible && NIVEAU[cible.c]===NIVEAU[h.c];
   if(cible && a.por>=3){
     if(zone){
       const dx=Math.sign(X(cible.c)-X(h.c)), dz=Math.sign(Z(cible.c)-Z(h.c));
@@ -439,7 +458,7 @@ function impactAllie(E: Etat, id: string, F: Fait[]) {
   chuteHeros(E,h,F);
 }
 
-export function attaque(E: Etat, id: string, n: number): Fait[] { installe(E); const h = heros(E, id), e = visables(E, id).find((q) => q.n === n); if (!e || !paie(E, h)) return []; const a = arme(h), claire = lumiere(E, h.c) > 0, suite = enLigne(E, id, e).map((q): [number, number] => [q.n, a.deg]), dx = X(e.c) - X(h.c), dz = Z(e.c) - Z(h.c); h.feutre = false; h.dir = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? 0 : 1) : dz > 0 ? 2 : 3; const risque = exposition(E,id,n), son = bruit(E,h,a.bruit), F:Fait[] = [];
+export function attaque(E: Etat, id: string, n: number): Fait[] { installe(E); const h = heros(E, id), e = visables(E, id).find((q) => q.n === n); if (!e || !paie(E, h)) return []; const a = arme(h), claire = lumiere(E, h.c) > 0, suite = enLigne(E, id, e).map((q): [number, number] => [q.n, a.deg]), dx = REEL[e.c][0] - REEL[h.c][0], dz = REEL[e.c][1] - REEL[h.c][1]; h.feutre = false; h.dir = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? 0 : 1) : dz > 0 ? 2 : 3; const risque = exposition(E,id,n), son = bruit(E,h,a.bruit), F:Fait[] = [];
   if(risque.zone) for(const q of risque.allies) impactAllie(E,q,F);
   F.push(...tire(E,h,e,a.deg+bonus(E,h,e),son,suite,false,true,risque.zone ? undefined : risque.allies[0]));
   const l = rangDe(h,'lunettes-recuit');
