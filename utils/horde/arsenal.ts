@@ -21,6 +21,14 @@ const prises: Record<string,[number,number,number,V,number]> = {
   ambroise:[9450,10618,618276217,[-.037,-.1,.011],.034]
 };
 
+/** Un reflet qui passe sur une arme rare. Bronze, turquoise, or : plus c'est rare, plus il revient souvent. Rend l'attente avant le suivant. */
+export function eclatRang(M:Magie,ou:T.Vector3,rang:number){
+  const c=([[0,0,0],[1.5,.85,.42],[.5,2,2.1],[2.6,1.7,.4]] as V[])[rang]!;
+  M.seme(1,{ou,c,forme:4,taille:.05+.03*rang,vie:.55,vite:0,force:.8});
+  if(rang===3)M.seme(3,{ou,dans:.05,c,taille:.008,vie:1.1,vite:.12,poids:-.2});
+  return (5.2-rang)*(.6+Math.random()*.8);
+}
+
 /** Où la main gauche serre ce qu'elle tient : le reflet de la droite. */
 export const priseGauche=(id:string):V=>[-prises[id]![3][0],prises[id]![3][1],prises[id]![3][2]];
 
@@ -113,12 +121,13 @@ export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magi
     habille(e);
   }
   equipe(etat);
-  let delai=0;
+  let delai=0,brille=1+Math.random()*2;
   const bout=(part=1)=>pivot.localToWorld(new T.Vector3(0,(commun?commun.userData.haut:sommet)*part,0));
   return {equipe,bout,copie,get etat(){return etat;},get couleur(){return couleurs[etat.element];},
     anime(dt:number,actif:boolean){
       origine.material=corps.material;
       cristal.rotation.y+=dt*2;
+      if(etat.rang&&actif&&(brille-=dt)<=0)brille=eclatRang(M,origine.visible?pivot.localToWorld(pointe.clone().multiplyScalar(.5+Math.random()*.5)):bout(.4+Math.random()*.55),etat.rang);
       const neuf=!!aura&&actif&&M.el.actif;
       aura?.montre(neuf);for(const o of peaux)o.visible=neuf;
       if(neuf){aura!.maj(dt,pivot.getWorldPosition(new T.Vector3()),origine.visible?pivot.localToWorld(pointe.clone()):bout(.96),pivot,origine.visible?portee:commun?commun.userData.haut:sommet);return;}

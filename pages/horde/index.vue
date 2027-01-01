@@ -12,7 +12,7 @@
         <div class="suie" :title="`Suie : ${V.suie} sur ${SUIE_MAX}`"><span>Suie <b>{{ V.suie }}</b>/{{ SUIE_MAX }}</span><div><i :style="{ width: `${Math.min(100, 5 * V.suie)}%` }" /><em v-for="q in [25, 50, 75]" :key="q" :style="{ left: `${q}%` }" :class="{ passe: V.haut >= q / 5 }" /></div><small>{{ V.vague ? SUIE_DIT[Math.min(3, Math.floor(V.haut / 5))] : `Prochaine vague à ${(V.haut >> 1) * 2 + 2}` }}</small></div>
         <div v-if="V.vague" class="prochaine" :class="{ bientot: V.vague.quand <= V.ronde }" :title="VAGUES[V.vague.id].texte"><p><b>{{ VAGUES[V.vague.id].nom }}</b><small>{{ V.vague.quand <= V.ronde ? 'En fin de ronde' : 'À la ronde suivante' }}, {{ parOu }}</small></p><span v-for="q in troupe(V.vague)" :key="q.t" :title="`${q.n} × ${ENNEMIS[q.t].nom}`"><img :src="lien(`ennemis/${q.t}-visage`)" :alt="ENNEMIS[q.t].nom"><b>{{ q.n }}</b></span></div>
         <p class="ronde">Ronde <b>{{ V.ronde }}</b><small>{{ duree }}</small></p>
-        <button class="menu" :aria-expanded="menu" aria-controls="outils" @click="menu = !menu">Menu</button><div v-show="menu" id="outils" class="outils" @click="menu = false"><button @click="scene?.recentre(h?.c ?? V.heros.find(debout)?.c)">Recentrer</button><button v-if="V.plateau !== 'cour'" @click="scene?.recentre(undefined, true)">Voir tout</button><button v-if="plan(V.plateau).etages?.length" @click="tourneCoupe">Étages : {{ COUPES[coupe] }}</button><button :aria-pressed="noms" @click="regleNoms">Noms sur le plateau</button><button :aria-pressed="grille" @click="regleGrille(!grille)">Quadrillage</button><button :aria-pressed="hybride" @click="regleMarche">Longs trajets</button><button :aria-pressed="rapide" @click="rapide = !rapide; scene?.vitesse(rapide ? 1.9 : 1)">Rapide</button><button @click="aide = true">Règles</button><button v-if="L.actif.value" @click="panneau = true">Joueurs</button><button @click="quitte">Quitter</button></div>
+        <button class="menu" :aria-expanded="menu" aria-controls="outils" @click="menu = !menu">Menu</button><div v-show="menu" id="outils" class="outils" @click="menu = false"><button @click="scene?.recentre(h?.c ?? V.heros.find(debout)?.c)">Recentrer</button><button v-if="V.plateau !== 'cour'" @click="scene?.recentre(undefined, true)">Voir tout</button><button v-if="plan(V.plateau).etages?.length" @click="tourneCoupe">Étages : {{ COUPES[coupe] }}</button><button :aria-pressed="noms" @click="regleNoms">Noms sur le plateau</button><button :aria-pressed="grille" @click="regleGrille(!grille)">Quadrillage</button><button :aria-pressed="hybride" @click="regleMarche">Longs trajets</button><button :aria-pressed="rapide" @click="rapide = !rapide; scene?.vitesse(rapide ? 1.9 : 1)">Rapide</button><button @click="graphismes = true">Graphismes</button><button @click="aide = true">Règles</button><button v-if="L.actif.value" @click="panneau = true">Joueurs</button><button @click="quitte">Quitter</button></div>
       </header>
 
       <p v-if="alerteLigne" class="alerte-ligne" role="status">{{ alerteLigne }}</p>
@@ -160,6 +160,7 @@
         <div class="suite"><template v-if="L.actif.value"><button class="fort grand" @click="suiteEnLigne">Retour au salon</button></template><button v-else-if="M" class="fort grand" @click="entree = 'refuge'; quitte()">{{ V.fin === 'gagne' ? 'Retour au refuge' : 'Au refuge, puis réessayer' }}</button><template v-else><button class="fort grand" @click="commence(V!.plateau, V!.graine)">Rejouer la même partie</button><button @click="entree = 'titre'; quitte()">Retour à l'accueil</button></template></div></div>
     </section>
 
+    <HordeGraphismes v-if="graphismes" :choix="gardeG.choix" :actuel="profilG" :ips="ipsG" :repli="repliG" @choisit="choisitG" @ferme="graphismes = false" />
     <HordeAide v-if="aide" :lien="lien" @ferme="aide = false" />
   </main>
 </template>
@@ -169,6 +170,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import HordeAccueil from '~/components/Horde/Accueil.vue';
 import HordeAide from '~/components/Horde/Aide.vue';
+import HordeGraphismes from '~/components/Horde/Graphismes.vue';
+import { CLE_GRAPHISMES, lisGarde, plusLeger, profilDe, PROFILS as PROFILS_G, type ChoixProfil, type Garde, type Profil as ProfilG } from '~/utils/horde/graphismes';
 import HordeJoueurs from '~/components/Horde/Joueurs.vue';
 import HordeObjectifs from '~/components/Horde/Objectifs.vue';
 import HordeSalon from '~/components/Horde/Salon.vue';
@@ -509,11 +512,21 @@ function clic(k: number) {
 }
 /** Le plateau se cadre entre les portraits, la barre du haut et la main. */
 const cadre = () => scene.value?.marges(innerWidth > 720 ? { g: 120, d: innerWidth > 1100 ? 286 : 120, h: 66, b: 160 } : { g: 0, d: 0, h: 90, b: 150 });
+// --- graphismes : le choix reste sur l'appareil ; en automatique, ce que le jeu apprend aussi ---
+const graphismes = ref(false), gardeG = ref<Garde>({ choix: 'auto' }), profilG = ref<ProfilG>('beau'), repliG = ref(false), ipsG = ref(0); let compteG: ReturnType<typeof setInterval> | undefined;
+const noteG = (g: Garde) => { gardeG.value = g; try { localStorage.setItem(CLE_GRAPHISMES, JSON.stringify(g)); } catch { /* stockage refusé */ } };
+function appliqueG(S = scene.value) { if (!S) return; if (gardeG.value.echec) { repliG.value = true; noteG({ choix: 'leger' }); } profilG.value = profilDe(gardeG.value, S.appareil); S.regle(PROFILS_G[profilG.value].r); }
+function choisitG(choix: ChoixProfil) { repliG.value = false; noteG({ choix }); appliqueG(); }
+const allegeG = () => { const p = gardeG.value.choix === 'auto' ? plusLeger(profilG.value) : null; if (p) { noteG({ choix: 'auto', appris: p }); appliqueG(); } };
+watch(graphismes, (oui) => { clearInterval(compteG); if (oui) { ipsG.value = scene.value?.mesure.ips ?? 0; compteG = setInterval(() => { ipsG.value = scene.value?.mesure.ips ?? 0; }, 1000); } });
+/** La carte graphique a lâché : on le note, et la prochaine ouverture repart en Léger. */
+const perdue = () => { if (parti || !scene.value) return; noteG({ ...gardeG.value, echec: true }); annonce.value = { texte: 'La 3D s’est arrêtée. Recharge la page : ta partie est gardée, et l’image sera plus légère.', phase: false }; };
+onMounted(() => { try { gardeG.value = lisGarde(localStorage.getItem(CLE_GRAPHISMES)); } catch { /* stockage refusé */ } toile.value?.addEventListener('webglcontextlost', perdue); }); onBeforeUnmount(() => { clearInterval(compteG); toile.value?.removeEventListener('webglcontextlost', perdue); });
 /** Charge le décor d'un plateau. Il est gardé tant qu'on ne change pas de plateau. */
 let monte: NomPlateau | null = null;
 async function dresse(nom: NomPlateau) {
   if (monte === nom && scene.value) return true; scene.value?.detruire(); scene.value = undefined; monte = null; charge(nom); chargement.value = 'Chargement du plateau…';
-  try { const { creerScene } = await import('~/utils/horde/essai-mission/scene'), S = await creerScene(toile.value!, calque.value!, (n, sur) => { chargement.value = `Chargement du plateau… ${Math.round(100 * n / sur)} %`; }); if (parti) { S.detruire(); return false; } scene.value = S; monte = nom; chargement.value = ''; S.vitesse(rapide.value ? 1.9 : 1); cadre(); S.quadrille(grille.value); S.coupe(coupe.value); S.surClic(clic); S.surSurvol((k) => { caseSous.value = k; });
+  try { const { creerScene } = await import('~/utils/horde/essai-mission/scene'), S = await creerScene(toile.value!, calque.value!, (n, sur) => { chargement.value = `Chargement du plateau… ${Math.round(100 * n / sur)} %`; }, { lent: allegeG }); if (parti) { S.detruire(); return false; } appliqueG(S); scene.value = S; monte = nom; chargement.value = ''; S.vitesse(rapide.value ? 1.9 : 1); cadre(); S.quadrille(grille.value); S.coupe(coupe.value); S.surClic(clic); S.surSurvol((k) => { caseSous.value = k; });
     S.surDit((texte, fort, phase) => { if (phase && defile(texte)) return; annonce.value = { texte, phase }; clearTimeout(efface); efface = setTimeout(() => { annonce.value = null; }, phase ? 1300 : 3200); }); return true;
   } catch (e) { console.error(e); chargement.value = 'La 3D ne démarre pas sur cet appareil. Recharge la page, ou essaie un autre navigateur.'; return false; }
 }
