@@ -27,6 +27,7 @@
           <li><b>Lampes :</b> rallumer une lampe éteinte prend une action. Réparer une lampe cassée en prend deux et fait 1 bruit. L'Éteigneur éteint les lampes, le Conduit les casse.</li>
           <li><b>Suie :</b> elle monte de 1 par ronde. Rallumer une lampe la fait baisser de 1. À 10, les rues sans lampe deviennent noires.</li>
           <li><b>Vagues :</b> une vague se prépare à chaque nouveau nombre pair de suie. Le haut de l'écran montre qui vient et par où, une ronde entière à l'avance. Les entrées sont marquées sur le plateau. Les vagues grossissent à 5, 10 et 15 de suie, et la même ne vient jamais deux fois de suite.</li>
+          <li><b>Partie libre sur mesure :</b> il faut reprendre des quartiers. Un quartier est repris quand toutes ses lampes brûlent en même temps, et elles ne s'éteignent plus. Toute l'équipe regagne alors jusqu'à 4 cœurs, les héros à terre se relèvent et la suie baisse de 3. Ensuite, il reste quelques rondes à tenir. Sur la carte des objectifs, chaque case est un quartier : clique dessus pour y aller.</li>
           <li><b>Chaque vague a sa manière :</b> <template v-for="q in VAGUES" :key="q.nom">{{ q.nom }} : {{ q.texte }} </template></li>
           <li><b>Couleur des cartes :</b> rouge pour les dégâts, vert pour le soin, bleu pour la protection, or pour la lumière, violet pour la ruse, brun pour les outils.</li>
           <li><b>Bâtiments :</b> l'intérieur reste dans le noir tant qu'aucun héros n'y est entré. Un Éteint que tu aperçois par l'ouverture reste visible.</li>

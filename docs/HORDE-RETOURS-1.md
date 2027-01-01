@@ -11,3 +11,13 @@
 - Carte survolée : en grand, toujours en bas à gauche (`.loupe`). Six usages de carte (`USAGES`, `SERT` dans la page) : dégâts rouge, soin vert, protection bleu, lumière or, ruse violet, outil brun, avec un symbole pour ne pas dépendre de la couleur seule.
 - Intérieurs inexplorés dans le noir (`assombrit`, `noye`, `cache` dans `scene.ts`, `noirs` et `voiles` dans `sculpture.ts`) : décor noirci, étages, cachettes et Éteints masqués jusqu'à l'entrée d'un héros, puis la pièce s'éclaire. Un Éteint vu par l'ouverture reste montré. Affichage seulement, aucune règle changée.
 - Carte objectif (`Objectifs.vue`, `Avancee.vue`) : cadre de cuivre des cartes en main (support 166), une avancée en pions qui s'allument, le conseil replié. Carte événement (`EvenementsVague.vue`) : support 165, une scène faite d'images du jeu, flèche verte ou rouge, losanges = rondes. L'événement déjà en cours se fait petit, son effet revient au survol.
+
+## Partie libre sur mesure (01/01, 10h40)
+
+- Sa demande : choisir la taille de la carte, la difficulté, etc., jusqu'à deux ou trois fois le quartier complet.
+- Réglages : carte (Ruelle 2 quartiers, Quartier 4, Faubourg 6, Ville 8, Ville entière 12, soit 44 x 36 cases), difficulté, durée (courte, normale, longue), horde (clairsemée, normale, grouillante), niveau, héros. Les deux plateaux dessinés restent.
+- Le nom du plateau contient tout : `quartiers:a+b/c+d?taille.duree.foule` (`surCarte`, `surMesure`, `TAILLES`, `DUREES`, `HORDES` dans `plateaux.ts`). Rejouer et reprendre n'ont besoin de rien d'autre.
+- But propre à ce mode : reprendre des quartiers (`P.reprend`, `E.repris`). Toutes les lampes d'un quartier allumées ensemble : il est repris pour de bon, jusqu'à 4 cœurs rendus, héros à terre relevés, suie -3. Puis quelques rondes à tenir. Avec les lampes simultanées, le robot ne gagnait jamais sur 12 quartiers.
+- Sur un grand plateau la suie monte moins vite (`souffle`), les Éteints lointains dorment au départ, les vagues entrent par les bords proches de l'équipe.
+- Robot, trois héros, Nuit, réglages normaux : 89 / 60 / 62 / 68 / 64 % de victoires de la plus petite à la plus grande (16 à 75 parties selon la taille, donc à quelques points près, davantage pour les plus grandes). Six quartiers : Veilleuse 78 %, Nuit noire 24 %. Les minutes affichées sont une estimation : rondes du robot x héros x 30 s.
+- Dessin au-delà de quatre quartiers (`vaste` dans `scene.ts`) : décor découpé par quartier, huit lumières prêtées aux lampes proches, ombre qui suit la caméra, étiquettes hors champ écartées. L'obscurité des intérieurs est lue dans une image, sans limite de nombre. Images par seconde à mesurer par lui.

@@ -1,11 +1,15 @@
-import { assemble, type Etage } from './quartiers';
+import { assemble, type Etage, type Options } from './quartiers';
 // Les plateaux jouables : cases bloquées, murs, lampes, entrées, et le décor 3D qui leur correspond. Des données, aucune règle.
 export type Pose = [id: string, x: number, z: number, tour?: number, y?: number];
 type Case = [x: number, z: number];
 export interface Plateau {
   nom: string; intro: string; l: number; h: number;
   /** `but` lampes allumées à la fois, pendant `tenir` rondes. */
-  but: number; tenir: number; reglage: { depart: number; debut: number; vague: number; dedans?: number };
+  but: number; tenir: number; reglage: { depart: number; debut: number; vague: number; dedans?: number; souffle?: number };
+  /** Éteints présents en même temps, au plus. 24 si rien n'est dit. */
+  max?: number;
+  /** Les quartiers assemblés et le numéro de leurs lampes. `reprend` : le but est d'en rallumer autant en entier, au lieu de `but` lampes. */
+  quartiers?: { nom: string; ou: Case; lampes: number[] }[]; reprend?: number;
   lampes: { ou: Case; allumee?: boolean; cassee?: boolean; modele: 'socle' | 'crosse'; tour: number }[];
   cheminees: Case[]; caches: { ou: Case; modele: string; tour: number; dx?: number }[]; bouches: { ou: Case; nom: string }[];
   /** Autres cases bloquées ; celles de `opaques` cachent aussi la vue. */
@@ -84,6 +88,34 @@ const place: Plateau = {
 export const PLATEAUX: Record<string, Plateau> = { cour, place };
 /** « cour », « place », ou « quartiers:marche+lilas/place+quai » : les rangées sont séparées par une barre. */
 export type NomPlateau = string;
-export function plan(nom: NomPlateau): Plateau { return (PLATEAUX[nom] ??= assemble(nom.slice(nom.indexOf(':') + 1).split('/').map((r) => r.split('+')))); }
+export function plan(nom: NomPlateau): Plateau { if (PLATEAUX[nom]) return PLATEAUX[nom]; const [grille, reglages] = nom.slice(nom.indexOf(':') + 1).split('?'), g = grille.split('/').map((r) => r.split('+')); return (PLATEAUX[nom] = assemble(g, reglages ? surMesure(g, reglages) : {})); }
+
+// ---------- la partie libre sur mesure ----------
+/** Tailles de la partie libre, en quartiers de 11 x 12 cases : colonnes et rangées. La plus grande fait trois fois le « quartier complet » de quatre. */
+export const TAILLES = {
+  deux: { nom: 'Ruelle', cols: 2, rangs: 1, but: 2, rondes: 8, debut: 3, vague: 1, souffle: 1 }, quatre: { nom: 'Quartier', cols: 2, rangs: 2, but: 3, rondes: 12, debut: 5, vague: 1, souffle: 0.9 }, six: { nom: 'Faubourg', cols: 3, rangs: 2, but: 4, rondes: 15, debut: 7, vague: 0, souffle: 0.75 },
+  huit: { nom: 'Ville', cols: 4, rangs: 2, but: 5, rondes: 18, debut: 8, vague: -1, souffle: 0.6 }, douze: { nom: 'Ville entière', cols: 4, rangs: 3, but: 7, rondes: 23, debut: 9, vague: -1, souffle: 0.5 },
+} as const;
+export type Taille = keyof typeof TAILLES;
+/** Combien de quartiers reprendre, par rapport à la taille, et combien de rondes tenir ensuite. */
+export const DUREES = { courte: { nom: 'Courte', part: 0.6, tenir: 2 }, normale: { nom: 'Normale', part: 1, tenir: 3 }, longue: { nom: 'Longue', part: 1.3, tenir: 5 } } as const;
+export type Duree = keyof typeof DUREES;
+/** Éteints déjà dans les rues au départ, et force ajoutée à chaque vague. */
+export const HORDES = { rare: { nom: 'Clairsemée', part: 0.5, vague: -1 }, normale: { nom: 'Normale', part: 1, vague: 0 }, dense: { nom: 'Grouillante', part: 1.7, vague: 1 } } as const;
+export type Foule = keyof typeof HORDES;
+/** Nombre de quartiers à reprendre. */
+export const reprises = (t: Taille, d: Duree) => Math.max(1, Math.min(TAILLES[t].cols * TAILLES[t].rangs, Math.round(TAILLES[t].but * DUREES[d].part)));
+/** Durée estimée en minutes, d'après les rondes du robot et une demi-minute par héros et par ronde. */
+export const minutes = (t: Taille, d: Duree, heros: number) => Math.max(5, Math.round(TAILLES[t].rondes * { courte: 0.7, normale: 1, longue: 1.25 }[d] * heros * 0.5 / 5) * 5);
+/** Le nom complet d'un plateau sur mesure : la grille tirée par la graine, puis ses réglages. Il suffit à refaire la même partie. */
+export function surCarte(taille: Taille, duree: Duree, foule: Foule, graine: number): NomPlateau {
+  const { cols, rangs } = TAILLES[taille], n = cols * rangs; let s = graine >>> 0 || 1; const t = (k: number) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) % k; }, tous = ['place', 'depot', 'quai', 'marche', 'lilas', 'ecole'], l: string[] = []; let sac: string[] = [];
+  // chaque quartier sort une fois avant de revenir, et jamais à côté de lui-même
+  for (let i = 0; i < n; i++) { if (!sac.length) sac = [...tous]; const voisin = (q: string) => (i % cols > 0 && l[i - 1] === q) || l[i - cols] === q, ok = sac.filter((q) => !voisin(q)), pris = ok.length ? ok[t(ok.length)] : tous.filter((q) => !voisin(q))[t(4) % tous.filter((q) => !voisin(q)).length]; l.push(pris); sac = sac.filter((q) => q !== pris); }
+  if (!l.includes('place')) l[t(n)] = 'place'; return `quartiers:${Array.from({ length: rangs }, (_, j) => l.slice(j * cols, (j + 1) * cols).join('+')).join('/')}?${taille}.${duree}.${foule}`;
+}
+function surMesure(g: string[][], reglages: string): Options {
+  const [a, b, c] = reglages.split('.') as [Taille, Duree, Foule], T = TAILLES[a], D = DUREES[b], F = HORDES[c], n = g.length * g[0].length; return { nom: T.nom, but: 1, reprend: reprises(a, b), tenir: D.tenir, max: n > 8 ? 36 : n > 6 ? 30 : 24, reglage: { depart: n < 4 ? 4 : 6, debut: Math.round(T.debut * F.part), vague: T.vague + F.vague, souffle: T.souffle } };
+}
 /** Un grand plateau pour une partie libre : la place et trois quartiers tirés par la graine, dans un ordre tiré aussi. */
 export function auHasard(graine: number) { let s = graine >>> 0 || 1; const t = (n: number) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) % n; }, l = ['depot', 'quai', 'marche', 'lilas', 'ecole']; while (l.length > 3) l.splice(t(l.length), 1); l.splice(t(4), 0, 'place'); for (let i = 3; i > 0; i--) { const j = t(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return `quartiers:${l[0]}+${l[1]}/${l[2]}+${l[3]}`; }

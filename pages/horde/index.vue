@@ -8,7 +8,7 @@
 
     <template v-if="V && ecran === 'jeu'">
       <header>
-        <p class="but"><b>{{ M ? `Mission ${M.id}` : plan(V.plateau).nom }}</b> {{ M ? M.titre : `${allumees(V)} lampe${allumees(V) > 1 ? 's' : ''} sur ${plan(V.plateau).but}, puis ${plan(V.plateau).tenir} rondes à tenir.` }}</p>
+        <p class="but"><b>{{ M ? `Mission ${M.id}` : plan(V.plateau).nom }}</b> {{ M ? M.titre : plan(V.plateau).reprend ? `${V.repris?.length ?? 0} quartier${(V.repris?.length ?? 0) > 1 ? 's' : ''} sur ${plan(V.plateau).reprend}, puis ${plan(V.plateau).tenir} rondes à tenir.` : `${allumees(V)} lampe${allumees(V) > 1 ? 's' : ''} sur ${plan(V.plateau).but}, puis ${plan(V.plateau).tenir} rondes à tenir.` }}</p>
         <div class="suie" :title="`Suie : ${V.suie} sur ${SUIE_MAX}`"><span>Suie <b>{{ V.suie }}</b>/{{ SUIE_MAX }}</span><div><i :style="{ width: `${Math.min(100, 5 * V.suie)}%` }" /><em v-for="q in [25, 50, 75]" :key="q" :style="{ left: `${q}%` }" :class="{ passe: V.haut >= q / 5 }" /></div><small>{{ V.vague ? SUIE_DIT[Math.min(3, Math.floor(V.haut / 5))] : `Prochaine vague à ${(V.haut >> 1) * 2 + 2}` }}</small></div>
         <div v-if="V.vague" class="prochaine" :class="{ bientot: V.vague.quand <= V.ronde }" :title="VAGUES[V.vague.id].texte"><p><b>{{ VAGUES[V.vague.id].nom }}</b><small>{{ V.vague.quand <= V.ronde ? 'En fin de ronde' : 'À la ronde suivante' }}, {{ parOu }}</small></p><span v-for="q in troupe(V.vague)" :key="q.t" :title="`${q.n} × ${ENNEMIS[q.t].nom}`"><img :src="lien(`ennemis/${q.t}-visage`)" :alt="ENNEMIS[q.t].nom"><b>{{ q.n }}</b></span></div>
         <p class="ronde">Ronde <b>{{ V.ronde }}</b><small>{{ duree }}</small></p>
@@ -16,7 +16,7 @@
       </header>
 
       <EvenementsVague v-show="!sac" :partie="V" :lien="lien" />
-      <HordeObjectifs v-if="!sac && !cible && !V.jet" :v="V" :occupe="occupe" @agir="agir" />
+      <HordeObjectifs v-if="!sac && !cible && !V.jet" :v="V" :occupe="occupe" @agir="agir" @va="(c) => scene?.suis(c, true)" />
       <aside v-if="cible" class="cible" :class="{ grand: ENNEMIS[cible.t].boss }" :aria-label="ENNEMIS[cible.t].nom">
         <CarteMonstre :e="cible" :fiche="ENNEMIS[cible.t]" :lien="lien" :haut="HAUT[cible.t] ?? 12" prepare="" />
         <div class="corps">
@@ -177,7 +177,7 @@ import CarteGlissee from '~/components/Horde/CarteGlissee.vue';
 import EvenementsVague from '~/components/Horde/EvenementsVague.vue';
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
 import { COMMUNS, DEGATS_GAUCHE, DEUX_MAINS, estArme, imageDe, nomDe, ouVa, PERSOS, RANGS, RECETTES, type Piece, type Place } from '~/utils/horde/essai-mission/equipement';
-import { auHasard, PLATEAUX, plan, type NomPlateau } from '~/utils/horde/essai-mission/plateaux';
+import { PLATEAUX, plan, surCarte, TAILLES, type Duree, type Foule, type NomPlateau, type Taille } from '~/utils/horde/essai-mission/plateaux';
 import { navigation, voyage, pvMax, placesSac, exposition, auSac, complete, empeche, engagement, equipe as garnit, equipee, prenable, viseDes, probabilite, salve, DIFFICULTES, type Difficulte, type Vague, intentions, type Intention, aChoisir, bonus, bruitPrevu, geleePrete, niveau, prendVoie, COUTS, installe, travaille, travaux, type Travail, arme, casesHuile, combinaisons, combine, donne, enLigne, enMain, inverse, laisse, pasLibres, rangDe, recule, receveurs, tient, ACTIONS, allume, allumees, aRelever, attaque, atteignables, avance, BOUCHES, cachesProches, chance, charge, choisit, ciblesPouvoir, coutLampe, degats, debout, ELEMENTS, ENNEMIS, entendent, essaimPerdu, force, fouille, HEROS, LAMPES, lampesProches, libreDecor, lumiere, modifie, nouvelle, objet, peut, pouvoir, releve, restantes, SUIE_MAX, termine, VAGUES, visables, voisines, ecart, type Etat, type Fait, type Heros } from '~/utils/horde/essai-mission/regles';
 useHead({ title: 'Horde, les Éteints', meta: [{ name: 'description', content: 'Un jeu de plateau coopératif en 3D : rallumez Saint-Loup, lampe après lampe.' }] });
 type Scene = Awaited<ReturnType<typeof import('~/utils/horde/essai-mission/scene').creerScene>>;
@@ -366,7 +366,7 @@ async function pars(id: number) { M0.value = MISSIONS[id - 1]; rate.value = fals
 const entre = () => { if (prete) void lance(prete, 0); };
 const reprendMission = () => { const p = camp.value?.partie; if (p) void lance(JSON.parse(JSON.stringify(p.E)), p.s); };
 let depart0 = 1;
-const libre3 = (o: { plateau: string; equipe: string[]; niveau: number; difficulte: Difficulte }) => { depart0 = o.niveau; const g = Math.floor(Math.random() * 1e9); void (async () => { const nom = o.plateau === 'hasard' ? auHasard(g) : o.plateau; if (await dresse(nom)) await lance(nouvelle(nom, o.equipe, g, PALIERS[o.niveau - 1], o.difficulte), 0); })(); };
+const libre3 = (o: { carte: string; duree: Duree; foule: Foule; equipe: string[]; niveau: number; difficulte: Difficulte }) => { depart0 = o.niveau; const g = Math.floor(Math.random() * 1e9); void (async () => { const nom = o.carte in TAILLES ? surCarte(o.carte as Taille, o.duree, o.foule, g) : o.carte; if (await dresse(nom)) await lance(nouvelle(nom, o.equipe, g, PALIERS[o.niveau - 1], o.difficulte), 0); })(); };
 /** La première mission montre les gestes un par un, au fil du jeu. */
 const GUIDE: [string, (S: Etat) => boolean][] = [
   ['Choisis un héros à gauche. Ils jouent dans l’ordre que tu veux.', (S) => !!S.actif || S.compte.actions > 0],

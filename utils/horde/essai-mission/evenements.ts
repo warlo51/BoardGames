@@ -28,5 +28,5 @@ export const reste = (E: { ronde: number }, q: EnCours) => q.fin - Math.max(E.ro
 export const rayon = (E: { ronde: number; cours: EnCours[] }) => 3 + +actif(E, 'flammes') - +actif(E, 'cendre');
 /** Cases parcourues par chaque point de bruit. */
 export const ouie = (E: { ronde: number; cours: EnCours[] }) => 3 + +actif(E, 'echo') - +actif(E, 'brume');
-/** Suie ajoutée à la fin de la ronde. */
-export const suieDeRonde = (E: { ronde: number; cours: EnCours[] }) => (actif(E, 'pluie') ? 0 : 1) + +actif(E, 'retombees');
+/** Suie ajoutée à la fin de la ronde. Dans une grande ville elle monte moins souvent : `souffle` 0,5 veut dire une ronde sur deux. */
+export const suieDeRonde = (E: { ronde: number; cours: EnCours[] }, souffle = 1) => (actif(E, 'pluie') ? 0 : Math.floor(E.ronde * souffle) - Math.floor((E.ronde - 1) * souffle)) + +actif(E, 'retombees');

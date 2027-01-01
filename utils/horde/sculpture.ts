@@ -62,11 +62,11 @@ const LAMPES = THREE.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( dire
 
 /** Matière des objets sculptés : bois veiné, pierre moussue, métal usé, arêtes éclaircies au pinceau. */
 export function peinture() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 }), u = { guerre: { value: 0 }, eclat: { value: 1 }, foyers: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 1)) }, noirs: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, voiles: { value: new Array(16).fill(0) }, pieces: { value: 0 } }; m.userData.u = u; // `noirs` : intérieurs (x0, z0, x1, z1) plongés dans le noir, `voiles` : à quel point
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 }), u = { guerre: { value: 0 }, eclat: { value: 1 }, foyers: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 1)) }, noirs: { value: new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType) } }; u.noirs.value.needsUpdate = true; m.userData.u = u; // `noirs` : pour chaque case du plateau, l'intérieur noir qui la contient (x0, z0, x1, z1), vide ailleurs ; à quel point il est noir se lit dans la moitié de la partie décimale de x0
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { grain: { value: imageGrain() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 teinte; attribute vec3 loc; varying vec4 vT; varying vec3 vL, vB, vM;').replace('#include <project_vertex>', '#include <project_vertex>\nvT = teinte; vL = loc; mat4 mm = modelMatrix;\n#ifdef USE_INSTANCING\nmm = modelMatrix * instanceMatrix;\n#endif\nvB = mat3(mm) * normal; vM = (mm * vec4(transformed, 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vT; varying vec3 vL, vB, vM; uniform float guerre, eclat, voiles[16]; uniform vec4 foyers[6], noirs[16]; uniform int pieces; float rug = .8, met = 0.; ${BRUIT}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vT; varying vec3 vL, vB, vM; uniform float guerre, eclat; uniform vec4 foyers[6]; uniform highp sampler2D noirs; float rug = .8, met = 0.; ${BRUIT}`)
       .replace('#include <color_fragment>', `
         float k = floor(vT.a + .5), usure = smoothstep(.04, .26, 1. - length(vB)); vec3 nw = normalize(vB), col = vT.rgb; float gros = fb(vM.xz * 1.7 + vM.y * 1.3);
         if (k < 1.5) { // pierre : aplats irréguliers, fissures, mousse sur le dessus
@@ -90,7 +90,7 @@ export function peinture() {
           float su = 0.; for (int i = 0; i < 6; i++) su = max(su, smoothstep(1.05, .55, distance(vM, foyers[i].xyz) / foyers[i].w + (gros - .5) * .8)); col = mix(col, vec3(.011, .010, .010) + col * .05, su * (k > 6.5 ? .6 : .95)); rug = mix(rug, .97, su); met *= 1. - su; }
         diffuseColor.rgb = col;`)
       .replace('#include <lights_fragment_begin>', LAMPES).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = met;')
-      .replace('#include <opaque_fragment>', LISERE('(k < 1.5 ? .16 : .34) * (.3 + diffuseColor.rgb * 2.)').replace('#include', 'if (k > 8.5) outgoingLight = vT.rgb * vec3(2.1, 1.8, 1.7) * eclat;\n{ vec3 nn = normalize(vB); bool dessus = nn.y > .6 && vM.y > .5; vec2 q = vM.xz + nn.xz * .35; float nuit = 0., bord = dessus ? .15 : .03; for (int i = 0; i < 16; i++) { if (i >= pieces) break; vec2 d = min(q - noirs[i].xy, noirs[i].zw - q); nuit = max(nuit, voiles[i] * smoothstep(bord, bord + .06, min(d.x, d.y))); } outgoingLight = mix(outgoingLight, vec3(.0035, .0035, .007), nuit); }\n#include'));
+      .replace('#include <opaque_fragment>', LISERE('(k < 1.5 ? .16 : .34) * (.3 + diffuseColor.rgb * 2.)').replace('#include', 'if (k > 8.5) outgoingLight = vT.rgb * vec3(2.1, 1.8, 1.7) * eclat;\n{ vec3 nn = normalize(vB); bool dessus = nn.y > .6 && vM.y > .5; vec2 q = vM.xz + nn.xz * .35; float nuit = 0., bord = dessus ? .15 : .03; ivec2 ou = ivec2(floor(q)), sz = textureSize(noirs, 0); if (ou.x >= 0 && ou.y >= 0 && ou.x < sz.x && ou.y < sz.y) { vec4 r = texelFetch(noirs, ou, 0); if (r.z > 0.) { vec2 d = min(q - floor(r.xy), r.zw - q); nuit = fract(r.x) * 2. * smoothstep(bord, bord + .06, min(d.x, d.y)); } } outgoingLight = mix(outgoingLight, vec3(.0035, .0035, .007), nuit); }\n#include'));
   };
   m.customProgramCacheKey = () => 'peinture'; return m;
 }

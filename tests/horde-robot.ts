@@ -17,6 +17,8 @@ function cap(E: R.Etat, h: R.Heros): number | undefined {
   const pour = M.id === 2 ? pris + M.n < (E.heros.length > 2 ? 4 : 3) : M.id === 6 ? pris + M.n < 3 : false; if (pour && P.length && (rang % 2 === 0 || !A.length)) return tri(P.map((s) => s.c))[0];
   if (A.length && (rang < 2 || !chef || chef.armure > 2)) return tri(A.map((s) => s.c))[0]; return chef?.c ?? tri(V.filter((s) => s.veut).map((s) => s.c))[0];
 }
+/** Partie sur mesure : toute l'équipe vise le quartier à reprendre le plus proche d'elle. */
+const quartier = (E: R.Etat, l: number[]) => { const q = E.heros.filter(R.debout), d = (c: number) => q.reduce((t, h) => t + R.ecart(h.c, c), 0); return R.quartierDe([...l].sort((a, b) => d(a) - d(b))[0]); };
 export function joue(mode: NomPlateau, ids: string[], graine: number, prepare?: (E: R.Etat) => void, numero = 0) {
   const E = R.nouvelle(mode, ids, graine, ROBOT.xp, ROBOT.difficulte); if (numero) commenceMission(E, numero); prepare?.(E); return finit(E);
 }
@@ -55,9 +57,9 @@ export function finit(E: R.Etat, suit?: (F: R.Fait[], E: R.Etat) => void) {
     if (id === 'fournaud' && P.cases.length && h.actions === 1 && E.ennemis.filter((e) => R.ecart(e.c, h.c) <= 3).length > 2 && E.suie < 15 && fait(R.pouvoir(E, id))) continue;
     if (V.length && fait(R.attaque(E, id, V.map((e) => ({ e, x: R.exposition(E, id, e.n).allies.length })).sort((a, b) => a.x - b.x || a.e.pv - b.e.pv)[0].e.n))) continue;
     if (R.cachesProches(E, id).some((i) => !E.caches[i].vu) && fait(R.fouille(E, id))) continue;
-    const L = R.LAMPES.map((l, i) => ({ c: l.c, i })).filter((l) => !E.lampes[l.i] && !R.tombee(E, l.i) && R.allumees(E) < R.P.but), rang = E.heros.indexOf(h), T = E.heros.find((q) => q.terre && !q.sorti && R.ecart(q.c, h.c) < 7), A = ROBOT.hybride ? new Map([...R.navigation(E, id).routes].filter(([, t]) => t.cout === 1 || R.engagement(E, h).proches).map(([c, t]) => [c, t.cout])) : R.atteignables(E, id);
+    const L = R.LAMPES.map((l, i) => ({ c: l.c, i })).filter((l) => !E.lampes[l.i] && !R.tombee(E, l.i) && !R.atteintBut(E)).filter((l, _, t) => !R.P.reprend || quartier(E, t.map((q) => q.c)) === R.quartierDe(l.c)), rang = E.heros.indexOf(h), T = E.heros.find((q) => q.terre && !q.sorti && R.ecart(q.c, h.c) < 7), A = ROBOT.hybride ? new Map([...R.navigation(E, id).routes].filter(([, t]) => t.cout === 1 || R.engagement(E, h).proches).map(([c, t]) => [c, t.cout])) : R.atteignables(E, id);
     const K = ROBOT.cherche && h.sac.length < 3 ? R.CACHES.map((c, i) => ({ c, i })).filter((q) => !E.caches[q.i].vu && R.ecart(q.c, h.c) <= 5).sort((a, b) => R.ecart(a.c, h.c) - R.ecart(b.c, h.c))[0] : undefined;
-    const but = cap(E, h) ?? T?.c ?? K?.c ?? L.sort((a, b) => R.ecart(a.c, h.c) - R.ecart(b.c, h.c))[E.heros.length > 2 ? rang % Math.min(E.plateau === 'place' && E.heros.length > 3 ? 2 : 2, L.length) : 0]?.c ?? R.LAMPES[0].c, ds = (E.mission && R.libreDecor(but) ? [but] : R.voisines(but).filter(R.libreDecor)).map((v) => R.marche(v)), d = (c: number) => Math.min(...ds.map((m) => m[c])), [c] = [...A.keys()].sort((a, b) => d(a) - d(b));
+    const but = cap(E, h) ?? T?.c ?? K?.c ?? L.sort((a, b) => R.ecart(a.c, h.c) - R.ecart(b.c, h.c))[E.heros.length > 2 ? rang % Math.min(E.plateau === 'place' && E.heros.length > 3 ? 2 : 2, L.length) : 0]?.c ?? (R.P.reprend ? R.LAMPES.filter((_, i) => E.lampes[i]).map((q) => q.c).sort((a, b) => R.ecart(a, h.c) - R.ecart(b, h.c))[0] : undefined) ?? R.LAMPES[0].c, ds = (E.mission && R.libreDecor(but) ? [but] : R.voisines(but).filter(R.libreDecor)).map((v) => R.marche(v)), d = (c: number) => Math.min(...ds.map((m) => m[c])), [c] = [...A.keys()].sort((a, b) => d(a) - d(b));
     if (c !== undefined && d(c) < d(h.c)) { fait(ROBOT.hybride ? R.voyage(E, id, c) : R.avance(E, id, c)); continue; } fait(R.termine(E));
   }
   assert(E.fin, 'partie sans fin'); return E;
