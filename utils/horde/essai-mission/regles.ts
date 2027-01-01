@@ -84,7 +84,7 @@ export const atteint = (a: number, b: number, portee: number) => (portee === 1 ?
 export interface Heros { id: string; c: number; pv: number; terre: number; sorti: boolean; joue: boolean; actions: number; pouvoir: number; bruit: number; sac: Piece[]; perso: Piece[]; main: number; change: boolean; sens: 1 | -1; dir: number; pas: { n: number; de: number; tout: boolean } | null; feutre: boolean; sorti2: boolean; xp: number; gains: string[]; englue: number; aveugle: number; fele: boolean; rempart: boolean; essaim: number; commence: boolean; voie: string | null; don: boolean; unique: boolean; bouclier: number; charge: boolean; sourdine: number; regen: number; defi: boolean }
 export interface Ennemi { n: number; t: string; c: number; pv: number; armure: number; res: number[]; repondu: boolean; par: string[]; marque?: { h: string; n: number; r: number }; lent?: number; luciole?: number; rosace?: { h: string; n: number }; attire?: boolean; debut?: number; ebranle?: boolean }
 /** `arme` : une vraie attaque, dont les effets s'appliquent. Un rayon secondaire ou un pouvoir n'en a pas. */
-export interface Jet { arme: boolean; h: string; e: number; deg: number; de: number; crit: boolean; touche: boolean; force: boolean; suite: [number, number][]; bruit: number }
+export interface Jet { faces?: number[]; il?: number; arme: boolean; h: string; e: number; deg: number; de: number; crit: boolean; touche: boolean; force: boolean; suite: [number, number][]; bruit: number }
 export interface Etat { plateau: NomPlateau; graine: number; hasard: number; ronde: number; suie: number; haut: number; heros: Heros[]; ennemis: Ennemi[]; suivant: number; lampes: boolean[]; cassees: boolean[]; tenu: number; caches: { vu: boolean; p: Piece[] }[]; pieces: number; tient: number[]; vus: number[]; feux: { c: number; h: string }[]; decor: Decor; halos: { c: number; h: string; par: string; pas: number; fin: number }[]; actif: string | null; jet: Jet | null; lueurs: number[]; bruits: { c: number; n: number }[]; vague: Vague | null; derniere: string; difficulte: Difficulte; fin: null | 'gagne' | 'suie' | 'equipe'; compte: { actions: number; jets: number; tues: number; bruit: number; forces: number; repares: number; combines: number; persos: number; fouilles: number; barres: number; trous: number; chutes: number } }
 /** `de` : un héros lance son dé contre un Éteint ; `il` est le nombre à atteindre. */
 /** Une vague annoncée : sa composition et ses entrées ne changent plus. `par` vaut -1 pour une cheminée. */
@@ -92,7 +92,7 @@ export interface Vague { id: string; liste: { t: string; par: number }[]; quand:
 /** Les niveaux de difficulté : suie de départ, points de vague en plus par héros, Éteints de départ en plus. */
 export const DIFFICULTES = { veilleuse: { nom: 'Veilleuse', texte: 'Pour découvrir', suie: -2, vague: -1, debut: -1 }, nuit: { nom: 'Nuit', texte: 'Le jeu normal', suie: 0, vague: 0, debut: 0 }, 'nuit-noire': { nom: 'Nuit noire', texte: 'Pour une équipe aguerrie', suie: 2, vague: 1, debut: 2 } };
 export type Difficulte = keyof typeof DIFFICULTES;
-export type Fait = { t: 'decor'; quoi: 'barre' | 'ote' | 'cede' | 'perce' | 'bouche'; i: number; h?: string; e?: number } | { t: 'cogne'; e: number; i: number; n: number; reste: number } | { t: 'chute'; i: number; h: string; cases: number[] } | { t: 'trouve'; h: string; pieces: Piece[]; reste: number; perso: Piece | null } | { t: 'main'; h: string } | { t: 'brule'; e: number; degats: number; mort: boolean } | { t: 'feu'; c: number; h: string } | { t: 'protege'; h: string; texte: string } | { t: 'de'; h: string; e: number; de: number; il: number; touche: boolean; crit: boolean } | { t: 'va'; q: string | number; chemin: number[] } | { t: 'jet'; h: string; e: number; de: number; touche: boolean; crit: boolean; degats: number; pouvoir?: boolean; mort?: boolean } | { t: 'coup'; de: number; il: number; e: number; h: string; vise: string; touche: boolean; crit: boolean; degats: number } | { t: 'tombe'; h: string } | { t: 'releve'; h: string; par: string } | { t: 'soin'; h: string; par: string; n: number; pouvoir?: boolean } | { t: 'lampe'; casse?: boolean; i: number; a: boolean; par: string | number; pouvoir?: boolean } | { t: 'pouvoir'; h: string; c?: number } | { t: 'lueur'; c: number; h: string } | { t: 'cheminee'; h: string; de: number; a: number } | { t: 'bruit'; c: number; n: number } | { t: 'entre'; n: number; c: number } | { t: 'suie'; n: number } | { t: 'vague'; id: string } | { t: 'dit'; texte: string; fort?: boolean } | { t: 'signe'; e: number; texte: string } | { t: 'phase'; nom: string } | { t: 'fin' };
+export type Fait = { t: 'decor'; quoi: 'barre' | 'ote' | 'cede' | 'perce' | 'bouche'; i: number; h?: string; e?: number } | { t: 'cogne'; e: number; i: number; n: number; reste: number } | { t: 'chute'; i: number; h: string; cases: number[] } | { t: 'trouve'; h: string; pieces: Piece[]; reste: number; perso: Piece | null } | { t: 'main'; h: string } | { t: 'brule'; e: number; degats: number; mort: boolean } | { t: 'feu'; c: number; h: string } | { t: 'protege'; h: string; texte: string } | { t: 'de'; faces: number[]; critique: number; h: string; e: number; de: number; il: number; touche: boolean; crit: boolean } | { t: 'va'; q: string | number; chemin: number[] } | { t: 'jet'; h: string; e: number; de: number; touche: boolean; crit: boolean; degats: number; pouvoir?: boolean; mort?: boolean } | { t: 'coup'; de: number; il: number; e: number; h: string; vise: string; touche: boolean; crit: boolean; degats: number } | { t: 'tombe'; h: string } | { t: 'releve'; h: string; par: string } | { t: 'soin'; h: string; par: string; n: number; pouvoir?: boolean } | { t: 'lampe'; casse?: boolean; i: number; a: boolean; par: string | number; pouvoir?: boolean } | { t: 'pouvoir'; h: string; c?: number } | { t: 'lueur'; c: number; h: string } | { t: 'cheminee'; h: string; de: number; a: number } | { t: 'bruit'; c: number; n: number } | { t: 'entre'; n: number; c: number } | { t: 'suie'; n: number } | { t: 'vague'; id: string } | { t: 'dit'; texte: string; fort?: boolean } | { t: 'signe'; e: number; texte: string } | { t: 'phase'; nom: string } | { t: 'fin' };
 
 export const SUIE_MAX = 20, MAX = 24;
 /** Actions par héros et par ronde. */
@@ -156,7 +156,23 @@ export const porte = (h: Heros, id: string) => h.sac.some((p) => p.id === id);
 /** Rang actif d'un objet personnel : l'accessoire est toujours porté, une arme ne compte que tenue. */
 export const rangDe = (h: Heros, id: string): number => { const p = h.perso.find((q) => q.id === id); return !p || (estArme(id) && h.main !== p.n) ? 0 : p.rang; };
 /** L'arme tenue, bonus de rang compris. */
-export function arme(h: Heros) { const p = enMain(h), o = COMMUNS[p.id], f = HEROS[h.id]; return { p, nom: nomDe(p.id), el: p.el, usure: p.usure, deg: (o?.deg ?? f.deg) + p.rang, por: o?.por ?? f.por + (p.id === 'lentille' && p.rang ? 1 : 0), bruit: Math.max(0, (o?.bruit ?? f.bruit) - (h.feutre ? 1 : 0)), crit5: !!o?.crit5, ligne: !!o?.ligne }; }
+// Nombre de dés, seuil en pénombre. La puissance de référence est celle de la fiche.
+// Le reste de la division (ex. pelle 5 = 2 × 2 + 1) ne compte qu'une fois.
+export const PROFILS: Record<string, [number, number]> = {
+  perche: [2,4], 'fouet-meches': [4,4],
+  pelle: [2,4], 'tisonnier-crochets': [1,4],
+  lentille: [1,4], 'coupe-verre': [2,4],
+  herisson: [2,4], 'corde-suie': [1,3],
+  enfumoir: [2,4], 'dard-ruches': [3,4],
+  cloche: [1,4], 'diapason-fendu': [2,4],
+  'masse-pave': [1,4], 'croc-gouttiere': [1,3], 'eclat-vitre': [1,4],
+  'barreau-grille': [2,4], 'lance-tuiles': [2,4], 'fronde-braises': [3,4],
+  'soufflet-etincelles': [2,4], 'lame-feu': [1,4], 'masse-grelots': [1,5],
+  'lance-lueurs': [1,3], 'souffle-brasier': [2,4], 'grappin-toit': [1,4],
+};
+export function arme(h: Heros) { const p = enMain(h), o = COMMUNS[p.id], f = HEROS[h.id];
+  const [des, seuilBase] = PROFILS[p.id], parDe = Math.floor((o?.deg ?? f.deg) / des);
+  return { des, seuilBase, parDe, p, nom: nomDe(p.id), el: p.el, usure: p.usure, deg: (o?.deg ?? f.deg) + p.rang, por: o?.por ?? f.por + (p.id === 'lentille' && p.rang ? 1 : 0), bruit: Math.max(0, (o?.bruit ?? f.bruit) - (h.feutre ? 1 : 0)), crit5: !!o?.crit5, ligne: !!o?.ligne }; }
 const charges = (p?: Piece) => (p ? (PERSOS[p.id].charges?.[p.rang - 1] ?? 0) - p.usure : 0), accessoire = (h: Heros, id: string) => h.perso.find((p) => p.id === id);
 const use = (h: Heros) => { if (REGLES.usure) { const p = enMain(h); p.usure = Math.min(3, p.usure + 1); } };
 export const forcable = (h: Heros) => !REGLES.usure || enMain(h).usure < 3;
@@ -212,14 +228,41 @@ const puissance = (h: Heros, base: number) => base - (enMain(h).usure >= 3 ? 1 :
 /** La lame de feu et le tisonnier rare entament la cire avant le coup. */
 const armureVue = (h: Heros, e: Ennemi) => (e.t !== 'cireux' ? e.armure : enMain(h).id === 'lame-feu' ? 0 : Math.max(0, e.armure - (rangDe(h, 'tisonnier-crochets') > 1 ? 1 : 0)));
 /** Dégâts contre cette cible, armure et élément compris. */
-export const degats = (h: Heros, e: Ennemi, base: number, crit: boolean) => { const n = Math.max(0, puissance(h, base) * (crit ? 2 : 1) - armureVue(h, e)), el = enMain(h).el, r0 = el === 'neutre' ? 0 : e.res[ELEMENTS.indexOf(el)], r = r0 > 0 && e.rosace && e.rosace.h !== h.id ? Math.max(0, r0 - e.rosace.n) : r0; return Math.round(n * (100 - r)) / 100; };
+export const degats = (h: Heros, e: Ennemi, base: number, crit: boolean) => apresDefense(h, e, puissance(h, base) * (crit ? 2 : 1));
+const apresDefense = (h: Heros, e: Ennemi, brut: number) => { const n = Math.max(0, brut - armureVue(h, e)), el = enMain(h).el, r0 = el === 'neutre' ? 0 : e.res[ELEMENTS.indexOf(el)], r = r0 > 0 && e.rosace && e.rosace.h !== h.id ? Math.max(0, r0 - e.rosace.n) : r0; return Math.round(n * (100 - r)) / 100; };
 const aligne = (a: number, b: number) => X(a) === X(b) || Z(a) === Z(b);
 export const visables = (E: Etat, id: string) => { const h = heros(E, id), a = arme(h); return E.ennemis.filter((e) => (a.ligne ? aligne(h.c, e.c) && ecart(h.c, e.c) <= a.por && voit(h.c, e.c) : atteint(h.c, e.c, a.por))); };
 /** Une arme en ligne touche aussi tous ceux qui sont dans la même direction. */
 export const enLigne = (E: Etat, id: string, e: Ennemi) => { const h = heros(E, id), s = (a: number, b: number) => Math.sign(a - b); return arme(h).ligne ? visables(E, id).filter((q) => q !== e && s(X(q.c), X(h.c)) === s(X(e.c), X(h.c)) && s(Z(q.c), Z(h.c)) === s(Z(e.c), Z(h.c))) : []; };
-function lance(E: Etat, h: Heros, e: Ennemi, F: Fait[]) { const d = 1 + de(E, 6), il = seuil(modifie(E, h, e.c)), J = { d, touche: d >= il, crit: d >= il && d >= (enMain(h).id in COMMUNS && COMMUNS[enMain(h).id].crit5 ? 5 : 6) }; E.compte.jets++; F.push({ t: 'de', h: h.id, e: e.n, de: d, il, touche: J.touche, crit: J.crit }); return J; }
-function applique(E: Etat, h: Heros, e: Ennemi, J: { d: number; touche: boolean; crit: boolean }, deg: number, F: Fait[], pouvoir = false, arm = !pouvoir) {
-  const n = J.touche ? degats(h, e, deg, J.crit) : 0; e.pv = Math.round((e.pv - n) * 100) / 100; if (n && !e.par.includes(h.id)) e.par.push(h.id); const secoue = e.t === 'conduit' && n >= 4 && e.pv > 0 && !e.ebranle; if (secoue) e.ebranle = true; if (J.touche && e.t === 'cireux') { const fond = enMain(h).id === 'lame-feu' ? 9 : (enMain(h).el === 'feu' ? 1 : 0) + (rangDe(h, 'tisonnier-crochets') ? 1 : 0); e.armure = Math.max(0, e.armure - fond); }
+export const probabilite = (nombre: number, il: number) => Math.round(100 * (1 - ((il - 1) / 6) ** nombre));
+export function viseDes(h: Heros, mod: number, physique = true) {
+  const a = arme(h);
+  const nombre = physique ? a.des : 1;
+  const il = seuil(mod + (physique ? 4 - a.seuilBase : 0));
+  return { nombre, il, chance: probabilite(nombre, il) };
+}
+
+function lance(E: Etat, h: Heros, e: Ennemi, F: Fait[], physique: boolean, marque = false) {
+  const { nombre, il } = viseDes(h, modifie(E, h, e.c), physique);
+  const faces = Array.from({ length: marque ? 1 : nombre }, () => 1 + de(E, 6));
+  const critique = arme(h).crit5 ? 5 : 6;
+  const d = Math.max(...faces), touche = d >= il, crit = touche && d >= critique;
+  E.compte.jets += faces.length;
+  F.push({ t: 'de', h: h.id, e: e.n, faces, critique, de: d, il, touche, crit });
+  return { d, touche, crit, faces, il, critique };
+}
+
+// Une salve par cible. Les critiques doublent uniquement leurs propres dés.
+// Rang, voie et usure sont appliqués à une seule touche, critique en priorité.
+export function salve(h: Heros, e: Ennemi, deg: number, faces: number[], il: number) {
+  const a = arme(h), touches = faces.filter(d => d >= il);
+  if (!touches.length) return 0;
+  const critiques = touches.filter(d => d >= (a.crit5 ? 5 : 6)).length;
+  const fixe = puissance(h, deg) - a.parDe * a.des;
+  return apresDefense(h, e, (touches.length + critiques) * a.parDe + fixe * (critiques ? 2 : 1));
+}
+function applique(E: Etat, h: Heros, e: Ennemi, J: { d: number; touche: boolean; crit: boolean; faces?: number[]; il?: number }, deg: number, F: Fait[], pouvoir = false, arm = !pouvoir) {
+  const n = !J.touche ? 0 : arm && J.faces ? salve(h, e, deg, J.faces, J.il!) : degats(h, e, deg, J.crit); e.pv = Math.round((e.pv - n) * 100) / 100; if (n && !e.par.includes(h.id)) e.par.push(h.id); const secoue = e.t === 'conduit' && n >= 4 && e.pv > 0 && !e.ebranle; if (secoue) e.ebranle = true; if (J.touche && e.t === 'cireux') { const fond = enMain(h).id === 'lame-feu' ? 9 : (enMain(h).el === 'feu' ? 1 : 0) + (rangDe(h, 'tisonnier-crochets') ? 1 : 0); e.armure = Math.max(0, e.armure - fond); }
   if (J.touche) { if (e.rosace && e.rosace.h !== h.id) { const el = enMain(h).el; if (el !== 'neutre' && e.res[ELEMENTS.indexOf(el)] > 0) delete e.rosace; } if (don(h, 'rosace', 1)) e.rosace = { h: h.id, n: don(h, 'rosace', 2) ? 40 : 20 }; }
   const mort = e.pv <= 0; F.push({ t: 'jet', h: h.id, e: e.n, de: J.d, touche: J.touche, crit: J.crit, degats: n, pouvoir, mort }); if (secoue) F.push({ t: 'signe', e: e.n, texte: 'Ébranlé' }); if (!J.touche && e.t === 'cireux' && touche4(h.c, e.c)) use(h);
   if (mort) tue(E, e, h);
@@ -256,14 +299,16 @@ export function attaque(E: Etat, id: string, n: number): Fait[] { const h = hero
   if (l && claire) { const v = E.ennemis.filter((q) => lumiere(E, q.c) < 0 && ecart(q.c, h.c) <= 2 && !E.vus.includes(q.c)).slice(0, l > 1 ? 2 : 1); v.forEach((q, i) => { E.vus.push(q.c); if (l > 2 && !i) E.lueurs.push(q.c); }); } return F; }
 /** Un raté peut être forcé : le jet attend alors la réponse du joueur. */
 function tire(E: Etat, h: Heros, e: Ennemi, deg: number, sonore: number, suite: [number, number][], force: boolean, arm: boolean): Fait[] {
-  const F: Fait[] = []; let J = lance(E, h, e, F); const m = e.marque; if (!J.touche && m && m.n > 0 && m.h !== h.id) { m.n--; F.push({ t: 'protege', h: h.id, texte: 'Marque : relance' }); J = lance(E, h, e, F); }
-  if (!J.touche && !force && forcable(h)) { E.jet = { arme: arm, h: h.id, e: e.n, deg, de: J.d, crit: false, touche: false, force: false, suite, bruit: sonore }; return F; }
+  const F: Fait[] = []; let J = lance(E, h, e, F, arm); const m = e.marque; if (!J.touche && m && m.n > 0 && m.h !== h.id) { m.n--; F.push({ t: 'protege', h: h.id, texte: 'Marque : relance' }); const bis = lance(E, h, e, F, arm, true);
+    J = { ...bis, faces: [bis.d, ...J.faces.slice(1)] };
+  }
+  if (!J.touche && !force && forcable(h)) { E.jet = { faces: J.faces, il: J.il, arme: arm, h: h.id, e: e.n, deg, de: J.d, crit: false, touche: false, force: false, suite, bruit: sonore }; return F; }
   applique(E, h, e, J, deg, F, !arm); return poursuit(E, h, sonore, suite, F, arm);
 }
 function poursuit(E: Etat, h: Heros, sonore: number, suite: [number, number][], F: Fait[], arm: boolean): Fait[] { while (suite.length) { const [n, deg] = suite.shift()!, e = E.ennemis.find((q) => q.n === n); if (e) return [...F, ...tire(E, h, e, deg, sonore, suite, false, arm && arme(h).ligne)]; } entendu(E, h.c, sonore, F); return F; }
 export function force(E: Etat, oui: boolean): Fait[] {
   const j = E.jet; if (!j) return []; E.jet = null; const h = heros(E, j.h), e = E.ennemis.find((q) => q.n === j.e)!, F: Fait[] = []; let sonore = j.bruit;
-  if (oui) { use(h); sonore += bruit(E, h, 1); E.compte.forces++; applique(E, h, e, lance(E, h, e, F), j.deg, F, !j.arme); } else applique(E, h, e, { d: j.de, touche: false, crit: false }, j.deg, F, !j.arme);
+  if (oui) { use(h); sonore += bruit(E, h, 1); E.compte.forces++; applique(E, h, e, lance(E, h, e, F, j.arme), j.deg, F, !j.arme); } else applique(E, h, e, { d: j.de, touche: false, crit: false }, j.deg, F, !j.arme);
   return poursuit(E, h, sonore, j.suite, F, j.arme);
 }
 

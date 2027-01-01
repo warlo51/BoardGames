@@ -115,18 +115,30 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   let choc = 0, dit: (t: string, fort: boolean, phase: boolean) => void = () => {};
   /** Dans une phase de la ville : les Éteints avancent, lancent leurs dés d'une seule poignée, puis frappent un par un. */
   type Coup = Extract<Fait, { t: 'coup' }>; const range = (F: Fait[]) => { const r: (Fait | Coup[])[] = []; let bloc: Fait[] = []; const pousse = () => { const c = bloc.filter((f): f is Coup => f.t === 'coup'); if (c.length) { const va = (f: Fait) => f.t === 'va' && typeof f.q === 'number'; r.push(...bloc.filter(va), c, ...bloc.filter((f) => !va(f))); } else r.push(...bloc); bloc = []; }; for (const f of F) { if (f.t === 'phase') { pousse(); r.push(f); } else bloc.push(f); } pousse(); return r; };
-  async function jette(l: { cle: string | number; de?: Pion; vers?: Pion; face: number; il: number; heros: boolean; bien: boolean }[]) {
+  async function jette(l: { cle: string | number; de?: Pion; vers?: Pion; face: number; il: number; critique?: number; heros: boolean; bien: boolean }[]) {
     const ok = l.filter((q) => q.de && q.vers); await Promise.all(ok.map((q) => q.de!.occupe)); await D.lance(ok.map((q): Lancer => ({ ...q, de: q.de!.ou.clone(), vers: q.vers!.ou.clone() })), [...pions.values()].map((p) => p.ou));
-    for (const q of ok) { const ou = D.ou(q.cle); if (ou) ecrit(ou.setY(0.95), q.face === 6 ? '6, critique' : q.bien ? `${q.face}, touché` : `${q.face}, raté : il faut ${q.il}`, q.bien ? (q.heros ? 'bien' : 'mal') : 'rate'); if (ou && q.bien && q.heros) M.onde(ou.setY(0.04), { c: OR, r: 0.7, duree: 0.5 }); } await attends(0.3);
+    for (const q of ok) { const ou = D.ou(q.cle); if (ou) ecrit(ou.setY(0.95), q.bien && q.face >= (q.critique ?? 6) ? `${q.face} ✦` : q.bien ? `${q.face} ✓` : `${q.face} ×`, q.bien ? (q.heros ? 'bien' : 'mal') : 'rate'); if (ou && q.bien && q.heros) M.onde(ou.setY(0.04), { c: OR, r: 0.7, duree: 0.5 }); } await attends(0.3);
   }
   /** Joue une suite de faits. Les Éteints avancent presque ensemble ; chaque coup se voit un par un. */
   async function joue(F: Fait[], E: Etat) {
-    let rayons = false; D.ramasse();
+    let rayons = false, bilan = ''; D.ramasse();
     for (const f of range(F)) {
       if (Array.isArray(f)) { const v = pions.get(f[0].vise); if (v) suis(cl(Math.floor(v.ou.x), Math.floor(v.ou.z))); await jette(f.map((c) => ({ cle: c.e, de: pions.get(c.e), vers: pions.get(c.vise), face: c.de, il: c.il, heros: false, bien: c.touche }))); continue; }
       if (f.t === 'va') { const p = pions.get(f.q); if (!p) continue; const h = typeof f.q === 'string', q = glisse(p, f.chemin, h ? 4.2 : 5.5); if (h) { suis(f.chemin[f.chemin.length - 1]); await q; } else { p.occupe = q; await attends(0.13); } }
-      else if (f.t === 'de') { const p = pions.get(f.h)!, l = pions.get(f.e); if (l) regarde(p, l.g.position); suis(cl(Math.floor((p.ou.x + (l ?? p).ou.x) / 2), Math.floor((p.ou.z + (l ?? p).ou.z) / 2))); await jette([{ cle: f.h, de: p, vers: l, face: f.de, il: f.il, heros: true, bien: f.touche }]); await attends(f.touche ? 0.3 : 0.5); }
-      else if (f.t === 'jet') { const p = pions.get(f.h)!, l = pions.get(f.e); if (!l) continue; const c = TEINTE[arme(E.heros.find((q) => q.id === f.h)!).el]; const effet = () => { if (f.touche && f.degats) encaisse(l, f.degats, f.crit, p.g.position, c); else ecrit(tete(l), f.touche ? 'Bloqué' : 'Raté', 'rate'); if (f.mort) meurt(l); }; if (f.pouvoir && f.h === 'isaure') { const o = FICHES.isaure.pouvoir; if (!rayons) { rayons = true; regarde(p, l.g.position); p.a.joue(o.cles, o.duree, []); await attends(o.duree * 0.46); } const but = l.g.position.clone().setY(l.haut * 0.6); M.ruban(() => p.a.lieu('hand_r'), () => but, { c, large: 0.06, duree: 0.6 }); await attends(0.14); effet(); await attends(0.3); } else await agit(p, 'attaque', l, l.g.position.clone(), effet, c); D.ramasse(f.h); }
+      else if (f.t === 'de') { const p = pions.get(f.h)!, l = pions.get(f.e); if (l) regarde(p, l.g.position); suis(cl(Math.floor((p.ou.x + (l ?? p).ou.x) / 2), Math.floor((p.ou.z + (l ?? p).ou.z) / 2))); D.ramasse();
+        const touches = f.faces.filter(d => d >= f.il);
+        const critiques = touches.filter(d => d >= f.critique).length;
+        bilan = f.faces.join(' · ') + '  /  ' + f.il + '+  —  ' + touches.length + (touches.length > 1 ? ' touches' : ' touche')
+          + (critiques ? ' dont ' + critiques + (critiques > 1 ? ' critiques' : ' critique') : '');
+        dit(bilan, false, false);
+        await jette(f.faces.map((face, i) => ({
+          cle: f.h + ':' + i, de: p, vers: l, face, il: f.il, critique: f.critique,
+          heros: true, bien: face >= f.il,
+        }))); await attends(f.touche ? 0.3 : 0.5); }
+      else if (f.t === 'jet') {
+        if (bilan) dit(bilan + '  →  ' + String(f.degats).replace('.', ',') + ' dégâts', false, false);
+        bilan = '';
+        const p = pions.get(f.h)!, l = pions.get(f.e); if (!l) continue; const c = TEINTE[arme(E.heros.find((q) => q.id === f.h)!).el]; const effet = () => { if (f.touche && f.degats) encaisse(l, f.degats, f.crit, p.g.position, c); else ecrit(tete(l), f.touche ? 'Bloqué' : 'Raté', 'rate'); if (f.mort) meurt(l); }; if (f.pouvoir && f.h === 'isaure') { const o = FICHES.isaure.pouvoir; if (!rayons) { rayons = true; regarde(p, l.g.position); p.a.joue(o.cles, o.duree, []); await attends(o.duree * 0.46); } const but = l.g.position.clone().setY(l.haut * 0.6); M.ruban(() => p.a.lieu('hand_r'), () => but, { c, large: 0.06, duree: 0.6 }); await attends(0.14); effet(); await attends(0.3); } else await agit(p, 'attaque', l, l.g.position.clone(), effet, c); D.ramasse(); }
       else if (f.t === 'coup') { const p = pions.get(f.e), l = pions.get(f.h)!, v = pions.get(f.vise)!; if (!p) continue; await p.occupe; const pare = f.vise !== f.h; D.ramasse(f.e); suis(cl(Math.floor(l.ou.x), Math.floor(l.ou.z))); await agit(p, 'attaque', l, v.g.position.clone(), () => { if (pare) { ecrit(tete(v), 'Fournaud protège', 'bien'); } if (f.degats) encaisse(l, f.degats, f.crit, p.g.position, VIOLET); else ecrit(tete(l), f.touche ? 'Bloqué' : 'Raté', 'rate'); }); }
       else if (f.t === 'tombe') { const p = pions.get(f.h)!; p.tombe = true; p.pv = 0; ecritVie(p); p.a.joue(CHUTE_HEROS, 1.8, [[0.6, () => M.seme(40, { ou: p.a.lieu('spine_03'), dans: 0.12, c: OR, taille: 0.018, vie: 1.6, vite: 0.35, poids: -0.5 })]], true); ecrit(tete(p), 'À terre !', 'mal'); await attends(1.1); }
       else if (f.t === 'releve') { const p = pions.get(f.h)!; regarde(pions.get(f.par)!, p.g.position); p.tombe = false; p.pv = 3; p.a.repose(); ecritVie(p); M.onde(p.g.position.clone(), { c: OR, r: 1, duree: 0.8 }); ecrit(tete(p), 'Debout !', 'bien'); await attends(0.7); }
