@@ -6,7 +6,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { Acteur, type Cle, type Infos } from '../acteur';
 import { imageFinale, nettete } from '../image';
 import { creerMagie, AZUR, FEU, OR, VIOLET } from '../magie';
-import { cielReflets } from '../matieres';
+import { cielReflets } from '../ciel';
 import { enEssaim, peau, peinture, profondeur, reglagePeau, sculpte } from '../sculpture';
 import { CHUTE_CHAUDIERE, CHUTE_ESSAIM, CHUTE_ETEINT, CHUTE_HEROS, FICHES, RECRUE, TOUCHE, TOUCHE_ESSAIM, type Scene3 } from '../sorts';
 import { creerDes, type Lancer } from './des';

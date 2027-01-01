@@ -57,7 +57,7 @@ for (const id of ids) {
 }
 for(const oui of [true,false]){
   const {E,h,e,p} = banc('perche');
-  e.marque={h:'isaure',n:1};
+  e.marque={h:"isaure",n:1,r:0};
   let trouve=false;
   for(let i=1;i<=200&&!trouve;i++){
     const c=structuredClone(E);

@@ -2,11 +2,9 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { Figure, type Modele } from './modeles';
 import { imageFinale } from './image';
-import { cielReflets } from './matieres';
-import { peau, peinture, sculpte } from './sculpture';
+import { cielReflets } from './ciel';
+import { peinture, sculpte } from './sculpture';
 import { creerTroupe, type Geste } from './troupe';
 
 const rond = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, d = x.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, '#fff'); d.addColorStop(0.25, '#ffffff66'); d.addColorStop(1, '#ffffff00'); x.fillStyle = d; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); };
@@ -33,17 +31,12 @@ export async function creerCour(toile: HTMLCanvasElement, troupe = false) {
 
   // --- figurines ---
   const places: [THREE.Group, [number, number, number] | null, [number, number, number]][] = [];
-  const figures: Figure[] = [], anneaux: THREE.MeshStandardMaterial[] = [], profil = (p: [number, number][]) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 48), gris = new THREE.MeshStandardMaterial({ color: '#4b4f52', roughness: 0.62, metalness: 0.35 }), dessus = new THREE.MeshStandardMaterial({ color: '#57534c', roughness: 0.95 });
+  const anneaux: THREE.MeshStandardMaterial[] = [], profil = (p: [number, number][]) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 48), gris = new THREE.MeshStandardMaterial({ color: '#4b4f52', roughness: 0.62, metalness: 0.35 }), dessus = new THREE.MeshStandardMaterial({ color: '#57534c', roughness: 0.95 });
   const pied = profil([[0.40, 0], [0.415, 0.012], [0.415, 0.038], [0.40, 0.05], [0.375, 0.054]]), bande = profil([[0.376, 0.05], [0.372, 0.082], [0.36, 0.094], [0.345, 0.096]]), plat = profil([[0.346, 0.096], [0.335, 0.108], [0.322, 0.108], [0.314, 0.098], [0, 0.098]]);
   const socle = (col: string, vif: boolean) => { const g = new THREE.Group(), c = new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.2, emissive: col, emissiveIntensity: vif ? 2.4 : 0.05 }); if (vif) anneaux.push(c); for (const [a, b] of [[pied, gris], [bande, c], [plat, dessus]] as const) { const m = new THREE.Mesh(a, b); m.castShadow = m.receiveShadow = true; g.add(m); } return g; };
-  const pion = async (url: string, nom: Modele, k: number, col: string, ou: [number, number, number] | null, apres: [number, number, number], actif = false) => {
-    const o = clone((await ch.loadAsync(url)).scene); let corps!: THREE.SkinnedMesh; o.traverse((q: any) => { if (q.isMesh) corps = q; }); corps.material = peau(corps.material as THREE.MeshStandardMaterial); corps.castShadow = corps.receiveShadow = true; corps.frustumCulled = false;
-    const f = new Figure(o, nom, corps.userData as any), os = (n: string, v: number) => o.getObjectByName(n)?.scale.setScalar(v); os('head', 1.24); os('hand_l', 1.14); os('hand_r', 1.14); os('foot_l', 1.16); os('foot_r', 1.16); // proportions de figurine : tête, mains et pieds un peu forts
-    o.scale.set(k * 1.12, k, k * 1.12); o.position.y = 0.112; const g = new THREE.Group(); g.add(o, socle(col, actif)); g.position.y = 0.005; scene.add(g); figures.push(f); places.push([g, ou, apres]);
-  };
   const halo = new THREE.SpriteMaterial({ map: rond(), color: new THREE.Color('#ffb45a').multiplyScalar(1.6), transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending }), haloSuie = halo.clone(); haloSuie.color.set('#6a35ff').multiplyScalar(1.6);
   const gens = troupe ? (await Promise.all([creerTroupe({ scene, ch, socle, halo, haloSuie }), decor]))[0] : undefined;
-  if (!troupe) await Promise.all([decor, pion('/horde/3d/decor/heros-essai.glb', 'tiago', 0.76, '#e8a531', [0, 0, 0.35], [0, 0, 0.5], true), pion('/horde/3d/marcel-sl05.glb', 'marcel', 0.76, '#2f86a8', [-1, 1, 0.6], [-1, 1, 0.15]), pion('/horde/3d/soline-braise.glb', 'soline', 0.75, '#2f86a8', [-2, 0, 0.7], [-2, 0, 0.2]), pion('/horde/3d/decor/zombie-essai.glb', 'vigile', 0.76, '#9c2f26', [2, 1, -1.35], [2, 1, -1.2]), pion('/horde/3d/trainard.glb', 'trainard', 0.7, '#9c2f26', [1, 2, -2.2], [0, 3, -2.8]), pion('/horde/3d/trainard.glb', 'trainard', 0.7, '#9c2f26', null, [-3, 2.0, 2.4]), pion('/horde/3d/cavaleur.glb', 'cavaleur', 0.69, '#9c2f26', [3, -1, -1.5], [3, -1, -1.3])]);
+  if (!troupe) await decor;
 
   // --- cases atteignables, braises ---
   const zone = new THREE.Group(), tq = new THREE.MeshBasicMaterial({ color: new THREE.Color('#35d6c4').multiplyScalar(1.5), transparent: true, opacity: 0.9 }), voile = new THREE.MeshBasicMaterial({ color: '#2cc7b8', transparent: true, opacity: 0.1, depthWrite: false });
@@ -77,7 +70,7 @@ export async function creerCour(toile: HTMLCanvasElement, troupe = false) {
   // les ombres sont refaites une image sur deux, une lampe à la fois : même aspect, deux fois moins de travail
   if (gens) lune.shadow.autoUpdate = feu.shadow.autoUpdate = false; let paire = false; const forces = [lune, face, ...scene.children.filter((l): l is THREE.PointLight => (l as THREE.PointLight).isPointLight && (l as THREE.PointLight).intensity > 0)].map((l) => [l, l.intensity] as const), ambiance = scene.children.find((l) => (l as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight;
   const bouge = new THREE.Vector3(), mesure = { ips: 0 }; let id = 0, avant = 0, images = 0, depuis = 0;
-  const image = (t: number) => { id = requestAnimationFrame(image); const dt = Math.min(0.1, (t - avant) / 1000), s = (temps.value += dt); avant = t; feu.intensity = 9.5 + Math.sin(s * 9) * 1.2 + Math.sin(s * 23) * 0.9; if (enGuerre) { const v = Math.sin(s * 31) * Math.sin(s * 7.3) + Math.sin(s * 1.7) > 0.95 ? 0.15 : 1; matRue.userData.u.eclat.value = v; rue.intensity = 5.5 * v; epave.intensity = 4.5 + Math.sin(s * 11) * 1.3 + Math.sin(s * 19) * 0.9; } for (const a of anneaux) a.emissiveIntensity = 2.1 + Math.sin(s * 2.6) * 0.5; for (const f of figures) f.maj(dt); cam.update();
+  const image = (t: number) => { id = requestAnimationFrame(image); const dt = Math.min(0.1, (t - avant) / 1000), s = (temps.value += dt); avant = t; feu.intensity = 9.5 + Math.sin(s * 9) * 1.2 + Math.sin(s * 23) * 0.9; if (enGuerre) { const v = Math.sin(s * 31) * Math.sin(s * 7.3) + Math.sin(s * 1.7) > 0.95 ? 0.15 : 1; matRue.userData.u.eclat.value = v; rue.intensity = 5.5 * v; epave.intensity = 4.5 + Math.sin(s * 11) * 1.3 + Math.sin(s * 19) * 0.9; } for (const a of anneaux) a.emissiveIntensity = 2.1 + Math.sin(s * 2.6) * 0.5; cam.update();
     if (gens) { gens.image(dt); const n = gens.nuit, c = gens.choc; feu.intensity *= n; rue.intensity *= n; epave.intensity *= n; for (const [l, i] of forces) if (l !== feu && l !== rue && l !== epave) l.intensity = (l === lune ? 1.45 : i) * (0.3 + 0.7 * Math.min(n, 1.15)); ambiance.intensity = 0.35 + 0.65 * Math.min(n, 1.15); scene.environmentIntensity = 0.55 * (0.3 + 0.7 * Math.min(n, 1.15));
       paire = !paire; lune.shadow.needsUpdate = paire; feu.shadow.needsUpdate = !paire; bouge.set(Math.sin(s * 71) * c, Math.sin(s * 83 + 1) * c, 0); camera.position.add(bouge); camera.updateMatrixWorld(); }
     final.rend(); if (gens) camera.position.sub(bouge);

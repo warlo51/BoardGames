@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { imageFinale, nettete } from './image';
-import { cielReflets } from './matieres';
+import { cielReflets } from './ciel';
 import { peinture, profondeur, sculpte } from './sculpture';
 
 export const LX = 20, LZ = 12;
