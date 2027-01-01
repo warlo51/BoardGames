@@ -21,8 +21,8 @@ export function joue(mode: NomPlateau, ids: string[], graine: number, prepare?: 
   const E = R.nouvelle(mode, ids, graine, ROBOT.xp, ROBOT.difficulte); if (numero) commenceMission(E, numero); prepare?.(E); return finit(E);
 }
 /** Le robot joue cette partie jusqu'au bout. */
-export function finit(E: R.Etat) {
-  let garde = 0; R.charge(E.plateau); R.installe(E); const fait = (F: R.Fait[]) => { sain(E); return F.length > 0 || !!E.jet; };
+export function finit(E: R.Etat, suit?: (F: R.Fait[], E: R.Etat) => void) {
+  let garde = 0; R.charge(E.plateau); R.installe(E); const fait = (F: R.Fait[]) => { sain(E); suit?.(F, E); return F.length > 0 || !!E.jet; };
   while (!E.fin && garde++ < 4000) {
     for (const q of R.aChoisir(E)) assert(R.prendVoie(E, q.id, VOIES[q.id][ROBOT.voie].id));
     if (E.jet) { fait(R.force(E, R.forcable(R.heros(E, E.jet.h)))); continue; }

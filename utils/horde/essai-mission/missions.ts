@@ -41,6 +41,8 @@ PLATEAUX['m3'] = assemble([['ecole', 'place']], { nom: "L'école", but: 9, tenir
 PLATEAUX['m4'] = assemble([['quai', 'quai']], { nom: 'Le quai du canal', but: 9, tenir: 9, depart: [0, [[6, 9], [7, 9], [7, 10], [6, 10]]], nids: (_, z) => z < 6, bouches: [{ ou: [18, 0], nom: 'le nord' }, { ou: [3, 0], nom: 'le nord-ouest' }, { ou: [21, 3], nom: "l'est" }], reglage: { depart: 2, debut: 2, vague: 0, dedans: -1 } });
 PLATEAUX['m5'] = assemble([['place', 'lilas']], { nom: 'La rue des Lilas', but: 9, tenir: 9, boss: ['allumeur-noir'], reglage: { depart: 2, debut: 2, vague: 0, dedans: -1 } });
 PLATEAUX['m6'] = assemble([['depot', 'lilas']], { nom: 'Le dépôt des bus', but: 9, tenir: 9, depart: [1], boss: ['chaudiere'], reglage: { depart: 1, debut: 0, vague: -1, dedans: -2 } });
+// sous la poussière, c'est déjà le bus-phare
+{ const P6 = PLATEAUX['m6'], avant = P6.decor; P6.decor = () => avant().map((p): Pose => (p[0] === 'bus' ? ['bus-phare', ...(p.slice(1) as [number, number])] : p)); }
 PLATEAUX['m7'] = assemble([['quai', 'place'], ['lilas', 'ecole']], { nom: 'La place, cette nuit-là', but: 9, tenir: 9, depart: [1], reglage: { depart: 3, debut: 6, vague: 1, dedans: -1 } });
 PLATEAUX['m8'] = grandFoyer();
 
@@ -48,7 +50,7 @@ export const MISSIONS: Mission[] = [
   { id: 1, titre: 'La cour du fournil', lieu: 'Cour du fournil', plateau: 'cour', lampes: true,
     avant: "Saint-Loup s'est éteinte en une nuit. Il reste une lampe, celle du fournil, et ceux qui se serrent autour. Dehors, des silhouettes de suie tournent dans la cour. Rallumez ce que vous pouvez : tant qu'il y a de la lumière, elles hésitent.",
     apres: "La cour tient. Au matin, une voix a crié depuis le marché : il reste des vivres sous la halle, et personne pour aller les chercher.",
-    but: 'Rallumer trois lampes, puis tenir trois rondes.', conseil: 'Avance groupé, et rallume une lampe avant de te battre : la lumière fait toucher plus souvent.', surprise: 'Le four se réveille quand la deuxième lampe brûle.',
+    but: 'Avoir quatre lampes allumées, puis tenir trois rondes.', conseil: 'Avance groupé, et rallume une lampe avant de te battre : la lumière fait toucher plus souvent.', surprise: 'Le four se réveille quand la deuxième lampe brûle.',
     prepare() {}, buts: (E) => [{ texte: 'Lampes allumées', n: Math.min(P.but, allumees(E)), sur: P.but }, { texte: 'Rondes tenues', n: E.tenu, sur: P.tenir }],
     ronde(E, F) { if (allumees(E) >= 2 && une(E, 'four')) { F.push(dit('Le four gronde : une Escarbille saute de la cheminée !')); surgit(E, 'escarbille', P.cheminees.map(([x, z]) => cl(x, z))[0], F); } } },
   { id: 2, titre: 'Le marché couvert', lieu: 'Marché couvert', plateau: 'm2', dose: [-0.4, 0.25, 0.4],
@@ -119,7 +121,7 @@ function grandFoyer(): Plateau {
   const l = 16, h = 13, T = ['O..o.......o...O', '................', '..C..........C..', '.L............L.', '....O......O....', '................', '......OOOO......', '................', 'F...O......O...F', '................', '.K............K.', '..C..o....o..C..', 'O......//......O'], g = (k: string) => T.flatMap((r, z) => [...r].flatMap((q, x) => (k.includes(q) ? [[x, z] as [number, number]] : []))), decor: Pose[] = [];
   for (let x = 0; x < l; x++) { decor.push([x % 4 === 1 ? 'suie-mur' : 'mur-plein', x + 0.5, -0.2]); if (x !== 7 && x !== 8) decor.push(['mur-abime', x + 0.5, h + 0.2]); } for (let z = 0; z < h; z++) decor.push(['mur-abime', -0.2, z + 0.5, 90], ['mur-abime', l + 0.2, z + 0.5, 90]);
   decor.push(['foyer-etouffe', 8, 5.4], ...g('O').filter(([, z]) => z > 1 && z < 11 && z !== 6).map(([x, z]): Pose => [x < 8 ? 'foyer-pilier' : 'foyer-pilier-brise', x + 0.5, z + 0.5]), ['suie-colonne', 0.5, 0.5], ['suie-colonne', 15.5, 0.5], ['suie-nid', 0.5, 12.5], ['suie-nid', 15.5, 12.5], ['foyer-tuyau', 3.5, 0.5], ['foyer-tuyau-perce', 11.5, 0.5], ['tas-gravats', 5.5, 11.5], ['lanternes-sol', 10.5, 11.5], ['escalier-souterrain', 8, 13.4, 180], ...g('F').map(([x, z]): Pose => ['cheminee-eteinte', x + 0.5, z + 0.5, x ? -90 : 90]), ['suie-flaque', 5.5, 9.5], ['suie-flaque', 11.2, 2.4]);
-  return { nom: 'Le Grand Foyer', intro: '', l, h, but: 9, tenir: 9, reglage: { depart: 2, debut: 3, vague: 1 }, boss: ['mere-suie'], lampes: [...g('L'), ...g('K')].map((ou, i) => ({ ou, modele: 'socle' as const, cassee: i > 1 })), cheminees: g('F'), caches: g('C').map((ou) => ({ ou, modele: 'coffre-lueurs', tour: ou[0] < 8 ? 45 : -45 })), bouches: [{ ou: [0, 6], nom: "l'ouest" }, { ou: [15, 6], nom: "l'est" }, { ou: [7, 0], nom: 'le fond' }], blocs: g('o'), opaques: g('O'), murs: [], portes: [], noires: [], interieurs: [], places: [[7, 11], [8, 11], [6, 11], [9, 11]], nids: [[5, 3], [10, 3], [1, 6], [14, 6], [7, 2], [8, 9], [3, 7], [12, 7]], foyers: [[8, 0.6, 5.4, 3.2], ...Array.from({ length: 5 }, () => [0, -99, 0, 1])], sol: { allees: [[0, 5, 16, 8], [7, 8, 9, 13]], trottoirs: [], ronds: [{ x: 8, z: 5.4, r: 3.4 }] }, decor: () => decor };
+  return { nom: 'Le Grand Foyer', intro: '', l, h, but: 9, tenir: 9, reglage: { depart: 2, debut: 3, vague: 1 }, boss: ['mere-suie'], lampes: [...g('L'), ...g('K')].map((ou, i) => ({ ou, modele: 'socle' as const, tour: 0, cassee: i > 1 })), cheminees: g('F'), caches: g('C').map((ou) => ({ ou, modele: 'coffre-lueurs', tour: ou[0] < 8 ? 45 : -45 })), bouches: [{ ou: [0, 6], nom: "l'ouest" }, { ou: [15, 6], nom: "l'est" }, { ou: [7, 0], nom: 'le fond' }], blocs: g('o'), opaques: g('O'), murs: [], portes: [], noires: [], interieurs: [], places: [[7, 11], [8, 11], [6, 11], [9, 11]], nids: [[5, 3], [10, 3], [1, 6], [14, 6], [7, 2], [8, 9], [3, 7], [12, 7]], foyers: [[8, 0.6, 5.4, 3.2], ...Array.from({ length: 5 }, () => [0, -99, 0, 1])], sol: { allees: [[0, 5, 16, 8], [7, 8, 9, 13]], trottoirs: [], ronds: [{ x: 8, z: 5.4, r: 3.4 }] }, decor: () => decor };
 }
 
 // ---------- ce que le moteur demande ----------
@@ -131,7 +133,7 @@ export function commenceMission(E: Etat, id: number) { installe(E); E.mission = 
   // l'objectif facultatif de la mission
   if (id === 7) { const c = proche(E, en(1, 2, 9), 0)[0]; E.escorte = { profil: 'blesse', c, sortie: en(1, 8, 8), pv: 3, soigne: false, avec: null, garde: false, aide: false, etat: 'attente', objectif: 'bonus' }; }
   ajouteBonus(E, FACULTATIFS[id - 1], id === 5 || id === 7 ? [] : lieuxBonus(E, id)); return E; }
-const FACULTATIFS: MissionBonus[] = ['fournil', 'marche', 'ecole', 'canal', 'lilas', 'depot', 'place', 'fontaine'];
+export const FACULTATIFS: MissionBonus[] = ['fournil', 'marche', 'ecole', 'canal', 'lilas', 'depot', 'place', 'fontaine'];
 /** Deux cases pour l'objectif facultatif : près des fours dans la cour, sinon à l'écart du chemin direct, toujours les mêmes pour une même graine. */
 function lieuxBonus(E: Etat, id: number): number[] {
   const ok = (c: number) => libre(E, c) && !NIVEAU[c] && !E.mission!.sites.some((s) => ecart(s.c, c) < 2) && !E.heros.some((h) => ecart(h.c, c) < 3) && !LAMPES.some((l) => l.c === c) && !E.ennemis.some((e) => e.c === c);
