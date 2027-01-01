@@ -1,3 +1,4 @@
+import { carte, type Biome, type Decor } from './biomes';
 import { assemble, type Etage, type Options } from './quartiers';
 // Les plateaux jouables : cases bloquées, murs, lampes, entrées, et le décor 3D qui leur correspond. Des données, aucune règle.
 export type Pose = [id: string, x: number, z: number, tour?: number, y?: number];
@@ -9,7 +10,7 @@ export interface Plateau {
   /** Éteints présents en même temps, au plus. 24 si rien n'est dit. */
   max?: number;
   /** Les quartiers assemblés et le numéro de leurs lampes. `reprend` : le but est d'en rallumer autant en entier, au lieu de `but` lampes. */
-  quartiers?: { nom: string; ou: Case; lampes: number[] }[]; reprend?: number;
+  quartiers?: { nom: string; biome?: Biome; ou: Case; lampes: number[] }[]; reprend?: number;
   lampes: { ou: Case; allumee?: boolean; cassee?: boolean; modele: 'socle' | 'crosse'; tour: number }[];
   cheminees: Case[]; caches: { ou: Case; modele: string; tour: number; dx?: number }[]; bouches: { ou: Case; nom: string }[];
   /** Autres cases bloquées ; celles de `opaques` cachent aussi la vue. */
@@ -21,7 +22,7 @@ export interface Plateau {
   /** Intérieurs sans fenêtre éclairée, et leur nom dans le même ordre. Chacun se découvre une seule fois ; un étage sera un intérieur de plus (tâche 26). */
   noires: [x0: number, z0: number, x1: number, z1: number][]; interieurs: { nom: string; en: string }[]; places: Case[]; nids: Case[]; foyers: number[][];
   /** Plan du sol, en cases [x0, z0, x1, z1] : allées vers les entrées, trottoirs devant les maisons, cercles de pavés. */
-  sol: { allees: number[][]; trottoirs: number[][]; ronds: { x: number; z: number; r: number }[]; parquets?: number[][]; carreaux?: number[][]; eau?: number[][] };
+  sol: { allees: number[][]; trottoirs: number[][]; ronds: { x: number; z: number; r: number }[]; parquets?: number[][]; carreaux?: number[][]; eau?: number[][]; /** Cases d'eau d'un lac, et terrains naturels. */ lac?: Case[]; milieux?: { biome: Biome; r: number[] }[] };
   /** Largeur au sol, quand des étages prolongent la grille à l'est. */
   lg?: number; etages?: Etage[];
   /** Cases surélevées, pour le dessin seulement : un pont. */
@@ -108,11 +109,9 @@ export const reprises = (t: Taille, d: Duree) => Math.max(1, Math.min(TAILLES[t]
 /** Durée estimée en minutes, d'après les rondes du robot et une demi-minute par héros et par ronde. */
 export const minutes = (t: Taille, d: Duree, heros: number) => Math.max(5, Math.round(TAILLES[t].rondes * { courte: 0.7, normale: 1, longue: 1.25 }[d] * heros * 0.5 / 5) * 5);
 /** Le nom complet d'un plateau sur mesure : la grille tirée par la graine, puis ses réglages. Il suffit à refaire la même partie. */
-export function surCarte(taille: Taille, duree: Duree, foule: Foule, graine: number): NomPlateau {
-  const { cols, rangs } = TAILLES[taille], n = cols * rangs; let s = graine >>> 0 || 1; const t = (k: number) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) % k; }, tous = ['place', 'depot', 'quai', 'marche', 'lilas', 'ecole'], l: string[] = []; let sac: string[] = [];
-  // chaque quartier sort une fois avant de revenir, et jamais à côté de lui-même
-  for (let i = 0; i < n; i++) { if (!sac.length) sac = [...tous]; const voisin = (q: string) => (i % cols > 0 && l[i - 1] === q) || l[i - cols] === q, ok = sac.filter((q) => !voisin(q)), pris = ok.length ? ok[t(ok.length)] : tous.filter((q) => !voisin(q))[t(4) % tous.filter((q) => !voisin(q)).length]; l.push(pris); sac = sac.filter((q) => q !== pris); }
-  if (!l.includes('place')) l[t(n)] = 'place'; return `quartiers:${Array.from({ length: rangs }, (_, j) => l.slice(j * cols, (j + 1) * cols).join('+')).join('/')}?${taille}.${duree}.${foule}`;
+export function surCarte(taille: Taille, duree: Duree, foule: Foule, graine: number, decor: Decor = 'melange'): NomPlateau {
+  const { cols, rangs } = TAILLES[taille]; let s = graine >>> 0 || 1; const t = (k: number) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) % k; }, l = carte(cols, rangs, decor, t);
+  return `quartiers:${Array.from({ length: rangs }, (_, j) => l.slice(j * cols, (j + 1) * cols).join('+')).join('/')}?${taille}.${duree}.${foule}`;
 }
 function surMesure(g: string[][], reglages: string): Options {
   const [a, b, c] = reglages.split('.') as [Taille, Duree, Foule], T = TAILLES[a], D = DUREES[b], F = HORDES[c], n = g.length * g[0].length; return { nom: T.nom, but: 1, reprend: reprises(a, b), tenir: D.tenir, max: n > 8 ? 36 : n > 6 ? 30 : 24, reglage: { depart: n < 4 ? 4 : 6, debut: Math.round(T.debut * F.part), vague: T.vague + F.vague, souffle: T.souffle } };

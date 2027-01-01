@@ -111,7 +111,7 @@ export interface Heros { releveCetteMission?: boolean; id: string; c: number; pv
 export interface Ennemi { n: number; t: string; c: number; pv: number; armure: number; res: number[]; repondu: boolean; par: string[]; marque?: { h: string; n: number; r: number }; lent?: number; luciole?: number; rosace?: { h: string; n: number }; attire?: boolean; dort?: boolean; max?: number; debut?: number; ebranle?: boolean }
 /** `arme` : une vraie attaque, dont les effets s'appliquent. Un rayon secondaire ou un pouvoir n'en a pas. */
 export interface Jet { allie?: string; faces?: number[]; il?: number; arme: boolean; h: string; e: number; deg: number; de: number; crit: boolean; touche: boolean; force: boolean; suite: [number, number][]; bruit: number }
-export interface Etat { repris?: number[]; mission?: EtatMission; bonus?: ObjectifBonus; escorte?: Escorte; plateau: NomPlateau; graine: number; hasard: number; ronde: number; suie: number; haut: number; heros: Heros[]; ennemis: Ennemi[]; suivant: number; lampes: boolean[]; cassees: boolean[]; tenu: number; caches: { vu: boolean; p: Piece[] }[]; pieces: number; tient: number[]; vus: number[]; feux: { c: number; h: string }[]; decor: Decor; halos: { c: number; h: string; par: string; pas: number; fin: number }[]; actif: string | null; jet: Jet | null; lueurs: number[]; bruits: { c: number; n: number }[]; vague: Vague | null; tirage: Tirage; cours: EnCours[]; lieux: Lieu[]; derniere: string; difficulte: Difficulte; fin: null | 'gagne' | 'suie' | 'equipe' | 'civil'; compte: { actions: number; jets: number; tues: number; bruit: number; forces: number; repares: number; combines: number; persos: number; fouilles: number; barres: number; trous: number; chutes: number } }
+export interface Etat { /** Cases déjà vues par l'équipe, une par caractère : « 1 » vue, « 0 » sous le voile. */ explore?: string; repris?: number[]; mission?: EtatMission; bonus?: ObjectifBonus; escorte?: Escorte; plateau: NomPlateau; graine: number; hasard: number; ronde: number; suie: number; haut: number; heros: Heros[]; ennemis: Ennemi[]; suivant: number; lampes: boolean[]; cassees: boolean[]; tenu: number; caches: { vu: boolean; p: Piece[] }[]; pieces: number; tient: number[]; vus: number[]; feux: { c: number; h: string }[]; decor: Decor; halos: { c: number; h: string; par: string; pas: number; fin: number }[]; actif: string | null; jet: Jet | null; lueurs: number[]; bruits: { c: number; n: number }[]; vague: Vague | null; tirage: Tirage; cours: EnCours[]; lieux: Lieu[]; derniere: string; difficulte: Difficulte; fin: null | 'gagne' | 'suie' | 'equipe' | 'civil'; compte: { actions: number; jets: number; tues: number; bruit: number; forces: number; repares: number; combines: number; persos: number; fouilles: number; barres: number; trous: number; chutes: number } }
 /** `de` : un héros lance son dé contre un Éteint ; `il` est le nombre à atteindre. */
 /** Une vague annoncée : sa composition et ses entrées ne changent plus. `par` vaut -1 pour une cheminée. */
 export interface Vague { id: string; liste: { t: string; par: number }[]; quand: number; evt?: string }
@@ -241,6 +241,25 @@ const ote = (h: Heros, n: number) => { if (h.gauche === n) h.gauche = 0; if (h.c
 /** Changer ce qu'on tient ou ce qu'on porte : gratuit, une fois par tour. */
 export function equipe(E: Etat, id: string, n: number, ou: Place | 'sac'): Fait[] { const h = heros(E, id); if (!aLaMain(E, id) || empeche(h, n, ou)) return []; if (ou === 'sac') ote(h, n); else place(h, tout(h, n)!, ou); h.change = true; return [{ t: 'main', h: id }]; }
 /** Partie enregistrée avant les emplacements : chaque objet trouve le sien. */
+/** Jusqu'où l'équipe lève le voile autour d'elle. */
+export const VISION = 8;
+export const explore = (E: Etat, c: number) => !E.explore || E.explore[c] === '1';
+/** Lève le voile : ce que voient les héros, où ils sont et le long de leurs trajets, et les abords des lampes allumées. Rien ne se recouvre ensuite. Aucune règle n'en dépend. */
+export function leveVoile(E: Etat, F: Fait[] = []) {
+  const g = E.explore?.length === L * H ? [...E.explore] : Array.from({ length: L * H }, (_, c) => (NIVEAU[c] ? '1' : '0')), lg = P.lg ?? L, ici = new Set<number>(E.heros.filter((h) => !h.sorti).map((h) => h.c)); let change = !E.explore;
+  for (const f of F) if (f.t === 'va' && typeof f.q === 'string') for (const c of f.chemin) ici.add(c);
+  const montre = (c: number) => { if (g[c] === '0') { g[c] = '1'; change = true; } }, yeux: [number, number][] = [...[...ici].map((c): [number, number] => [c, VISION]), ...LAMPES.flatMap((l, i): [number, number][] => (E.lampes[i] ? [[l.c, 3]] : []))];
+  for (const [c, r] of yeux) {
+    const [x0, z0] = REEL[c]; for (let z = Math.max(0, z0 - r); z <= Math.min(H - 1, z0 + r); z++) for (let x = Math.max(0, x0 - r); x <= Math.min(lg - 1, x0 + r); x++) {
+      const k = cl(x, z); if (Math.hypot(x - x0, z - z0) > r + 0.5 || (g[k] === '1' && g[Math.min(L * H - 1, k + 1)] === '1' && g[Math.max(0, k - 1)] === '1') || !voit(c, k)) continue;
+      // le tour d'une case vue se devine : un mur, un arbre, une façade
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (x + a >= 0 && x + a < lg && z + b >= 0 && z + b < H) montre(cl(x + a, z + b));
+    }
+  }
+  // une maison aperçue montre tous ses murs ; son intérieur reste noir jusqu'à la première visite
+  if (change) for (const [a, b, c, d] of P.noires) if (a < lg) { let vue = false; for (let z = b; z <= d && !vue; z++) for (let x = a; x <= c && !vue; x++) vue = g[cl(x, z)] === '1'; if (vue) for (let z = b; z <= d; z++) for (let x = a; x <= c; x++) g[cl(x, z)] = '1'; }
+  if (change) E.explore = g.join(''); return change;
+}
 export function complete(E: Etat) { for (const h of E.heros) { h.gauche ??= 0; h.corps ??= 0; for (const p of [...h.perso, ...h.sac]) if (!equipee(h, p.n)) enfile(h, p); } return E; }
 /** Rang actif d'un objet personnel : l'accessoire est toujours porté, une arme ne compte que dans la main droite, le tablier que sur le corps. */
 export const rangDe = (h: Heros, id: string): number => { const p = h.perso.find((q) => q.id === id); return !p || (estArme(id) ? h.main !== p.n : ouVa(id) === 'corps' && h.corps !== p.n) ? 0 : p.rang; };
