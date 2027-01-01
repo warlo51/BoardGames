@@ -8,7 +8,8 @@
 
     <template v-if="V && ecran === 'jeu'">
       <header>
-        <p class="but"><b>{{ exercice ? 'Exercice · non sauvegardé' : 'Objectif' }}</b> {{ allumees(V) }} lampe{{ allumees(V) > 1 ? 's' : '' }} allumée{{ allumees(V) > 1 ? 's' : '' }} sur {{ PLATEAUX[V.plateau].but }}, puis tenir {{ PLATEAUX[V.plateau].tenir }} rondes. <span class="points" :title="`${V.tenu} ronde(s) tenue(s)`"><i v-for="n in PLATEAUX[V.plateau].tenir" :key="n" :class="{ plein: n <= V.tenu }" /></span></p>
+        <p v-if="pnj?.objectif==='principal'" class="but"><b>La dernière traversée</b> Conduisez {{ CIVILS[pnj.profil].nom }} au refuge.</p>
+        <p v-else class="but"><b>{{ exercice ? 'Exercice · non sauvegardé' : 'Objectif' }}</b> {{ allumees(V) }} lampe{{ allumees(V) > 1 ? 's' : '' }} allumée{{ allumees(V) > 1 ? 's' : '' }} sur {{ PLATEAUX[V.plateau].but }}, puis tenir {{ PLATEAUX[V.plateau].tenir }} rondes. <span class="points" :title="`${V.tenu} ronde(s) tenue(s)`"><i v-for="n in PLATEAUX[V.plateau].tenir" :key="n" :class="{ plein: n <= V.tenu }" /></span></p>
         <div class="suie" :title="`Suie : ${V.suie} sur ${SUIE_MAX}`"><span>Suie <b>{{ V.suie }}</b>/{{ SUIE_MAX }}</span><div><i :style="{ width: `${Math.min(100, 5 * V.suie)}%` }" /><em v-for="q in [25, 50, 75]" :key="q" :style="{ left: `${q}%` }" :class="{ passe: V.haut >= q / 5 }" /></div><small>{{ V.vague ? SUIE_DIT[Math.min(3, Math.floor(V.haut / 5))] : `Prochaine vague à ${(V.haut >> 1) * 2 + 2}` }}</small></div>
         <div v-if="V.vague" class="prochaine" :class="{ bientot: V.vague.quand <= V.ronde }" :title="VAGUES[V.vague.id].texte"><p><b>{{ VAGUES[V.vague.id].nom }}</b><small>{{ V.vague.quand <= V.ronde ? 'En fin de ronde' : 'À la ronde suivante' }}, {{ parOu }}</small></p><span v-for="q in troupe(V.vague)" :key="q.t" :title="`${q.n} × ${ENNEMIS[q.t].nom}`"><img :src="lien(`ennemis/${q.t}-visage`)" :alt="ENNEMIS[q.t].nom"><b>{{ q.n }}</b></span></div>
         <p class="ronde">Ronde <b>{{ V.ronde }}</b><small>{{ duree }}</small></p>
@@ -16,6 +17,22 @@
       </header>
 
       <EvenementsVague v-show="!sac" :partie="V" :lien="lien" />
+      <aside v-if="pnj && !sac && !cible && !V.jet && pnj.etat==='attente'" class="escorte">
+        <small>SAUVETAGE  ·  {{ CIVILS[pnj.profil].role }}</small>
+        <h2>{{ CIVILS[pnj.profil].nom }} <span>{{ '♥'.repeat(pnj.pv) }}</span></h2>
+        <p>{{ CIVILS[pnj.profil].effet }}</p>
+        <p class="ordre">{{ pnj.avec ? 'Suit '+HEROS[pnj.avec].nom+' · Rejoignez la croix verte.' : !h ? 'Choisissez un héros.' : !libre ? 'Terminez le tour de ce héros.' : !ordres.length ? 'Approchez un héros sur une case voisine.' : pnj.soigne ? 'Recrutez ce civil pour partir.' : 'Soignez Basile puis escortez-le.' }}</p>
+        <p v-if="pnj.garde">À couvert jusqu’à la fin de la ronde.</p>
+        <button v-for="o in ordres" :key="o" :class="{fort:o!=='Protéger'}" :disabled="occupe" @click="agir(x=>aiderCivil(x,o))">{{ o }} · 1 action</button>
+        <button v-if="etape!==null" class="fort" :disabled="occupe" @click="clic(etape!)">{{ etape===pnj.sortie ? 'Atteindre le refuge' : 'Vers le refuge' }} · {{ contact?.cout ?? 1 }} action{{ contact?.cout===2?'s':'' }}</button>
+        <p v-else-if="pnj.avec===h?.id && !occupe">{{ libre ? 'Choisissez une autre case ou dégagez le passage.' : 'Terminez le tour de ce héros.' }}</p>
+        <details><summary>Règles et autres civils</summary>
+          <p>Un ennemi voisin en fin de ronde retire 1 PV au civil. Protéger annule cette perte pour la ronde. Un héros voisin peut prendre le relais. Perdre le civil met fin à cet exercice.</p>
+          <select aria-label="Civil du prochain essai" v-model="profil"><option v-for="(q,k) in CIVILS" :key="k" :value="k">{{ q.nom }} · {{ q.role }}</option></select>
+          <button :disabled="occupe" @click="nouvelEssai(profil)">Recommencer avec {{ CIVILS[profil].nom }}</button>
+        </details>
+        <small>{{ sauvegarde49 }}</small>
+      </aside>
       <aside v-if="cible" class="cible" :aria-label="ENNEMIS[cible.t].nom">
         <div class="tableau"><img :src="lien(`ennemis/${cible.t}`)" alt="" :style="{ objectPosition: `50% ${HAUT[cible.t] ?? 12}%` }"><h2>{{ ENNEMIS[cible.t].nom }}</h2></div>
         <dl class="medailles"><div class="coeur"><dd>{{ fr(cible.pv) }}<small>/{{ ENNEMIS[cible.t].pv }}</small></dd><dt>Vie</dt></div><div><dd>{{ cible.armure }}</dd><dt>Armure</dt></div><div><dd>{{ ENNEMIS[cible.t].pas }}</dd><dt>Pas</dt></div><div><dd>{{ ENNEMIS[cible.t].deg }}</dd><dt>Dégâts</dt></div></dl>
@@ -116,13 +133,17 @@
     <section v-if="ecran !== 'jeu'" class="accueil">
       <div>
         <template v-if="ecran === 'fin' && V">
-          <h1>{{ V.fin === 'gagne' ? 'La cour est rallumée' : V.fin === 'suie' ? 'La suie a tout recouvert' : "Plus personne n'est debout" }}</h1>
+          <h1 v-if="V.escorte?.etat==='sauve'">{{ CIVILS[V.escorte.profil].nom }} est au refuge !</h1>
+          <h1 v-else-if="V.fin==='civil'">Le civil est perdu</h1>
+          <h1 v-else>{{ V.fin === 'gagne' ? 'La cour est rallumée' : V.fin === 'suie' ? 'La suie a tout recouvert' : "Plus personne n'est debout" }}</h1>
           <p>{{ PLATEAUX[V.plateau].nom }} : {{ V.ronde }} ronde{{ V.ronde > 1 ? 's' : '' }}, {{ duree }}, {{ V.compte.tues }} Éteint{{ V.compte.tues > 1 ? 's' : '' }} vaincu{{ V.compte.tues > 1 ? 's' : '' }}.</p>
-          <button class="fort grand" @click="commence(V!.plateau, V!.graine)">Rejouer la même partie</button>
+          <div v-if="V.escorte" class="versions"><button v-for="(c,k) in CIVILS" :key="k" @click="nouvelEssai(k)">{{ c.nom }} · {{ c.role }}</button></div>
+          <button v-else class="fort grand" @click="commence(V!.plateau, V!.graine)">Rejouer la même partie</button>
         </template>
         <template v-else><h1>Mission d'essai des Éteints</h1><p>Trois actions par héros. La lumière aide à toucher et protège. Le bruit fait venir les Éteints.</p></template>
         <p v-if="chargement" class="charge" role="status">{{ chargement }}</p>
         <template v-else>
+          <button class="fort" @click="ouvre49">Jouer ou reprendre l’escorte</button>
           <button v-if="reprise && ecran === 'debut'" class="fort grand" @click="reprend">Reprendre ma partie, ronde {{ reprise.E.ronde }}</button>
           <fieldset><legend>L'équipe, de deux à quatre héros</legend><div class="choix"><label v-for="(q, id) in HEROS" :key="id" :class="{ pris: equipe.includes(id) }"><input v-model="equipe" type="checkbox" :value="id" :disabled="!equipe.includes(id) && equipe.length > 3"><img :src="lien(`heros/${id}-visage`)" alt="" width="60" height="60"><span><b>{{ q.nom }}</b><em>{{ q.role }}</em><small>{{ q.effet }}</small><small class="faible">{{ q.faiblesse }}</small></span></label></div></fieldset>
           <fieldset><legend>Niveau de départ</legend><div class="niveaux"><button v-for="n in 4" :key="n" :aria-pressed="depart === n" @click="depart = n">Niveau {{ n }}<small>{{ ['Sans voie au début', 'Voie et premier don', 'Deuxième don', 'Tous les dons'][n - 1] }}</small></button></div></fieldset>
@@ -174,7 +195,7 @@ import EvenementsVague from '~/components/Horde/EvenementsVague.vue';
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
 import { COMMUNS, estArme, imageDe, nomDe, PERSOS, RANGS, RECETTES, type Piece } from '~/utils/horde/essai-mission/equipement';
 import { PLATEAUX, type NomPlateau } from '~/utils/horde/essai-mission/plateaux';
-import { engagement, viseDes, probabilite, salve, DIFFICULTES, type Difficulte, type Vague, intentions, type Intention, aChoisir, bonus, bruitPrevu, geleePrete, niveau, prendVoie, COUTS, installe, travaille, travaux, type Travail, arme, casesHuile, combinaisons, combine, donne, enLigne, enMain, inverse, laisse, pasLibres, rangDe, recule, receveurs, tient, ACTIONS, allume, allumees, aRelever, attaque, atteignables, avance, BOUCHES, cachesProches, chance, charge, choisit, ciblesPouvoir, coutLampe, degats, debout, ELEMENTS, ENNEMIS, entendent, essaimPerdu, force, fouille, HEROS, LAMPES, lampesProches, libreDecor, lumiere, modifie, nouvelle, objet, peut, pouvoir, releve, restantes, SUIE_MAX, termine, VAGUES, visables, voisines, ecart, type Etat, type Fait, type Heros } from '~/utils/horde/essai-mission/regles';
+import { CIVILS, type ProfilCivil, missionEscorte, distanceRefuge, actionsCivil, aiderCivil, engagement, viseDes, probabilite, salve, DIFFICULTES, type Difficulte, type Vague, intentions, type Intention, aChoisir, bonus, bruitPrevu, geleePrete, niveau, prendVoie, COUTS, installe, travaille, travaux, type Travail, arme, casesHuile, combinaisons, combine, donne, enLigne, enMain, inverse, laisse, pasLibres, rangDe, recule, receveurs, tient, ACTIONS, allume, allumees, aRelever, attaque, atteignables, avance, BOUCHES, cachesProches, chance, charge, choisit, ciblesPouvoir, coutLampe, degats, debout, ELEMENTS, ENNEMIS, entendent, essaimPerdu, force, fouille, HEROS, LAMPES, lampesProches, libreDecor, lumiere, modifie, nouvelle, objet, peut, pouvoir, releve, restantes, SUIE_MAX, termine, VAGUES, visables, voisines, ecart, type Etat, type Fait, type Heros } from '~/utils/horde/essai-mission/regles';
 useHead({ title: "Horde, mission d'essai", meta: [{ name: 'robots', content: 'noindex' }] });
 type Scene = Awaited<ReturnType<typeof import('~/utils/horde/essai-mission/scene').creerScene>>; interface Bilan { mode: string; n: number; gagne: boolean; rondes: number; s: number }
 const lien = (p: string) => `/horde/eteints/${p}.webp`, fr = (n: number) => String(Math.round(n * 100) / 100).replace('.', ','), temps = (s: number) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -318,7 +339,38 @@ function retourExercice() {
   exercice.value = false;
   history.replaceState(history.state, '', location.pathname + location.search);
 }
-const garde = () => { if (exercice.value) return; try { if (E && !E.fin) localStorage.setItem(CLE, JSON.stringify({ E, s: secondes.value })); else localStorage.removeItem(CLE); } catch { /* stockage refusé */ } };
+const cle49='horde-escorte-v1', sauvegarde49=ref(''), profil=ref<ProfilCivil>('enfant');
+const pnj=computed(()=>V.value?.escorte);
+const ordres=computed(()=>V.value && pnj.value ? actionsCivil(V.value):[]);
+const etape=computed(()=>{
+  const p=pnj.value,S=V.value,q=h.value;
+  if(!p||!S||!q||p.avec!==q.id||occupe.value||vise.value!==null||p.etat!=='attente')return null;
+  const d=distanceRefuge(S);
+  return [...atteignables(S,q.id).keys()].filter(c=>d[c]<d[q.c]).sort((a,b)=>d[a]-d[b])[0]??null;
+});
+async function nouvelEssai(id:ProfilCivil){
+  if(occupe.value)return;
+  exercice.value=true;profil.value=id;
+  menu.value=false;annonce.value=null;arrivee.value=null;
+  await lance(missionEscorte(id),0);
+}
+function memorise49(S:Etat){
+  try{
+    if(S.fin)localStorage.removeItem(cle49);
+    else localStorage.setItem(cle49,JSON.stringify({E:S,s:secondes.value}));
+    sauvegarde49.value='Sauvegarde locale · exercice';
+  }catch{sauvegarde49.value='Sauvegarde indisponible';}
+}
+async function ouvre49(){
+  let r;
+  try { r=JSON.parse(localStorage.getItem(cle49)??'null'); } catch {}
+  if(r?.E?.plateau==='cour' && r.E.escorte?.etat==='attente' && Object.hasOwn(CIVILS,r.E.escorte.profil) && !r.E.fin){
+    exercice.value=true;profil.value=r.E.escorte.profil;
+    return lance(r.E,r.s);
+  }
+  return nouvelEssai('enfant');
+}
+const garde = () => { if (exercice.value && E?.escorte) return memorise49(E); if (exercice.value) return; try { if (E && !E.fin) localStorage.setItem(CLE, JSON.stringify({ E, s: secondes.value })); else localStorage.removeItem(CLE); } catch { /* stockage refusé */ } };
 /** Cases en couleur : avancer, attaquer, aider, selon ce que le joueur vise. */
 function propose() {
   const m = glisse.value ? glisse.value.k.vers!.cases() : new Map<number, number>(), S = V.value, q = h.value; if (!glisse.value && S && q && !occupe.value && !S.jet) {
@@ -369,6 +421,7 @@ onMounted(async () => {
   try { bilans.value = JSON.parse(localStorage.getItem(CLE_BILAN) ?? '[]'); const r = JSON.parse(localStorage.getItem(CLE) ?? 'null'); if (r?.E?.heros && r.E.plateau in PLATEAUX && r.E.feux && r.E.halos && r.E.difficulte && r.E.cours && r.E.lieux) reprise.value = r; } catch { /* rien à reprendre */ }
   try { vus.value = JSON.parse(localStorage.getItem('horde-essai-conseils') ?? '[]'); } catch { /* aucun conseil lu */ }
   // Démonstration isolée, sans toucher à la partie en cours ni aux bilans.
+  if (location.hash === '#escorte') return ouvre49();
   if (location.hash === '#engagement') {
     exercice.value = true;
     const essai = nouvelle('cour', ['grimaud', 'fournaud'], 43);
@@ -425,4 +478,10 @@ footer { position: absolute; z-index: 2; left: 132px; right: 300px; bottom: 0; d
 .calque :deep(.flotte) { font: 700 21px Saira, sans-serif; text-shadow: 0 0 3px #000, 0 1px 5px #000; } .calque :deep(.bien) { color: #ffd06d; } .calque :deep(.mal) { color: #ff7d68; } .calque :deep(.rate) { color: #c9d2d8; } .calque :deep(.de) { color: #fff; font-size: 17px; } .calque :deep(.bruit) { color: #7fd8ff; } .calque :deep(.lampe-morte), .calque :deep(.vague-ici), .calque :deep(.lieu), .calque :deep(.cache) { padding: 1px 9px; border-radius: 10px; background: #101923d9; font-size: 14px; } .calque :deep(.lampe-morte) { color: #ffd06d; border: 1px dashed #ffbc37; } .calque :deep(.lampe-morte.cassee) { color: #ff9d8a; border-color: #ff7d68; } .calque :deep(.lampe-morte.menace) { color: #101923; background: #ffbc37; border-style: solid; font-weight: 600; } .calque :deep(.vague-ici) { color: #fff; background: #5b3fd0; font-weight: 600; } .calque :deep(.vague-ici.bientot) { background: #b3301c; } .calque :deep([hidden]) { display: none; }
 @media (max-height: 760px) { .portraits { gap: 6px; } .portraits button { height: 104px; } .portraits img { height: 56px; } .portraits .nom { top: 65px; } .mention { top: 26px; } }
 @media (max-width: 720px) { header { gap: 4px 12px; padding: 6px 10px; } .but { flex-basis: 100%; font-size: 14px; } .suie { flex: 1; } .portraits { top: 128px; } .portraits button { width: 72px; height: 84px; } .portraits img { width: 56px; height: 42px; } .portraits .nom { top: 51px; font-size: 12px; } footer { left: 0; right: 0; } .cartes-main { overflow-x: auto; justify-content: flex-start; } .place { flex-shrink: 0; } .coin { bottom: 290px; } .cible { left: 8px; right: 8px; width: auto; } .accueil, .regles { padding: 8px; } .accueil > div { padding: 14px; } }
+.escorte{position:absolute;z-index:2;right:14px;top:82px;width:min(254px,26vw);max-height:calc(100% - 180px);overflow:auto;padding:14px;background:linear-gradient(150deg,#122d31f7,#0b131df7);border:1px solid #ac925c;border-radius:10px;box-shadow:0 6px 25px #0007;font-size:15px}
+.escorte h2{font-size:26px;margin:2px 0}.escorte h2 span{float:right;color:#f47960}.escorte small{display:block;color:#ffcd83;font-size:13px}.escorte p{margin:6px 0}.escorte .ordre{color:#98f7dc}
+.escorte button,.escorte select{width:100%;margin:4px 0}.escorte select{background:#172530;color:white;padding:6px}.escorte summary{cursor:pointer;padding:7px 0}
+.calque :deep(.pnj),.calque :deep(.abri){background:#112725ed;border:1px solid #f1b966;border-radius:5px;padding:2px 7px;color:#ffe1a0;font-weight:bold}
+.calque :deep(.abri){border-color:#47eec4;color:#8cffdb}
+@media(max-width:720px){.escorte{top:155px;width:175px;font-size:13px;max-height:32vh;right:5px;padding:7px}}
 </style>
