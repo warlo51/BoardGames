@@ -20,13 +20,30 @@
       <aside v-if="pnj && !sac && !cible && !V.jet && pnj.etat==='attente'" class="escorte">
         <small>SAUVETAGE  ·  {{ CIVILS[pnj.profil].role }}</small>
         <h2>{{ CIVILS[pnj.profil].nom }} <span>{{ '♥'.repeat(pnj.pv) }}</span></h2>
-        <p>{{ CIVILS[pnj.profil].effet }}</p>
+        <p v-if="!suivi">{{ CIVILS[pnj.profil].effet }}</p>
         <p class="ordre">{{ pnj.avec ? 'Suit '+HEROS[pnj.avec].nom+' · Rejoignez la croix verte.' : !h ? 'Choisissez un héros.' : !libre ? 'Terminez le tour de ce héros.' : !ordres.length ? 'Approchez un héros sur une case voisine.' : pnj.soigne ? 'Recrutez ce civil pour partir.' : 'Soignez Basile puis escortez-le.' }}</p>
         <p v-if="pnj.garde">À couvert jusqu’à la fin de la ronde.</p>
         <button v-for="o in ordres" :key="o" :class="{fort:o!=='Protéger'}" :disabled="occupe" @click="agir(x=>aiderCivil(x,o))">{{ o }} · 1 action</button>
         <button v-if="etape!==null" class="fort" :disabled="occupe" @click="clic(etape!)">{{ etape===pnj.sortie ? 'Atteindre le refuge' : 'Vers le refuge' }} · {{ contact?.cout ?? 1 }} action{{ contact?.cout===2?'s':'' }}</button>
         <p v-else-if="pnj.avec===h?.id && !occupe">{{ libre ? 'Choisissez une autre case ou dégagez le passage.' : 'Terminez le tour de ce héros.' }}</p>
-        <details><summary>Règles et autres civils</summary>
+        <section v-if="suivi && V.bonus" class="facultatif" aria-label="Objectif secondaire">
+          <small>FACULTATIF · {{ suivi.fiche.lieu }}</small>
+          <h3>{{ suivi.fiche.titre }} <span>{{ suivi.nombre }}/{{ suivi.total }}</span></h3>
+          <div class="progression"><i v-for="i in suivi.total" :key="i" :class="{obtenu:i<=suivi.nombre}" /></div>
+          <template v-if="!V.bonus.verse">
+            <p>{{ suivi.fiche.texte }}<template v-if="suivi.sites.length"> Agissez sur le repère ou juste à côté.</template></p>
+            <button v-for="s in suivi.sites" :key="s.i" :disabled="occupe||!!s.raison" @click="agir(x=>interagitBonus(x,s.i))">
+              <b>{{ s.marque }}</b> {{ s.raison || s.verbe + ' · 1 action' }}
+            </button>
+          </template>
+          <p class="prime" role="status">{{ V.bonus.verse ? '✓ Obtenu · '+V.bonus.bilan : 'Gain · '+suivi.recompense }}</p>
+          <details><summary>Changer de défi</summary>
+            <select v-model="choix50" aria-label="Défi à tester"><option v-for="(q,k) in SECONDAIRES" :key="k" :value="k">{{ q.lieu }} · {{ q.titre }}</option></select>
+            <p>{{ SECONDAIRES[choix50].texte }}</p>
+            <button :disabled="occupe" @click="lance50(choix50)">Recommencer avec ce défi</button>
+          </details>
+        </section>
+        <details v-else><summary>Règles et autres civils</summary>
           <p>Un ennemi voisin en fin de ronde retire 1 PV au civil. Protéger annule cette perte pour la ronde. Un héros voisin peut prendre le relais. Perdre le civil met fin à cet exercice.</p>
           <select aria-label="Civil du prochain essai" v-model="profil"><option v-for="(q,k) in CIVILS" :key="k" :value="k">{{ q.nom }} · {{ q.role }}</option></select>
           <button :disabled="occupe" @click="nouvelEssai(profil)">Recommencer avec {{ CIVILS[profil].nom }}</button>
@@ -137,12 +154,18 @@
           <h1 v-else-if="V.fin==='civil'">Le civil est perdu</h1>
           <h1 v-else>{{ V.fin === 'gagne' ? 'La cour est rallumée' : V.fin === 'suie' ? 'La suie a tout recouvert' : "Plus personne n'est debout" }}</h1>
           <p>{{ PLATEAUX[V.plateau].nom }} : {{ V.ronde }} ronde{{ V.ronde > 1 ? 's' : '' }}, {{ duree }}, {{ V.compte.tues }} Éteint{{ V.compte.tues > 1 ? 's' : '' }} vaincu{{ V.compte.tues > 1 ? 's' : '' }}.</p>
-          <div v-if="V.escorte" class="versions"><button v-for="(c,k) in CIVILS" :key="k" @click="nouvelEssai(k)">{{ c.nom }} · {{ c.role }}</button></div>
+          <template v-if="suivi && V.bonus">
+            <p><b>{{ suivi.fiche.titre }} · {{ suivi.nombre }}/{{ suivi.total }}</b> — {{ V.bonus.verse ? 'Gain reçu · '+V.bonus.bilan : 'Défi facultatif non accompli. Aucune pénalité.' }}</p>
+            <button class="fort" @click="lance50(V.bonus.mission)">Rejouer ce défi</button>
+            <div class="versions"><button v-for="(q,k) in SECONDAIRES" :key="k" @click="lance50(k)">{{ q.lieu }}<small>{{ q.titre }}</small></button></div>
+          </template>
+          <div v-else-if="V.escorte" class="versions"><button v-for="(c,k) in CIVILS" :key="k" @click="nouvelEssai(k)">{{ c.nom }} · {{ c.role }}</button></div>
           <button v-else class="fort grand" @click="commence(V!.plateau, V!.graine)">Rejouer la même partie</button>
         </template>
         <template v-else><h1>Mission d'essai des Éteints</h1><p>Trois actions par héros. La lumière aide à toucher et protège. Le bruit fait venir les Éteints.</p></template>
         <p v-if="chargement" class="charge" role="status">{{ chargement }}</p>
         <template v-else>
+          <button class="fort" @click="ouvre50">Jouer ou reprendre les défis facultatifs</button>
           <button class="fort" @click="ouvre49">Jouer ou reprendre l’escorte</button>
           <button v-if="reprise && ecran === 'debut'" class="fort grand" @click="reprend">Reprendre ma partie, ronde {{ reprise.E.ronde }}</button>
           <fieldset><legend>L'équipe, de deux à quatre héros</legend><div class="choix"><label v-for="(q, id) in HEROS" :key="id" :class="{ pris: equipe.includes(id) }"><input v-model="equipe" type="checkbox" :value="id" :disabled="!equipe.includes(id) && equipe.length > 3"><img :src="lien(`heros/${id}-visage`)" alt="" width="60" height="60"><span><b>{{ q.nom }}</b><em>{{ q.role }}</em><small>{{ q.effet }}</small><small class="faible">{{ q.faiblesse }}</small></span></label></div></fieldset>
@@ -195,7 +218,7 @@ import EvenementsVague from '~/components/Horde/EvenementsVague.vue';
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
 import { COMMUNS, estArme, imageDe, nomDe, PERSOS, RANGS, RECETTES, type Piece } from '~/utils/horde/essai-mission/equipement';
 import { PLATEAUX, type NomPlateau } from '~/utils/horde/essai-mission/plateaux';
-import { CIVILS, type ProfilCivil, missionEscorte, distanceRefuge, actionsCivil, aiderCivil, engagement, viseDes, probabilite, salve, DIFFICULTES, type Difficulte, type Vague, intentions, type Intention, aChoisir, bonus, bruitPrevu, geleePrete, niveau, prendVoie, COUTS, installe, travaille, travaux, type Travail, arme, casesHuile, combinaisons, combine, donne, enLigne, enMain, inverse, laisse, pasLibres, rangDe, recule, receveurs, tient, ACTIONS, allume, allumees, aRelever, attaque, atteignables, avance, BOUCHES, cachesProches, chance, charge, choisit, ciblesPouvoir, coutLampe, degats, debout, ELEMENTS, ENNEMIS, entendent, essaimPerdu, force, fouille, HEROS, LAMPES, lampesProches, libreDecor, lumiere, modifie, nouvelle, objet, peut, pouvoir, releve, restantes, SUIE_MAX, termine, VAGUES, visables, voisines, ecart, type Etat, type Fait, type Heros } from '~/utils/horde/essai-mission/regles';
+import { SECONDAIRES, type MissionBonus, essaiBonus, suiviBonus, interagitBonus, CIVILS, type ProfilCivil, missionEscorte, distanceRefuge, actionsCivil, aiderCivil, engagement, viseDes, probabilite, salve, DIFFICULTES, type Difficulte, type Vague, intentions, type Intention, aChoisir, bonus, bruitPrevu, geleePrete, niveau, prendVoie, COUTS, installe, travaille, travaux, type Travail, arme, casesHuile, combinaisons, combine, donne, enLigne, enMain, inverse, laisse, pasLibres, rangDe, recule, receveurs, tient, ACTIONS, allume, allumees, aRelever, attaque, atteignables, avance, BOUCHES, cachesProches, chance, charge, choisit, ciblesPouvoir, coutLampe, degats, debout, ELEMENTS, ENNEMIS, entendent, essaimPerdu, force, fouille, HEROS, LAMPES, lampesProches, libreDecor, lumiere, modifie, nouvelle, objet, peut, pouvoir, releve, restantes, SUIE_MAX, termine, VAGUES, visables, voisines, ecart, type Etat, type Fait, type Heros } from '~/utils/horde/essai-mission/regles';
 useHead({ title: "Horde, mission d'essai", meta: [{ name: 'robots', content: 'noindex' }] });
 type Scene = Awaited<ReturnType<typeof import('~/utils/horde/essai-mission/scene').creerScene>>; interface Bilan { mode: string; n: number; gagne: boolean; rondes: number; s: number }
 const lien = (p: string) => `/horde/eteints/${p}.webp`, fr = (n: number) => String(Math.round(n * 100) / 100).replace('.', ','), temps = (s: number) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -339,6 +362,23 @@ function retourExercice() {
   exercice.value = false;
   history.replaceState(history.state, '', location.pathname + location.search);
 }
+const cle50='horde-defis-v1', choix50=ref<MissionBonus>('fournil');
+const suivi=computed(()=>V.value?.bonus ? suiviBonus(V.value):null);
+async function lance50(id:MissionBonus){
+  if(occupe.value)return;
+  exercice.value=true;choix50.value=id;
+  menu.value=false;annonce.value=null;arrivee.value=null;
+  await lance(essaiBonus(id),0);
+}
+async function ouvre50(){
+  let r;
+  try { r=JSON.parse(localStorage.getItem(cle50)??'null'); } catch {}
+  if(r?.E?.plateau==='cour' && r.E.escorte?.etat==='attente' && r.E.bonus && Object.hasOwn(SECONDAIRES,r.E.bonus.mission) && !r.E.fin){
+    exercice.value=true;choix50.value=r.E.bonus.mission;
+    return lance(r.E,r.s);
+  }
+  return lance50('fournil');
+}
 const cle49='horde-escorte-v1', sauvegarde49=ref(''), profil=ref<ProfilCivil>('enfant');
 const pnj=computed(()=>V.value?.escorte);
 const ordres=computed(()=>V.value && pnj.value ? actionsCivil(V.value):[]);
@@ -356,8 +396,9 @@ async function nouvelEssai(id:ProfilCivil){
 }
 function memorise49(S:Etat){
   try{
-    if(S.fin)localStorage.removeItem(cle49);
-    else localStorage.setItem(cle49,JSON.stringify({E:S,s:secondes.value}));
+    const cle=S.bonus?cle50:cle49;
+    if(S.fin)localStorage.removeItem(cle);
+    else localStorage.setItem(cle,JSON.stringify({E:S,s:secondes.value}));
     sauvegarde49.value='Sauvegarde locale · exercice';
   }catch{sauvegarde49.value='Sauvegarde indisponible';}
 }
@@ -421,6 +462,7 @@ onMounted(async () => {
   try { bilans.value = JSON.parse(localStorage.getItem(CLE_BILAN) ?? '[]'); const r = JSON.parse(localStorage.getItem(CLE) ?? 'null'); if (r?.E?.heros && r.E.plateau in PLATEAUX && r.E.feux && r.E.halos && r.E.difficulte && r.E.cours && r.E.lieux) reprise.value = r; } catch { /* rien à reprendre */ }
   try { vus.value = JSON.parse(localStorage.getItem('horde-essai-conseils') ?? '[]'); } catch { /* aucun conseil lu */ }
   // Démonstration isolée, sans toucher à la partie en cours ni aux bilans.
+  if (location.hash === '#defis') return ouvre50();
   if (location.hash === '#escorte') return ouvre49();
   if (location.hash === '#engagement') {
     exercice.value = true;
@@ -484,4 +526,10 @@ footer { position: absolute; z-index: 2; left: 132px; right: 300px; bottom: 0; d
 .calque :deep(.pnj),.calque :deep(.abri){background:#112725ed;border:1px solid #f1b966;border-radius:5px;padding:2px 7px;color:#ffe1a0;font-weight:bold}
 .calque :deep(.abri){border-color:#47eec4;color:#8cffdb}
 @media(max-width:720px){.escorte{top:155px;width:175px;font-size:13px;max-height:32vh;right:5px;padding:7px}}
+.facultatif{border-top:1px solid #837354;margin:9px 0;padding-top:10px}
+.facultatif h3{margin:4px 0;color:#ffe9bc;font-size:19px;line-height:1.15}.facultatif span{float:right;font-size:16px}
+.facultatif button{background:#49351e;border:1px solid #d5a74e;color:#ffe7ba;min-height:33px;padding:4px}.facultatif button:disabled{opacity:.82;background:#19262d;border-color:#536161}
+.facultatif b{color:#ffd473;margin-right:6px}.facultatif .prime{color:#90f2ce;font-weight:bold}
+.progression{display:flex;gap:4px;margin:9px 0}.progression i{height:5px;flex:1;background:#525a5c;border-radius:4px}.progression .obtenu{background:#f9c261}
+.calque :deep(.repere-bonus){background:#402307;color:#ffdf91;border:2px solid #ffc765;border-radius:50%;width:26px;height:26px;text-align:center;line-height:22px;font-weight:bold;box-shadow:0 3px 6px #000b}
 </style>

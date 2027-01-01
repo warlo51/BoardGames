@@ -89,7 +89,7 @@ export interface Heros { id: string; c: number; pv: number; terre: number; sorti
 export interface Ennemi { n: number; t: string; c: number; pv: number; armure: number; res: number[]; repondu: boolean; par: string[]; marque?: { h: string; n: number; r: number }; lent?: number; luciole?: number; rosace?: { h: string; n: number }; attire?: boolean; debut?: number; ebranle?: boolean }
 /** `arme` : une vraie attaque, dont les effets s'appliquent. Un rayon secondaire ou un pouvoir n'en a pas. */
 export interface Jet { faces?: number[]; il?: number; arme: boolean; h: string; e: number; deg: number; de: number; crit: boolean; touche: boolean; force: boolean; suite: [number, number][]; bruit: number }
-export interface Etat { escorte?:Escorte; plateau: NomPlateau; graine: number; hasard: number; ronde: number; suie: number; haut: number; heros: Heros[]; ennemis: Ennemi[]; suivant: number; lampes: boolean[]; cassees: boolean[]; tenu: number; caches: { vu: boolean; p: Piece[] }[]; pieces: number; tient: number[]; vus: number[]; feux: { c: number; h: string }[]; decor: Decor; halos: { c: number; h: string; par: string; pas: number; fin: number }[]; actif: string | null; jet: Jet | null; lueurs: number[]; bruits: { c: number; n: number }[]; vague: Vague | null; tirage: Tirage; cours: EnCours[]; lieux: Lieu[]; derniere: string; difficulte: Difficulte; fin: null | 'gagne' | 'suie' | 'equipe' | 'civil'; compte: { actions: number; jets: number; tues: number; bruit: number; forces: number; repares: number; combines: number; persos: number; fouilles: number; barres: number; trous: number; chutes: number } }
+export interface Etat { bonus?:ObjectifBonus; escorte?:Escorte; plateau: NomPlateau; graine: number; hasard: number; ronde: number; suie: number; haut: number; heros: Heros[]; ennemis: Ennemi[]; suivant: number; lampes: boolean[]; cassees: boolean[]; tenu: number; caches: { vu: boolean; p: Piece[] }[]; pieces: number; tient: number[]; vus: number[]; feux: { c: number; h: string }[]; decor: Decor; halos: { c: number; h: string; par: string; pas: number; fin: number }[]; actif: string | null; jet: Jet | null; lueurs: number[]; bruits: { c: number; n: number }[]; vague: Vague | null; tirage: Tirage; cours: EnCours[]; lieux: Lieu[]; derniere: string; difficulte: Difficulte; fin: null | 'gagne' | 'suie' | 'equipe' | 'civil'; compte: { actions: number; jets: number; tues: number; bruit: number; forces: number; repares: number; combines: number; persos: number; fouilles: number; barres: number; trous: number; chutes: number } }
 /** `de` : un héros lance son dé contre un Éteint ; `il` est le nombre à atteindre. */
 /** Une vague annoncée : sa composition et ses entrées ne changent plus. `par` vaut -1 pour une cheminée. */
 export interface Vague { id: string; liste: { t: string; par: number }[]; quand: number; evt?: string }
@@ -331,7 +331,7 @@ function applique(E: Etat, h: Heros, e: Ennemi, J: { d: number; touche: boolean;
   if (J.touche && arm) effets(E, h, e, mort, F);
 }
 function tue(E: Etat, e: Ennemi, h?: Heros) {
-  E.ennemis.splice(E.ennemis.indexOf(e), 1); E.compte.tues++; if (h) h.xp += ENNEMIS[e.t].val; for (const p of e.par) if (p !== h?.id) heros(E, p).xp++;
+  E.ennemis.splice(E.ennemis.indexOf(e), 1); E.compte.tues++; if(E.bonus?.mission==='lilas') verseBonus(E); if (h) h.xp += ENNEMIS[e.t].val; for (const p of e.par) if (p !== h?.id) heros(E, p).xp++;
   const pres = E.ennemis.find((q) => touche4(q.c, e.c)); if (e.marque && e.marque.r > 2 && pres && e.marque.n > 0) pres.marque = { ...e.marque, r: 2 };
   if (e.luciole && e.luciole > 1) E.lueurs.push(e.c, ...(e.luciole > 2 ? voisines(e.c).filter(libreDecor) : []));
 }
@@ -533,6 +533,91 @@ function agit(E: Etat, e: Ennemi, but: number | null, F: Fait[]) {
 }
 const perdu = (E: Etat) => E.heros.every((h) => !debout(h)) ? 'equipe' as const : E.suie >= SUIE_MAX ? 'suie' as const : null;
 /** Fin du tour d'un héros : la ville répond à ses bruits. Après le dernier, la horde avance et la ronde se termine. */
+// Les positions appartiennent au scénario et non au catalogue de campagne.
+export const SECONDAIRES = {
+  fournil: {lieu:'Cour du fournil', titre:'La dernière fournée', texte:'Prélevez une braise dans chacun des deux fours.', verbes:['Prélever la braise','Prélever la braise'], mode:'libre', gain:'armure'},
+  marche: {lieu:'Marché couvert', titre:'Le colis oublié', texte:'Prenez le colis au stand A et livrez-le au stand B avec le même héros.', verbes:['Prendre le colis','Livrer le colis'], mode:'porteur', gain:'xp'},
+  ecole: {lieu:'École', titre:'Les deux registres', texte:'Deux héros différents doivent récupérer chacun un registre.', verbes:['Sauver le registre','Sauver le registre'], mode:'duo', gain:'suie'},
+  canal: {lieu:'Quai du canal', titre:'Les eaux noires', texte:'Fermez la vanne A avant d’ouvrir la vanne B.', verbes:['Fermer la vanne','Ouvrir la vanne'], mode:'ordre', gain:'suie'},
+  lilas: {lieu:'Rue des Lilas', titre:'La garde de l’Allumeur', texte:'Éliminez deux Éteints avant de quitter la rue.', verbes:[], mode:'chasse', gain:'xp'},
+  depot: {lieu:'Dépôt des bus', titre:'Coupure d’urgence', texte:'Coupez les deux conduites de la Chaudière pendant la même ronde.', verbes:['Couper la conduite','Couper la conduite'], mode:'ronde', gain:'armure'},
+  place: {lieu:'Place du bus-phare', titre:'À couvert !', texte:'Utilisez Protéger sur le civil avant son évacuation.', verbes:[], mode:'protection', gain:'armure'},
+  fontaine: {lieu:'Sous la fontaine', titre:'Le silence de Mère-Suie', texte:'Scellez les deux évents avec des héros dont le bruit actuel est nul.', verbes:['Sceller l’évent','Sceller l’évent'], mode:'silence', gain:'suie'},
+} as const;
+export type MissionBonus = keyof typeof SECONDAIRES;
+export const PRIMES = {armure:'+1 bouclier par héros debout',xp:'+1 XP par héros debout',suie:'−2 suie, minimum 0'};
+export interface ObjectifBonus {
+  mission:MissionBonus; cases:number[]; faits:number[]; premier?:string; ronde:number;
+  depart:number; verse:boolean; bilan?:string;
+}
+export function ajouteBonus(E:Etat,mission:MissionBonus,cases:number[]){
+  installe(E);
+  const fiche=SECONDAIRES[mission];
+  if(E.bonus || E.fin || cases.length!==fiche.verbes.length || new Set(cases).size!==cases.length ||
+    cases.some(c=>!Number.isInteger(c)||c<0||c>=L*H||!libreDecor(c)) || (fiche.mode==='protection'&&!E.escorte)) return false;
+  E.bonus={mission,cases:[...cases],faits:[],ronde:E.ronde,depart:E.compte.tues,verse:false};
+  return true;
+}
+export function essaiBonus(mission:MissionBonus){
+  const E=missionEscorte('enfant');
+  const sites:Record<MissionBonus,number[]>={
+    fournil:[74,78],marche:[74,79],ecole:[74,100],canal:[75,78],
+    lilas:[],depot:[74,78],place:[],fontaine:[74,79]
+  };
+  if(!ajouteBonus(E,mission,sites[mission])) throw Error('Sites secondaires invalides');
+  return E;
+}
+function etapesBonus(E:Etat){
+  const b=E.bonus!;
+  return !b.verse && SECONDAIRES[b.mission].mode==='ronde' && b.ronde!==E.ronde ? [] : b.faits;
+}
+export function suiviBonus(E:Etat){
+  const b=E.bonus!, fiche=SECONDAIRES[b.mission];
+  const total=fiche.mode==='protection'?1:2;
+  const faits=etapesBonus(E);
+  const nombre=fiche.mode==='chasse'?Math.min(total,E.compte.tues-b.depart):faits.length;
+  const h=E.heros.find(a=>a.id===E.actif);
+  const sites=b.cases.map((c,i)=>{
+    const proche=!!h&&(h.c===c || touche4(h.c,c));
+    const marque=String.fromCharCode(65+i);
+    let raison='';
+    if(faits.includes(i)) raison='Fait';
+    else if((fiche.mode==='ordre'||fiche.mode==='porteur') && i>0 && !faits.includes(0)) raison='Après A';
+    else if(!h || !debout(h) || !peut(E,h.id)) raison='Héros indisponible';
+    else if(fiche.mode==='porteur' && b.premier && b.premier!==h.id) raison='Avec '+HEROS[b.premier].nom;
+    else if(fiche.mode==='duo' && b.premier===h.id) raison='Autre héros';
+    else if(fiche.mode==='silence'&&h.bruit>0) raison='Trop de bruit';
+    else if(!proche) raison='Approchez-vous';
+    else if(E.ennemis.some(e=>e.c===c)||E.feux.some(q=>q.c===c)) raison='Site bloqué';
+    return {c,i,marque,raison,fait:faits.includes(i),verbe:fiche.verbes[i]};
+  });
+  return {fiche,total,nombre,sites,recompense:PRIMES[fiche.gain]};
+}
+function verseBonus(E:Etat){
+  const b=E.bonus;
+  if(!b||b.verse||E.fin) return;
+  const {fiche,nombre,total,recompense}=suiviBonus(E);
+  if(nombre<total)return;
+  b.verse=true;
+  const equipe=E.heros.filter(debout);
+  if(fiche.gain==='armure') for(const h of equipe) h.bouclier++;
+  if(fiche.gain==='xp') for(const h of equipe) h.xp++;
+  if(fiche.gain==='suie'){
+    b.bilan='−'+Math.min(2,E.suie)+' suie';
+    E.suie=Math.max(0,E.suie-2);
+  }else b.bilan=recompense+' · '+equipe.map(h=>HEROS[h.id].nom).join(', ');
+}
+export function interagitBonus(E:Etat,i:number):Fait[]{
+  installe(E);
+  const b=E.bonus;
+  if(!b||b.verse||!E.actif||E.fin||E.jet)return [];
+  const site=suiviBonus(E).sites[i];
+  if(!site||site.raison||!paie(E,heros(E,E.actif)))return [];
+  b.faits=[...etapesBonus(E),i];b.ronde=E.ronde;b.premier??=E.actif;
+  verseBonus(E);
+  return [{t:'dit',texte:b.verse?'Objectif rempli · '+b.bilan:site.marque+' · '+site.verbe,fort:b.verse}];
+}
+
 export const CIVILS = {
   enfant: {nom:'Lison', role:'Enfant perdue', effet:'Reste auprès de son escorte jusqu’au refuge.'},
   blesse: {nom:'Basile', role:'Blessé', effet:'Soignez-le avant de le recruter. Un soin coûte une action.'},
@@ -581,7 +666,9 @@ export function aiderCivil(E:Etat,action:string):Fait[]{
   const h=heros(E,E.actif!);
   if(!paie(E,h)) return [];
   let texte=CIVILS[p.profil].nom;
-  if(action==='Protéger'){p.garde=true;texte+=' est à couvert pour cette ronde.';}
+  if(action==='Protéger'){
+    if(E.bonus?.mission==='place'&&!E.bonus.verse){E.bonus.faits=[0];verseBonus(E);}
+    p.garde=true;texte+=' est à couvert pour cette ronde.';}
   else if(action==='Soigner'){p.soigne=true;texte+=' peut maintenant marcher.';}
   else {
     p.avec=h.id;

@@ -15,7 +15,7 @@ import { arsenal, type ElementArme } from '../arsenal';
 import { secondeAttaque } from '../sorts';
 import { PERSOS } from './equipement';
 import { SOLS, solDalles, solPave } from './sol';
-import { CIVILS, arme, enMain, onde, voisines, PAROIS, PORTES, type Bord, BOUCHES, CACHES, CHEMINEES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, libreDecor, lumiere, type Etat, type Fait, type Intention } from './regles';
+import { suiviBonus, CIVILS, arme, enMain, onde, voisines, PAROIS, PORTES, type Bord, BOUCHES, CACHES, CHEMINEES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, libreDecor, lumiere, type Etat, type Fait, type Intention } from './regles';
 import { EVENEMENTS, ouie } from './evenements';
 import { INDICES, niveauLieu } from './interieurs';
 
@@ -200,7 +200,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   // Pion de sauvetage et balise du refuge, indépendants du squelette des héros.
   const refugie = new THREE.Group(), refuge = new THREE.Group();
   scene.add(refugie,refuge);
-  const pieceCivil=(g:THREE.Group,geo:THREE.BufferGeometry,color:number,x:number,y:number,z:number)=>{
+  const pieceCivil=(g:THREE.Object3D,geo:THREE.BufferGeometry,color:number,x:number,y:number,z:number)=>{
     const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.72,flatShading:true}));
     m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;
   };
@@ -230,7 +230,20 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   const badge=etiquette('pnj'), abri=etiquette('abri','✚ Refuge'), cacheGuide=etiquette('abri','Cache repérée');
   refugie.visible=refuge.visible=false;
   badge.hidden=abri.hidden=cacheGuide.hidden=true;
+  const reperes=['A','B'].map(marque=>{
+    const el=etiquette('repere-bonus',marque);el.hidden=true;
+    const anneau=pieceCivil(scene,new THREE.TorusGeometry(.35,.028,6,36),0xffbd53,0,.07,0);
+    anneau.rotation.x=Math.PI/2;anneau.material.emissive.setHex(0xdb750e);anneau.visible=false;
+    return {el,anneau};
+  });
   function poseEscorte(E:Etat){
+    const sites=E.bonus?suiviBonus(E).sites:[];
+    reperes.forEach(({el,anneau},i)=>{
+      const s=sites[i];
+      anneau.visible=!!s&&!s.fait;
+      el.hidden=!anneau.visible;
+      if(s)anneau.position.copy(lieu(s.c,.07));
+    });
     const p=E.escorte;
     refugie.visible=refuge.visible=p?.etat==='attente';
     badge.hidden=abri.hidden=!refugie.visible;cacheGuide.hidden=true;
@@ -298,6 +311,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     lampes.forEach((l, i) => { l.force += (+etatLampes[i] - l.force) * Math.min(1, dt * 5); l.l.intensity = 15 * l.force * (1 + Math.sin(uSol.t.value * 7 + i * 2) * 0.04); });
     for (const q of [...pions.values(), ...morts]) { q.a.maj(dt); q.ars?.anime(dt, !q.tombe); const p = q.a.pose, s = Math.sin(q.tour), c = Math.cos(q.tour); let e = q.vise - q.g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); q.g.rotation.y += e * Math.min(1, dt * 11); if (!q.a.occupe) { q.tour = q.vise; q.recul.multiplyScalar(Math.exp(-dt * 4)); }
       q.g.position.set(q.ou.x + q.recul.x + s * p.va[1] + c * p.va[0], SOL - p.sombre[0] + p.saut[0] * K, q.ou.z + q.recul.z + c * p.va[1] - s * p.va[0]); const f = Math.max(0, p.f[0]), u = q.u; u.fond.value = f; u.essaim.value = p.e[0]; u.temps.value += dt; u.coup.value.w *= Math.exp(-dt * 7); q.corps.material = f > 0.002 ? q.efface : q.normal; q.corps.castShadow = f < 0.5; q.o.visible = f < 0.995; for (const l of q.lueurs) l.material.opacity = 0.34 * (1 - f) * (q.tombe ? 0.15 : 1); if (q.el.isConnected) pose(q.el, v.copy(q.g.position).setY(q.haut + 0.16)); }
+    for(const r of reperes) if(r.anneau.visible) pose(r.el,r.anneau.position,-43);
     if(refugie.visible){
       pose(badge,refugie.position,-52);pose(abri,refuge.position,-25);
       if(!cacheGuide.hidden && dernier?.escorte?.indice!==undefined) pose(cacheGuide,lieu(dernier.escorte.indice,1));
