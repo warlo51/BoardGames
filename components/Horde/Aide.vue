@@ -39,7 +39,7 @@
           <li><b>Percer un mur :</b> avec la barre à brèche, deux actions et 3 bruits. Le passage reste ouvert pour tout le monde, Conduits compris.</li>
           <li><b>Renverser un réverbère :</b> deux actions et 3 bruits, sans objet. Il fait 4 dégâts sur trois cases et en bloque deux. La lampe est perdue et la suie monte de 1. Il faut garder assez de lampes pour gagner.</li></ul></details>
         <details><summary>Progresser</summary><ul><li><b>Expérience :</b> elle tombe tout de suite, et un niveau peut se gagner en pleine mission. Vaincre un Éteint rapporte de 10 à 40 points, et 10 aux alliés qui l'ont blessé. Rallumer une lampe ou relever un allié rapporte 10 points, soigner 3 par cœur rendu, 12 au plus par ronde. Fournaud gagne 10 points à chaque coup reçu à la place d'un allié. Elle reste acquise même si la mission échoue.</li>
-          <li><b>Niveaux :</b> à 8 points, le héros choisit une voie et reçoit son premier don. Il en reçoit d'autres à 22 et 42 points. Ses dons se lisent dans « Fiche et sac ». Au refuge, la voie se change librement. Après le niveau 4, chaque palier de 12 points donne un éclat de lueur : un petit avantage définitif au choix.</li></ul></details>
+          <li><b>Niveaux :</b> à 100 points, le héros choisit une voie et reçoit son premier don. Il en reçoit d'autres à 280 et 540 points. Ses dons se lisent dans sa fiche, en bas à droite : clique dessus pour la déplier. Au refuge, la voie se change librement. Après le niveau 4, chaque palier de 150 points donne un éclat de lueur : un petit avantage définitif au choix.</li></ul></details>
       </div>
     </div>
   </section>
