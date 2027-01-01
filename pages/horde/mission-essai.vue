@@ -102,14 +102,15 @@
         <p v-else class="invite">{{ occupe ? 'La ville bouge…' : 'Choisis à gauche le héros qui joue maintenant.' }}</p>
         <div v-if="h" class="cartes-main" role="group" aria-label="Cartes en main">
           <div v-for="(k, i) in cartes" :key="k.cle" class="place" :style="{ '--i': i - (cartes.length - 1) / 2 }">
-            <button class="jeu" :class="[`r${k.rang}`, { tenue: k.tenue, gris: k.gris && !k.passif, passif: k.passif, vif: k.plein }]" :aria-pressed="k.presse" :aria-disabled="k.gris || occupe" :aria-label="`${k.titre}. ${k.pied}`" @click="k.gris || occupe || k.fait()" @pointerenter="montreCarte(k, $event)" @pointerleave="cacheCarte" @focus="montreCarte(k, $event)" @blur="cacheCarte">
+            <button class="jeu" :class="[`r${k.rang}`, { tenue: k.tenue, gris: k.gris && !k.passif, passif: k.passif, vif: k.plein, prenable: !occupe && !!k.vers, partie: glisse?.k.cle === k.cle }]" :aria-pressed="k.presse" :aria-disabled="k.gris || occupe" :aria-label="`${k.titre}. ${k.pied}`" @click="presseCarte(k)" @pointerdown="saisit(k, $event)" @pointermove="deplace" @pointerup="depose" @pointercancel="relache" @dragstart.prevent @pointerenter="montreCarte(k, $event)" @pointerleave="cacheCarte" @focus="montreCarte(k, $event)" @blur="cacheCarte">
               <img :src="lien(k.img)" alt=""><span class="titre">{{ k.titre }}</span><span class="chiffres"><em v-for="c in k.chiffres" :key="c[0]" :class="c[0]" :title="c[2]">{{ c[1] }}</em></span><span class="pied">{{ k.pied }}</span><i class="cadre" :style="CUIVRE" />
             </button>
           </div>
         </div>
       </footer>
       <div class="coin"><button v-if="h" class="ouvre-sac" :aria-pressed="sac" @click="sac = !sac; cibleN = null">Fiche et sac<small>{{ h.sac.length }} sur {{ HEROS[h.id].sac }}</small></button><button v-if="h" class="fin" :disabled="occupe || !!V.jet" @click="agir(termine)">Finir le tour</button></div>
-      <aside v-if="loupe && h" class="loupe" :style="{ left: `${loupe.x}px`, bottom: `${loupe.y}px` }"><h3>{{ loupe.k.titre }}</h3><p class="rang">{{ loupe.k.genre }}</p><p v-for="t in loupe.k.textes" :key="t">{{ t }}</p><p class="prevu">{{ loupe.k.aide }}</p></aside>
+      <CarteGlissee v-if="glisse" :geste="glisse" :image="lien(glisse.k.img)" />
+      <aside v-if="loupe && h && !glisse" class="loupe" :style="{ left: `${loupe.x}px`, bottom: `${loupe.y}px` }"><h3>{{ loupe.k.titre }}</h3><p class="rang">{{ loupe.k.genre }}</p><p v-for="t in loupe.k.textes" :key="t">{{ t }}</p><p class="prevu">{{ loupe.k.aide }}</p></aside>
     </template>
 
     <section v-if="ecran !== 'jeu'" class="accueil">
@@ -136,7 +137,7 @@
     <section v-if="aide" class="regles" role="dialog" aria-label="Règles de la mission" @click.self="aide = false">
       <div><button class="ferme" aria-label="Fermer" @click="aide = false">×</button><h2>Les règles en bref</h2>
         <ul><li><b>But :</b> rallume le nombre de lampes demandé, puis finis trois rondes sans qu'il redescende. Tu perds si la suie arrive à 20 ou si plus aucun héros n'est debout.</li>
-          <li><b>Un tour :</b> choisis un héros à gauche, puis touche une case turquoise pour avancer, un ennemi pour l'attaquer, ou une carte de sa main. Passe la souris sur une carte pour lire ce qu'elle fait. Termine avec « Finir le tour ».</li>
+          <li><b>Un tour :</b> choisis un héros à gauche, puis touche une case turquoise pour avancer, un ennemi pour l'attaquer, ou une carte de sa main. Tu peux aussi glisser une carte jusqu'à sa cible : ennemi, allié, lampe, porte ou case. Lâchée ailleurs, elle revient en main. Passe la souris sur une carte pour lire ce qu'elle fait. Termine avec « Finir le tour ».</li>
           <li><b>Engagement :</b> compte les Éteints sur les quatre cases voisines au départ, hors murs et barricades. Un ou plusieurs retirent un pas (minimum un). Dès deux, avancer coûte deux actions. Dès trois, il faut aussi réussir un 4+ au dé. Un échec coûte une action sans bouger. Sans passage libre, repousse ou élimine un ennemi.</li>
           <li><b>Couverture :</b> le Rempart de Fournaud retire une menace à chaque allié voisin. Les cheminées et les pas gratuits de Grimaud gardent leur coût habituel.</li>
           <li><b>Alliés :</b> un héros passe par-dessus ses alliés, et leur case ne lui coûte aucun pas. Il ne peut pas s'arrêter sur eux. Un Éteint, lui, bloque le passage.</li>
@@ -168,6 +169,7 @@
 <script setup lang="ts">
 // Mission d'essai (tâche 05) : la même partie avec trois actions fixes ou des dés d'équipe. Page séparée, le jeu en ligne ne change pas.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import CarteGlissee from '~/components/Horde/CarteGlissee.vue';
 import EvenementsVague from '~/components/Horde/EvenementsVague.vue';
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
 import { COMMUNS, estArme, imageDe, nomDe, PERSOS, RANGS, RECETTES, type Piece } from '~/utils/horde/essai-mission/equipement';
@@ -223,8 +225,8 @@ function bricole(quoi: Travail['quoi']) { const l = chantier.value.filter((t) =>
 const lampe = computed(() => { const i = h.value ? lampesProches(V.value!, h.value.id)[0] : undefined; return i === undefined ? null : coutLampe(V.value!, i); });
 /** Le bruit montré au joueur : celui déjà fait, plus celui de l'action visée. Les grelots font le leur, là où ils tombent. */
 const survolBruit = ref(0), caseSous = ref(-1), ecoute = computed(() => {
-  const S = V.value, q = h.value; if (!S || !q || occupe.value) return { c: 0, n: 0, qui: [] as number[] }; const appat = objetVise.value === 'boite-grelots' && caseSous.value >= 0 && libreDecor(caseSous.value) && ecart(caseSous.value, q.c) <= 5;
-  const c = appat ? caseSous.value : q.c, n = appat ? 4 : bruitPrevu(q, Math.max(survolBruit.value, vise.value === 'pouvoir' ? BRUIT_POUVOIR[q.id] ?? 0 : vises.value.length ? COUTS[vises.value[0].quoi].bruit : coup.value && peut(S, q.id) ? arme(q).bruit : 0)); return { c, n, qui: entendent(S, c, n).map((e) => e.n) };
+  const S = V.value, q = h.value; if (!S || !q || occupe.value) return { c: 0, n: 0, qui: [] as number[] }; const g = glisse.value, jette = g?.k.titre === COMMUNS['boite-grelots'].nom, sous = jette ? g!.c : caseSous.value, appat = (jette || objetVise.value === 'boite-grelots') && sous >= 0 && libreDecor(sous) && ecart(sous, q.c) <= 5;
+  const c = appat ? sous : q.c, n = appat ? 4 : bruitPrevu(q, Math.max(survolBruit.value, vise.value === 'pouvoir' ? BRUIT_POUVOIR[q.id] ?? 0 : vises.value.length ? COUTS[vises.value[0].quoi].bruit : coup.value && peut(S, q.id) ? arme(q).bruit : 0)); return { c, n, qui: entendent(S, c, n).map((e) => e.n) };
 });
 /** La vague annoncée : qui vient, et par où. */
 const SUIE_DIT = ['Vagues légères', 'Les vagues grossissent à 10', 'Rues noires, vagues fortes', 'Vagues au plus fort, perdu à 20'], troupe = (v: Vague) => [...new Set(v.liste.map((q) => q.t))].map((t) => ({ t, n: v.liste.filter((q) => q.t === t).length }));
@@ -233,7 +235,9 @@ watch(() => V.value?.vague?.id, () => { const v = V.value?.vague; if (v) for (co
 const arrivee = shallowRef<{ nom: string; liste: string[] } | null>(null); let range: ReturnType<typeof setTimeout> | undefined;
 function defile(texte: string) { const v = V.value?.vague; if (!v || texte !== `${VAGUES[v.id].nom} arrive`) return false; arrivee.value = { nom: texte, liste: v.liste.map((q) => q.t).slice(0, 9) }; clearTimeout(range); range = setTimeout(() => { arrivee.value = null; }, rapide.value ? 1500 : 2400); return true; }
 /** La main du héros actif : ses armes, son pouvoir, puis ses objets. */
-interface Carte { cle: string; titre: string; genre: string; img: string; plein?: boolean; rang: number; tenue?: boolean; gris?: boolean; passif?: boolean; presse?: boolean; chiffres: [string, string, string][]; textes: string[]; pied: string; aide: string; bruit?: number; fait: () => void }
+interface Carte { cle: string; titre: string; genre: string; img: string; plein?: boolean; rang: number; tenue?: boolean; gris?: boolean; passif?: boolean; presse?: boolean; chiffres: [string, string, string][]; textes: string[]; pied: string; aide: string; bruit?: number; fait: () => void; vers?: Vers }
+/** Où une carte glissée peut tomber : la couleur de chaque case, ce que l'écran annonce, et le geste. Une carte sans `vers` ne se glisse pas. */
+interface Vers { cases: () => Map<number, number>; dit: (c: number) => string; fait: (c: number) => void }
 const CUIVRE = { borderImageSource: `url(${lien('cadres/dos-carte')})` }, SUIE = { borderImageSource: `url(${lien('cadres/ennemi')})` }, HAUT: Record<string, number> = { escarbille: 32, nuee: 22 };
 const cartes = computed<Carte[]>(() => {
   const S = V.value, q = h.value; if (!S || !q) return []; const main0 = enMain(q).n, tout = [...q.perso, ...q.sac], n = visables(S, q.id).length, l: Carte[] = [];
@@ -241,18 +245,58 @@ const cartes = computed<Carte[]>(() => {
     const a = arme({ ...q, main: p.n, feutre: p.n === main0 && q.feutre }), tenue = p.n === main0;
     l.push({ cle: `p${p.n}`, titre: nomDe(p.id), genre: [tenue ? 'Arme en main' : 'Arme', RANGS[p.rang], p.el === 'neutre' ? '' : p.el].filter(Boolean).join(', '), img: `${imageDe(p.id)}-mini`, rang: p.rang, tenue, gris: tenue ? !libre.value || !n : q.change, chiffres: [['deg', `${a.des}d6`, `${a.seuilBase}+ · ${a.parDe} dégâts par touche`], ['por', String(a.por), 'Portée'], ['bru', String(a.bruit), 'Bruit']],
       textes: [stats(q, p), ...(p.usure ? [`Usure ${p.usure} sur 3.`] : []), ...effetsDe(p), ...(p.n in Object.fromEntries(q.sac.map((x) => [x.n, 1])) ? sertA(p) : [])], pied: tenue ? (n ? `Attaquer, ${n} cible${n > 1 ? 's' : ''}` : 'Aucune cible') : q.change ? 'Déjà changé' : 'Prendre en main',
-      aide: tenue ? 'Clique pour viser l’ennemi le plus proche, puis encore pour attaquer.' : 'Changer d’arme est gratuit, une fois par tour.', bruit: tenue ? a.bruit : 0, fait: tenue ? attaqueCarte : () => agir((E) => tient(E, E.actif!, p.n)) });
+      aide: tenue ? 'Glisse-la sur un ennemi pour l’attaquer, ou clique pour viser le plus proche.' : 'Glisse-la sur un ennemi pour la prendre en main et attaquer, ou clique pour la prendre. Changer est gratuit, une fois par tour.', bruit: tenue ? a.bruit : 0, vers: libre.value && (tenue || !q.change) ? versArme(p) : undefined, fait: tenue ? attaqueCarte : () => agir((E) => tient(E, E.actif!, p.n)) });
   }
   const ok = !!P.value?.cases.length, bp = BRUIT_POUVOIR[q.id] ?? 0;
-  l.push({ cle: 'pouvoir', titre: HEROS[q.id].pouvoir, genre: 'Pouvoir', img: `heros/${q.id}`, plein: true, rang: 0, gris: !libre.value || !ok, presse: vise.value === 'pouvoir', chiffres: [['bru', String(bp), 'Bruit']], textes: [HEROS[q.id].effet, HEROS[q.id].faiblesse], pied: ok ? 'Utiliser' : 'Indisponible', aide: ok ? (q.pouvoir > 1 ? `Encore ${q.pouvoir} fois cette ronde.` : 'Une fois cette ronde.') : P.value?.motif ?? '', bruit: bp, fait: lancePouvoir });
-  if (geleePrete(q)) l.push({ cle: 'gelee', titre: 'Gelée royale', genre: 'Pouvoir, une fois par mission', img: 'armes/enfumoir-mini', rang: 3, gris: !libre.value || !ok || !blesses.value.length, presse: vise.value === 'gelee', chiffres: [], textes: ['Rend 8 cœurs, et guérit la cire et l’aveuglement.'], pied: blesses.value.length ? 'Utiliser' : 'Personne à soigner', aide: 'Choisis ensuite qui la reçoit.', fait: () => { vise.value = vise.value === 'gelee' ? null : 'gelee'; propose(); } });
+  l.push({ cle: 'pouvoir', titre: HEROS[q.id].pouvoir, genre: 'Pouvoir', img: `heros/${q.id}`, plein: true, rang: 0, gris: !libre.value || !ok, presse: vise.value === 'pouvoir', chiffres: [['bru', String(bp), 'Bruit']], textes: [HEROS[q.id].effet, HEROS[q.id].faiblesse], pied: ok ? 'Utiliser' : 'Indisponible', aide: ok ? (q.pouvoir > 1 ? `Encore ${q.pouvoir} fois cette ronde.` : 'Une fois cette ronde.') : P.value?.motif ?? '', bruit: bp, vers: libre.value && ok ? versPouvoir(false) : undefined, fait: lancePouvoir });
+  if (geleePrete(q)) l.push({ cle: 'gelee', titre: 'Gelée royale', genre: 'Pouvoir, une fois par mission', img: 'armes/enfumoir-mini', rang: 3, gris: !libre.value || !ok || !blesses.value.length, presse: vise.value === 'gelee', chiffres: [], textes: ['Rend 8 cœurs, et guérit la cire et l’aveuglement.'], pied: blesses.value.length ? 'Utiliser' : 'Personne à soigner', aide: 'Glisse-la sur qui la reçoit.', vers: libre.value && ok && blesses.value.length ? versPouvoir(true) : undefined, fait: () => { vise.value = vise.value === 'gelee' ? null : 'gelee'; propose(); } });
   for (const p of tout.filter((x) => !estArme(x.id))) {
     const g = COMMUNS[p.id]?.genre, t = g === 'outil' ? chantiers.value.find((x) => p.id === 'planches-clous' ? x.quoi === 'barre' || x.quoi === 'bouche' : x.quoi === 'perce') : undefined, sert = g === 'objet' ? libre.value && !(p.id === 'pain-cire' && !A.value!.usure) : !!t && libre.value && restantes(S, q) >= COUTS[t.quoi].actions;
     l.push({ cle: `p${p.n}`, titre: nomDe(p.id), genre: [genreDe(p), RANGS[p.rang]].filter(Boolean).join(', '), img: `${imageDe(p.id)}-mini`, rang: p.rang, gris: !sert, passif: g !== 'objet' && g !== 'outil', presse: vise.value === p.n || (!!t && vise.value === t.quoi), chiffres: p.reste ? [['nb', String(p.reste), p.id === 'planches-clous' ? 'Poses restantes' : 'Dégâts à absorber']] : [], textes: [...effetsDe(p), ...(charges(p) ? [charges(p)] : []), ...(PERSOS[p.id] ? [] : sertA(p))],
-      pied: g === 'objet' ? 'Utiliser' : t ? COUTS[t.quoi].nom : g === 'outil' ? 'Rien à côté' : 'Actif, porté', aide: g === 'objet' ? 'Se consomme, prend une action.' : g === 'outil' ? (p.id === 'planches-clous' ? 'Place le héros à côté d’une porte ou d’une cheminée.' : 'Place le héros à côté d’un mur mince.') : 'Son effet marche sans rien faire.', bruit: t ? COUTS[t.quoi].bruit : p.id === 'boite-grelots' ? 4 : 0, fait: () => t ? bricole(t.quoi) : sort(p) });
+      pied: g === 'objet' ? 'Utiliser' : t ? COUTS[t.quoi].nom : g === 'outil' ? 'Rien à côté' : 'Actif, porté', aide: g === 'objet' ? 'Se consomme, prend une action.' : g === 'outil' ? (p.id === 'planches-clous' ? 'Place le héros à côté d’une porte ou d’une cheminée.' : 'Place le héros à côté d’un mur mince.') : 'Son effet marche sans rien faire.', bruit: t ? COUTS[t.quoi].bruit : p.id === 'boite-grelots' ? 4 : 0, vers: !sert ? undefined : g === 'objet' ? versObjet(p) : versOutil(p), fait: () => t ? bricole(t.quoi) : sort(p) });
   }
   return l;
 });
+/** Ce que donnerait un geste sans hasard, joué sur une copie : cœurs rendus à ce héros. */
+const soigneraDe = (f: (S: Etat) => unknown, id: string) => { const C: Etat = JSON.parse(JSON.stringify(V.value)), de = (S: Etat) => S.heros.find((a) => a.id === id)!, avant = de(C).pv, fele = de(C).fele; f(C); const n = de(C).pv - avant; return `Soigner ${HEROS[id].nom} : ${[n ? `+${n} cœur${n > 1 ? 's' : ''}` : '', fele && !de(C).fele ? 'fêlure réparée' : ''].filter(Boolean).join(', ')}`; };
+function versArme(p: Piece): Vers {
+  const S = (): Etat => { const C: Etat = JSON.parse(JSON.stringify(V.value)); C.heros.find((q) => q.id === C.actif)!.main = p.n; return C; }, sur = (C: Etat, c: number) => C.ennemis.find((e) => e.c === c)!;
+  return { cases: () => { const C = S(); return new Map(visables(C, C.actif!).map((e) => [e.c, 2])); },
+    dit: (c) => { const C = S(), q = C.heros.find((x) => x.id === C.actif)!, e = sur(C, c), d = apercuDes(C, q, e, arme(q).deg + bonus(C, q, e)); return `${ENNEMIS[e.t].nom} : ${d.chance} % de toucher, ${fr(d.simple)} à ${fr(d.crit)} dégâts, ${bruitDe(arme(q).bruit)}`; },
+    fait: (c) => { const n = sur(V.value!, c).n; void agir((x) => [...(enMain(x.heros.find((q) => q.id === x.actif)!).n === p.n ? [] : tient(x, x.actif!, p.n)), ...attaque(x, x.actif!, n)]); } };
+}
+function versPouvoir(gelee: boolean): Vers {
+  const allie = (c: number) => blesses.value.find((a) => a.c === c), T = P.value!, id = h.value!.id;
+  return { cases: () => new Map(gelee ? blesses.value.map((a) => [a.c, 4]) : T.cases.map((c) => [c, T.type === 'ennemi' ? 2 : 4])),
+    dit: (c) => { const a = allie(c), e = V.value!.ennemis.find((q) => q.c === c); if ((gelee || T.type === 'soin') && a) return soigneraDe((S) => pouvoir(S, S.actif!, c, gelee), a.id); return id === 'odalie' ? 'Rallumer cette lampe' : id === 'isaure' ? `Trois rayons sur ${e ? ENNEMIS[e.t].nom : 'cette cible'}` : id === 'grimaud' ? 'Sortir ici' : id === 'aubeline' ? 'Éclairer cette case' : id === 'ambroise' ? 'Appeler les Éteints ici' : 'Dresser le rempart'; },
+    fait: (c) => void agir((S) => T.type === 'direct' ? pouvoir(S, S.actif!) : pouvoir(S, S.actif!, c, gelee)) };
+}
+function versObjet(p: Piece): Vers {
+  const S = V.value!, q = h.value!, qui = (c: number) => S.heros.find((a) => a.c === c && debout(a))!;
+  return { cases: () => { if (p.id === 'pain-cire') return new Map([[q.c, 4]]); if (p.id === 'fiole-huile') return new Map(casesHuile(S, q.id).map((c) => [c, 2])); if (p.id === 'boite-grelots') return new Map(Array.from({ length: PLATEAUX[S.plateau].l * PLATEAUX[S.plateau].h }, (_, c) => c).filter((c) => libreDecor(c) && ecart(c, q.c) <= 5).map((c) => [c, 4])); return new Map(S.heros.filter((a) => debout(a) && (a === q || voisines(q.c).includes(a.c)) && (a.pv < HEROS[a.id].pv || a.fele)).map((a) => [a.c, 4])); },
+    dit: (c) => p.id === 'pain-cire' ? "Réparer l'arme tenue" : p.id === 'fiole-huile' ? 'Enflammer cette case' : p.id === 'boite-grelots' ? phraseGrelots(c) : soigneraDe((x) => objet(x, x.actif!, p.n, qui(c).id), qui(c).id),
+    fait: (c) => { const but = p.id === 'pain-cire' ? undefined : p.id === 'bocal-lueur' ? qui(c).id : c; void agir((x) => objet(x, x.actif!, p.n, but)); } };
+}
+const phraseGrelots = (c: number) => { const n = entendent(V.value!, c, 4).length; return `Attirer ${n ? `${n} Éteint${n > 1 ? 's' : ''}` : 'personne'} ici`; };
+function versOutil(p: Piece): Vers {
+  const l = () => chantier.value.filter((t) => (p.id === 'planches-clous' ? ['barre', 'bouche'] : ['perce']).includes(t.quoi) && restantes(V.value!, h.value!) >= COUTS[t.quoi].actions), de = (c: number) => l().find((t) => t.cases.includes(c))!;
+  return { cases: () => new Map(l().flatMap((t) => t.cases.map((c) => [c, 4] as [number, number]))), dit: (c) => { const q = COUTS[de(c).quoi]; return `${q.nom} : ${q.actions} action${q.actions > 1 ? 's' : ''}, ${bruitDe(q.bruit)}`; }, fait: (c) => { const t = de(c); void agir((x) => travaille(x, x.actif!, t.quoi, t.c)); } };
+}
+/** Glisser une carte : on la saisit, les cibles s'allument, on la dépose. Lâchée ailleurs, elle revient en main sans rien coûter. */
+interface Geste { k: Carte; x: number; y: number; de: [number, number]; c: number; dit: string; cibles: number }
+const glisse = shallowRef<Geste | null>(null); let prise: { k: Carte; id: number; x: number; y: number; el: HTMLElement } | null = null, avale = false;
+function saisit(k: Carte, ev: PointerEvent) { avale = false; if (ev.button || !k.vers || occupe.value || V.value?.jet) return; const el = ev.currentTarget as HTMLElement; el.setPointerCapture(ev.pointerId); prise = { k, id: ev.pointerId, x: ev.clientX, y: ev.clientY, el }; }
+function deplace(ev: PointerEvent) {
+  if (!prise || ev.pointerId !== prise.id) return; if (occupe.value) return relache();
+  if (!glisse.value) { if (Math.hypot(ev.clientX - prise.x, ev.clientY - prise.y) < 9) return; const b = prise.el.getBoundingClientRect(), m = prise.k.vers!.cases(); vise.value = null; cibleN.value = null; sac.value = false; loupe.value = null; survolBruit.value = prise.k.bruit ?? 0; glisse.value = { k: prise.k, x: 0, y: 0, de: [b.left + b.width / 2, b.top + 30], c: -1, dit: '', cibles: m.size }; scene.value?.propose(m); }
+  const surPlateau = document.elementFromPoint(ev.clientX, ev.clientY) === toile.value, c = surPlateau ? scene.value!.vise(ev.clientX, ev.clientY) : scene.value!.vise(), g = glisse.value!; glisse.value = { ...g, x: ev.clientX, y: ev.clientY, c, dit: c < 0 ? '' : c === g.c ? g.dit : g.k.vers!.dit(c) };
+}
+function relache() { const g = glisse.value; if (prise?.el.hasPointerCapture(prise.id)) prise.el.releasePointerCapture(prise.id); prise = null; glisse.value = null; if (!g) return; avale = true; survolBruit.value = 0; scene.value?.vise(); propose(); }
+function depose(ev: PointerEvent) { if (!prise || ev.pointerId !== prise.id) return; if (glisse.value) deplace(ev); const g = glisse.value; relache(); if (g && g.c >= 0 && !occupe.value) g.k.vers!.fait(g.c); }
+/** Un clic suit toujours le geste : il ne compte que si la carte n'a pas bougé. */
+function presseCarte(k: Carte) { if (avale) { avale = false; return; } if (!k.gris && !occupe.value) k.fait(); }
+const echappe = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && glisse.value) relache(); };
+onMounted(() => addEventListener('keydown', echappe)); onBeforeUnmount(() => removeEventListener('keydown', echappe));
 /** Première pression : viser l'ennemi le plus proche. Seconde : frapper. */
 function attaqueCarte() { const S = V.value!, q = h.value!; if (coup.value) return frappe(); const e = [...visables(S, q.id)].sort((a, b) => ecart(a.c, q.c) - ecart(b.c, q.c) || a.pv - b.pv)[0]; if (e) { sac.value = false; cibleN.value = e.n; } }
 const loupe = shallowRef<{ k: Carte; x: number; y: number } | null>(null);
@@ -277,7 +321,7 @@ function retourExercice() {
 const garde = () => { if (exercice.value) return; try { if (E && !E.fin) localStorage.setItem(CLE, JSON.stringify({ E, s: secondes.value })); else localStorage.removeItem(CLE); } catch { /* stockage refusé */ } };
 /** Cases en couleur : avancer, attaquer, aider, selon ce que le joueur vise. */
 function propose() {
-  const m = new Map<number, number>(), S = V.value, q = h.value; if (S && q && !occupe.value && !S.jet) {
+  const m = glisse.value ? glisse.value.k.vers!.cases() : new Map<number, number>(), S = V.value, q = h.value; if (!glisse.value && S && q && !occupe.value && !S.jet) {
     if (vise.value === 'pouvoir') for (const k of P.value!.cases) m.set(k, P.value!.type === 'ennemi' ? 2 : 4); else if (vise.value === 'gelee') for (const a of blesses.value) m.set(a.c, 4); else if (vises.value.length) for (const t of vises.value) for (const k of t.cases) m.set(k, t.quoi === 'chute' ? 3 : 4); else if (objetVise.value === 'fiole-huile') for (const k of casesHuile(S, q.id)) m.set(k, 2); else if (objetVise.value === 'boite-grelots') { for (let k = 0; k < PLATEAUX[S.plateau].l * PLATEAUX[S.plateau].h; k++) if (libreDecor(k) && ecart(k, q.c) <= 5) m.set(k, 4); } else if (objetVise.value === 'bocal-lueur') { for (const a of S.heros) if (debout(a) && (a === q || voisines(q.c).includes(a.c)) && (a.pv < HEROS[a.id].pv || a.fele)) m.set(a.c, 4); }
     else { for (const k of atteignables(S, q.id).keys()) m.set(k, 1); if (libre.value) for (const e of visables(S, q.id)) m.set(e.c, 2); for (const k of pasLibres(S, q.id)) m.set(k, 4); } }
   scene.value?.propose(m); return m;
@@ -352,6 +396,7 @@ footer { position: absolute; z-index: 2; left: 132px; right: 300px; bottom: 0; d
 .cartes-main { display: flex; justify-content: center; width: 100%; height: 196px; padding: 0 20px; } .place { flex: 0 1 130px; min-width: 0; transform: translateY(calc(2px + var(--i) * var(--i) * .7px)) rotate(calc(var(--i) * 1.1deg)); } .place:last-child { flex-shrink: 0; } .place:hover, .place:focus-within { z-index: 2; }
 .jeu { position: relative; display: block; width: 126px; height: 186px; padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: #123041; box-shadow: 0 6px 16px #000a; text-align: center; transition: transform .14s; } .jeu:hover:not(:disabled) { background: #123041; transform: translateY(-16px); } .jeu[aria-pressed='true'] { background: #1d6d68; transform: translateY(-22px); } .jeu img { position: absolute; inset: 10px 10px auto; width: 106px; height: 96px; object-fit: contain; } .jeu.vif img { object-fit: cover; object-position: 50% 14%; } .jeu .titre { position: absolute; inset: 104px 10px auto; height: 34px; display: grid; place-items: center; background: #0c1c27; font-size: 14px; line-height: 1.05; } .jeu .pied { position: absolute; inset: auto 10px 11px; height: 32px; display: grid; place-items: center; font-size: 13px; font-weight: 500; line-height: 1.05; color: #ffdf9c; } .jeu .chiffres { position: absolute; left: 12px; top: 12px; display: grid; gap: 3px; } .chiffres em { display: grid; place-items: center; min-width: 25px; height: 25px; border-radius: 50%; border: 1px solid #0008; background: #a63a22; color: #fff; font: 700 14px/1 Saira, sans-serif; } .chiffres .por { background: #2d6c86; } .chiffres .bru { background: #4f3fa8; } .chiffres .nb { background: #4c6b3a; }
 .jeu .chiffres em.deg { border-radius: 6px; padding: 0 4px; background: #80331e; }
+.jeu.prenable { cursor: grab; touch-action: none; user-select: none; } .jeu.partie { opacity: .3; } .jeu img { -webkit-user-drag: none; }
 .jeu.tenue { box-shadow: 0 0 0 2px #ffbc37, 0 0 18px #ffbc3788; } .jeu.gris img, .jeu.gris .chiffres { filter: grayscale(.6) brightness(.78); } .jeu.gris, .jeu.passif { cursor: default; } .jeu.passif .pied { color: #a9e3a4; } .jeu.gris .titre { color: #a9b4ba; } .jeu.gris .pied { color: #93a0a8; } .jeu.r1 .titre { box-shadow: inset 0 2px #c17b46; } .jeu.r2 .titre { box-shadow: inset 0 2px #52e6ea; } .jeu.r3 .titre { box-shadow: inset 0 2px #ffbc28; }
 .prochaine { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 12px; border-left: 3px solid #7a5cf0; border-radius: 4px; background: #1d1830; } .prochaine.bientot { border-color: #ff7d68; background: #33191f; } .prochaine small { display: block; font-size: 13px; color: #d8c8a8; } .prochaine p { margin-right: 4px; line-height: 1.2; } .prochaine span { position: relative; } .prochaine img { display: block; width: 36px; height: 36px; border: 1px solid #6a5a8c; border-radius: 50%; object-fit: cover; } .prochaine span b { position: absolute; right: -4px; bottom: -3px; min-width: 18px; height: 18px; border-radius: 9px; background: #b3301c; font: 700 12px/18px Saira, sans-serif; text-align: center; } .suie em.passe { background: #ff7d68; }
 .arrivee { position: absolute; z-index: 5; left: 50%; top: 84px; width: min(620px, 80%); aspect-ratio: 1.778; transform: translateX(-50%); pointer-events: none; animation: venue .35s ease-out; } .bord { position: absolute; inset: 0; width: 100%; height: 100%; } .foule { position: absolute; inset: 15% 11% 29%; display: flex; justify-content: center; align-items: flex-end; overflow: hidden; background: radial-gradient(ellipse at 50% 90%, #3a2780, #140f26 65%, #0a0a14); } .foule img { height: 94%; min-width: 0; margin: 0 -3%; filter: drop-shadow(0 0 7px #8b6cff88); } .foule .petit { height: 62%; margin-bottom: 12%; } .arrivee p { position: absolute; inset: 77.3% 28% 7%; display: grid; place-items: center; background: #140f26; font-size: 21px; font-weight: 600; } @keyframes venue { from { opacity: 0; transform: translate(-50%, -24px) scale(.96); } } @media (prefers-reduced-motion: reduce) { .arrivee { animation: none; } }
