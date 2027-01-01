@@ -2,7 +2,7 @@
 // aux moments utiles : fin de ronde, coup sur un chef, geste sur un lieu. L'avancement vit dans `E.mission`, en JSON comme le reste.
 import { assemble } from './quartiers';
 import { PLATEAUX, type Plateau, type Pose } from './plateaux';
-import { ajouteBonus, allumees, atteint, blesse, BOUCHES, bouge, bruit, CHEMINEES, cl, debout, ecart, ENNEMIS, entendu, heros, HEROS, H, installe, L, LAMPES, LG, libre, libreDecor, marche, monte, NIVEAU, onde, P, PAROIS, paie, peut, pose, restantes, voisines, X, Z, type MissionBonus, type Ennemi, type Etat, type Fait, type Heros } from './regles';
+import { ajouteBonus, allumees, atteint, blesse, BOUCHES, bouge, bruit, CHEMINEES, cl, debout, visible, ecart, ENNEMIS, entendu, heros, HEROS, H, installe, L, LAMPES, LG, libre, libreDecor, marche, monte, NIVEAU, onde, P, PAROIS, paie, peut, pose, restantes, voisines, X, Z, type MissionBonus, type Ennemi, type Etat, type Fait, type Heros } from './regles';
 
 /** Un lieu de la mission. `plein` : la case est bloquée tant que le lieu n'est pas fait. `prend` : ce qu'on y charge ; `veut` : ce qu'il faut porter pour agir. */
 export interface Site { c: number; nom: string; verbe: string; signe: string; actions: 1 | 2; bruit: number; fait: boolean; plein?: boolean; prend?: string; veut?: string; etape?: number; modele?: string; apres?: string; tour?: number; fois?: number }
@@ -166,7 +166,7 @@ export const pasCharge = (E: Etat, h: Heros) => +!!E.mission?.porte[h.id];
 
 /** Les trois chefs. Chacun agit à sa manière ; ses coups passent par les mêmes dés que les autres. */
 export function agitChef(E: Etat, e: Ennemi, pas: number, F: Fait[]) {
-  const M = E.mission, V = E.heros.filter(debout), pres = [...V].sort((a, b) => ecart(a.c, e.c) - ecart(b.c, e.c))[0], f = ENNEMIS[e.t];
+  const M = E.mission, V = E.heros.filter(visible); if (!V.length) return; const pres = [...V].sort((a, b) => ecart(a.c, e.c) - ecart(b.c, e.c))[0], f = ENNEMIS[e.t];
   if (e.t === 'allumeur-noir' && M) {
     const r = E.ronde % 2 === 0 ? M.sites.filter((s) => s.fait).sort((a, b) => ecart(a.c, e.c) - ecart(b.c, e.c))[0] : undefined;
     if (r) { bouge(E, e, r.c, pas + 1, 1, F); if (!E.ennemis.includes(e)) return; if (ecart(e.c, r.c) === 1) { r.fait = false; armure(E); F.push({ t: 'signe', e: e.n, texte: 'Réverbère noirci', quoi: 'noircit' }); return; } }
@@ -174,7 +174,7 @@ export function agitChef(E: Etat, e: Ennemi, pas: number, F: Fait[]) {
   if (e.t === 'chaudiere') {
     const vite = pas + 2 * +!!M?.vu.includes('pression'), d = marche(pres.c), porte = (c: number) => Math.min(...PAROIS.flatMap((m, i) => (E.decor.trous.includes(i) || (m.a !== c && m.b !== c) ? [] : [d[m.a === c ? m.b : m.a]])), 999), ici = porte(e.c);
     if (ici + 3 < d[e.c]) { const i = PAROIS.findIndex((m, k) => !E.decor.trous.includes(k) && (m.a === e.c || m.b === e.c) && d[m.a === e.c ? m.b : m.a] === ici); E.decor.trous.push(i); installe(E); F.push({ t: 'decor', quoi: 'perce', i, e: e.n }); bouge(E, e, pres.c, 2, 1, F); } else bouge(E, e, pres.c, vite, 1, F);
-    if (!E.ennemis.includes(e)) return; for (const h of E.heros.filter((q) => debout(q) && atteint(e.c, q.c, 1)).slice(0, 2)) blesse(E, e, h, F); return;
+    if (!E.ennemis.includes(e)) return; for (const h of E.heros.filter((q) => visible(q) && atteint(e.c, q.c, 1)).slice(0, 2)) blesse(E, e, h, F); return;
   }
   if (e.t === 'mere-suie' && !M?.vu.includes('decroche')) { const l = V.filter((h) => atteint(e.c, h.c, f.por)).sort((a, b) => a.pv - b.pv)[0]; if (l) blesse(E, e, l, F); return; }
   bouge(E, e, pres.c, pas, f.por, F); if (!E.ennemis.includes(e)) return; const c = V.filter((h) => atteint(e.c, h.c, f.por)).sort((a, b) => ecart(a.c, e.c) - ecart(b.c, e.c) || a.pv - b.pv)[0]; if (c) blesse(E, e, c, F);

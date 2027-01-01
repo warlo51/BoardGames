@@ -1,5 +1,6 @@
 // L'équipement des Éteints : des données, aucune règle. Butin commun, matériel réservé à chaque héros (liste 08 bis) et six combinaisons.
 import type { Element } from './regles';
+import { UNIQUES } from './uniques';
 /** `usure` : marques d'une arme, ou utilisations déjà dépensées d'un accessoire. `reste` : ce que le plastron peut encore absorber, ou les planches qui restent. */
 export interface Piece { n: number; id: string; el: Element; rang: 0 | 1 | 2 | 3; usure: number; reste?: number }
 /** `arme` se tient en main, `porte` agit une fois équipé (voir `ouVa`), `objet` s'utilise une fois, `outil` sert à changer le décor. */
@@ -27,6 +28,7 @@ export const COMMUNS: Record<string, Commun> = {
   'lance-lueurs': { nom: 'Lance-lueurs', genre: 'arme', deg: 4, por: 5, bruit: 2, texte: 'Éclaire la case visée pour la ronde.' },
   'souffle-brasier': { nom: 'Souffle-brasier', genre: 'arme', deg: 4, por: 4, bruit: 1, el: 'feu', ligne: true, texte: 'Touche tous les Éteints en ligne droite. Toujours de feu.' },
   'grappin-toit': { nom: 'Grappin de toit', genre: 'arme', deg: 5, por: 3, bruit: 1, texte: 'Frappe à 3 cases.' },
+  ...Object.fromEntries(Object.entries(UNIQUES).map(([id, u]): [string, Commun] => [id, { nom: u.nom, genre: 'objet', texte: u.texte }])),
 };
 export const RECETTES: [string, string, string][] = [['eclat-vitre', 'fiole-huile', 'lame-feu'], ['bouclier-volet', 'lanterne-poing', 'volet-phare'], ['masse-pave', 'boite-grelots', 'masse-grelots'], ['lance-tuiles', 'bocal-lueur', 'lance-lueurs'], ['soufflet-etincelles', 'fiole-huile', 'souffle-brasier'], ['croc-gouttiere', 'barreau-grille', 'grappin-toit']];
 

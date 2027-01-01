@@ -1,4 +1,5 @@
 // Règles des Éteints : un robot joue sur le petit et le grand plateau. npx tsx tests/horde-essai.test.ts [parties]
+import { UNIQUES } from '../utils/horde/essai-mission/uniques.ts';
 import assert from 'node:assert/strict';
 import * as R from '../utils/horde/essai-mission/regles.ts';
 import { COMMUNS, estArme, ouVa, PERSOS, RECETTES } from '../utils/horde/essai-mission/equipement.ts';
@@ -29,7 +30,7 @@ const touche = (E: R.Etat, id: string, n: number) => { for (let g = 0; g < 200; 
 // les six combinaisons, et rien d'autre
 for (const [a, b, fait] of RECETTES) { const { E, h } = banc('odalie'); met(h, a); met(h, b); assert.equal(R.combinaisons(h).length, 1); assert(R.combine(E, 'odalie', fait).length && h.sac.length === 1 && h.sac[0].id === fait && h.actions === 2); assert(!R.combine(E, 'odalie', fait).length); if (estArme(fait)) assert.equal(R.enMain(h).id, fait); }
 // sac plein : ce qui ne rentre pas reste sur place, et la seconde fouille ne donne plus d'objet personnel
-{ const { E, h } = banc('grimaud'); h.c = R.voisines(R.CACHES[3]).find(R.libreDecor)!; met(h, 'pain-cire'); const s = E.suie, F = R.fouille(E, 'grimaud'), f = F.find((q) => q.t === 'trouve'); assert(f?.t === 'trouve' && f.pieces.length === 1 && f.reste >= 1 && h.sac.length === 2 && E.suie === s - 1); assert(!R.fouille(E, 'grimaud').length); R.laisse(E, 'grimaud', h.sac[0].n); const n = E.caches[3].p.length; assert(R.fouille(E, 'grimaud').length && E.caches[3].p.length === n - 1 && E.suie === s - 1); }
+{ const { E, h } = banc('grimaud'); h.c = R.voisines(R.CACHES[3]).find(R.libreDecor)!; met(h, 'pain-cire'); E.caches[3].p = E.caches[3].p.filter((p) => !(p.id in UNIQUES)); /* la pochette des cartes uniques a son propre test */ const s = E.suie, F = R.fouille(E, 'grimaud'), f = F.find((q) => q.t === 'trouve'); assert(f?.t === 'trouve' && f.pieces.length === 1 && f.reste >= 1 && h.sac.length === 2 && E.suie === s - 1); assert(!R.fouille(E, 'grimaud').length); R.laisse(E, 'grimaud', h.sac[0].n); const n = E.caches[3].p.length; assert(R.fouille(E, 'grimaud').length && E.caches[3].p.length === n - 1 && E.suie === s - 1); }
 // un objet personnel ne sort que pour son héros, jamais en double, et les taux sont ceux annoncés
 { const r = [0, 0, 0, 0]; let tot = 0; for (let g = 0; g < 4000; g++) { const { E, h } = banc('isaure'); E.hasard = g * 104729; const p = R.butin(E, h, [])!; assert.equal(PERSOS[p.id].heros, 'isaure'); r[p.rang]++; tot++; } assert(Math.abs(r[1] / tot - 0.6) < 0.03 && Math.abs(r[2] / tot - 0.32) < 0.03 && Math.abs(r[3] / tot - 0.08) < 0.02, String(r)); const { E, h } = banc('isaure'); for (const id of Object.keys(PERSOS).filter((k) => PERSOS[k].heros === 'isaure')) met(h, id, 3); const l: any[] = []; assert(R.butin(E, h, l) === null && l[0].id === 'bocal-lueur'); }
 // donner est réservé au butin commun, changer d'arme une fois par tour

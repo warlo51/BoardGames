@@ -4,7 +4,7 @@ import CADRES from './cadres.json';
 
 export const lien = (p: string) => `/horde/eteints/${p}.webp`;
 export type Zone = [x: number, y: number, l: number, h: number]; // en pour cent du cadre
-export type CadreId = 'heros' | 'ennemi' | 'boss' | 'equipement' | 'vague';
+export type CadreId = 'heros' | 'ennemi' | 'boss' | 'equipement' | 'vague' | 'usage-unique';
 export const cadre = (id: CadreId) => ({ src: lien(`cadres/${id}`), ...(CADRES[id] as unknown as { rapport: number; zones: Zone[] }) });
 export const DOS_DE_CARTE = lien('cadres/dos-carte');
 
