@@ -1546,5 +1546,887 @@
   "etat": "intact",
   "cases": "dans la main",
   "texte": "Une plaque de cuir cousue de trois couvercles de casserole en cuivre, tenue par deux sangles."
+ },
+ {
+  "id": "sapin",
+  "nom": "Grand sapin",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grand sapin sombre aux branches étagées, racines épaisses. Il cache la vue."
+ },
+ {
+  "id": "sapin-fin",
+  "nom": "Sapin élancé",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Sapin plus étroit et plus clair, un peu penché, pour varier la lisière."
+ },
+ {
+  "id": "sapin-jeune",
+  "nom": "Jeunes sapins",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Trois petits sapins serrés dans la mousse. On voit par-dessus."
+ },
+ {
+  "id": "sapin-mort",
+  "nom": "Sapin calciné",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "Un sapin brûlé par la suie : tronc noir, branches nues, quelques braises."
+ },
+ {
+  "id": "chene",
+  "nom": "Vieux chêne",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Un chêne énorme et noueux, une porte ronde à moitié cachée dans le tronc. Repère de la forêt."
+ },
+ {
+  "id": "bouleau",
+  "nom": "Bouleaux",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Deux bouleaux blancs rayés de noir, feuillage doré et léger."
+ },
+ {
+  "id": "tronc-couche",
+  "nom": "Tronc couché",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Un gros tronc tombé, creux, couvert de mousse et de champignons. Bonne couverture."
+ },
+ {
+  "id": "souche-geante",
+  "nom": "Souche géante",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "La souche d'un arbre géant, avec une hache plantée dedans. Une petite estrade naturelle."
+ },
+ {
+  "id": "fougeres",
+  "nom": "Fougères",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Massif de grandes fougères. Un décor bas qui ne cache rien."
+ },
+ {
+  "id": "buisson-baies",
+  "nom": "Buisson à baies",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Buisson rond plein de baies rouges. De quoi reprendre des forces."
+ },
+ {
+  "id": "rocher-mousse",
+  "nom": "Rocher moussu",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Gros rocher arrondi sous un tapis de mousse, fougère au pied."
+ },
+ {
+  "id": "grand-rocher",
+  "nom": "Grand rocher",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Bloc de pierre haut de deux hommes, fendu en deux, gravé de vieux signes. Il cache la vue."
+ },
+ {
+  "id": "champignons-geants",
+  "nom": "Champignons géants",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Champignons hauts comme un enfant, dont le dessous brille doucement. Une lumière naturelle."
+ },
+ {
+  "id": "stere",
+  "nom": "Stère de bois",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Rondins bien empilés entre deux piquets. Bloque le passage et brûle bien."
+ },
+ {
+  "id": "chevalet-scie",
+  "nom": "Chevalet de bûcheron",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Un tronc à moitié scié sur son chevalet, la grande scie encore dedans, sciure au sol."
+ },
+ {
+  "id": "mirador",
+  "nom": "Affût de chasseur",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Plateforme de rondins sur quatre pieds, échelle et toit de branches. On voit loin de là-haut."
+ },
+ {
+  "id": "tente",
+  "nom": "Tente de trappeur",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Tente de toile rapiécée, ouverte devant, couverture et lanterne à l'intérieur."
+ },
+ {
+  "id": "feu-camp",
+  "nom": "Feu de camp",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Cercle de pierres, bûches en feu et marmite pendue à son trépied."
+ },
+ {
+  "id": "totem",
+  "nom": "Totem sculpté",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Trois têtes d'animaux sculptées dans un tronc, peinture écaillée. Les anciens gardiens de la forêt."
+ },
+ {
+  "id": "menhir",
+  "nom": "Pierre levée",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Haute pierre dressée, signes bleus qui luisent faiblement, herbes au pied."
+ },
+ {
+  "id": "ruches",
+  "nom": "Ruches",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Deux ruches de paille sur un banc de bois, coulures de miel dorées."
+ },
+ {
+  "id": "mur-rondins",
+  "nom": "Mur de rondins",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Un pan de mur en rondins d'une case, mousse entre les joints. Pour les cabanes."
+ },
+ {
+  "id": "mur-rondins-abime",
+  "nom": "Mur de rondins effondré",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "Le mur de rondins ouvert par les Éteints : rondins brisés en escalier, éclats au sol."
+ },
+ {
+  "id": "mur-rondins-porte",
+  "nom": "Porte de cabane défoncée",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "L'entrée d'une cabane : cadre de bois et porte arrachée à ses gonds."
+ },
+ {
+  "id": "mur-rondins-fenetre",
+  "nom": "Fenêtre de cabane",
+  "famille": "Forêt",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Petite fenêtre carrée dans un mur de rondins, volet qui pend, rideau déchiré."
+ },
+ {
+  "id": "roseaux",
+  "nom": "Roseaux",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Touffe de roseaux et de quenouilles brunes, au bord de l'eau."
+ },
+ {
+  "id": "nenuphars",
+  "nom": "Nénuphars",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Larges feuilles rondes et fleurs roses qui flottent sur l'eau."
+ },
+ {
+  "id": "rocher-eau",
+  "nom": "Rochers d'eau",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Rochers plats qui dépassent du lac, lisses et mouillés, une mouette dessus."
+ },
+ {
+  "id": "barque-coulee",
+  "nom": "Barque coulée",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "détruit",
+  "cases": "1 x 2",
+  "texte": "L'avant d'une barque qui dépasse de l'eau, coque crevée, filet accroché."
+ },
+ {
+  "id": "ponton-droit",
+  "nom": "Passerelle de bois",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Une case de passerelle sur pilotis, à poser bout à bout pour traverser l'eau."
+ },
+ {
+  "id": "cabane-pecheur",
+  "nom": "Cabane de pêcheur",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Petite cabane bleue sur pilotis, toit de tôle, filets et bouées pendus au mur."
+ },
+ {
+  "id": "phare-lac",
+  "nom": "Petit phare",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Petit phare rayé rouge et blanc sur son îlot, lanterne encore chaude. Repère du lac."
+ },
+ {
+  "id": "sechoir",
+  "nom": "Séchoir à poissons",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Cadre de perches où sèchent des rangées de poissons, caisse de sel au pied."
+ },
+ {
+  "id": "saule",
+  "nom": "Saule pleureur",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Grand saule dont les branches tombent jusqu'à l'eau comme un rideau."
+ },
+ {
+  "id": "nasses",
+  "nom": "Casiers et nasses",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Casiers de pêche en osier empilés, corde, flotteurs rouges et blancs."
+ },
+ {
+  "id": "bouee",
+  "nom": "Bouée à cloche",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grosse bouée rouge penchée sur l'eau, cloche et petite lampe. Elle tinte au moindre remous."
+ },
+ {
+  "id": "roue-moulin",
+  "nom": "Moulin à eau",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Grande roue à aubes contre son mur de pierre, moussue, arrêtée par la suie."
+ },
+ {
+  "id": "galets",
+  "nom": "Galets et bois flotté",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Plage de galets ronds avec une branche blanchie et des coquillages."
+ },
+ {
+  "id": "radeau",
+  "nom": "Radeau",
+  "famille": "Lac",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Radeau de rondins liés par des cordes, mât et voile rapiécée, tonneau de réserve."
+ },
+ {
+  "id": "botte-foin",
+  "nom": "Bottes de foin",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Trois bottes de foin ficelées, l'une sur les deux autres. Arrêtent le passage, brûlent vite."
+ },
+ {
+  "id": "meule",
+  "nom": "Meule de foin",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Grande meule ronde et dorée autour de son piquet, fourche plantée dedans."
+ },
+ {
+  "id": "epouvantail",
+  "nom": "Épouvantail",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Épouvantail au manteau rouge rapiécé, chapeau de paille, sourire cousu. De loin, on jurerait un Éteint."
+ },
+ {
+  "id": "cloture",
+  "nom": "Clôture de bois",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Barrière de champ à deux lisses, d'une case, à poser bout à bout."
+ },
+ {
+  "id": "cloture-rompue",
+  "nom": "Clôture brisée",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "La même barrière cassée en son milieu, une lisse au sol."
+ },
+ {
+  "id": "ble",
+  "nom": "Carré de blé",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Blé mûr et serré, à hauteur de taille. On s'y cache mal, mais on n'y avance pas."
+ },
+ {
+  "id": "tournesols",
+  "nom": "Tournesols",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Rangée de tournesols plus hauts qu'un héros, tous tournés vers la dernière lumière."
+ },
+ {
+  "id": "citrouilles",
+  "nom": "Citrouilles",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Grosses citrouilles dans leurs feuilles, l'une creusée en lanterne."
+ },
+ {
+  "id": "choux",
+  "nom": "Rang de choux",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Six choux bien ronds sur une butte de terre."
+ },
+ {
+  "id": "moulin-vent",
+  "nom": "Moulin à vent",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "3 x 3",
+  "texte": "Moulin de pierre et de bois aux ailes déchirées, balcon et petite porte. Il domine toute la campagne."
+ },
+ {
+  "id": "charrette-foin",
+  "nom": "Charrette de foin",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Charrette débordant de foin, fourche appuyée contre la roue."
+ },
+ {
+  "id": "abreuvoir",
+  "nom": "Abreuvoir",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Auge de pierre pleine d'eau claire avec sa pompe à bras."
+ },
+ {
+  "id": "pommier",
+  "nom": "Pommier",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Pommier tordu chargé de pommes rouges, quelques-unes tombées dans l'herbe."
+ },
+ {
+  "id": "poulailler",
+  "nom": "Poulailler",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Petit poulailler rouge sur pieds, rampe de bois et deux poules."
+ },
+ {
+  "id": "charrue",
+  "nom": "Charrue",
+  "famille": "Campagne",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Vieille charrue de fer et de bois laissée au bout d'un sillon."
+ },
+ {
+  "id": "falaise",
+  "nom": "Falaise",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Pan de falaise d'une case, haut et fendu, à poser bout à bout pour fermer la carte."
+ },
+ {
+  "id": "eboulis",
+  "nom": "Éboulis",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "Gros blocs tombés de la falaise, poussière et cailloux. Ferme un passage."
+ },
+ {
+  "id": "cristaux",
+  "nom": "Cristaux bleus",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Gerbe de cristaux bleus qui percent la roche et éclairent autour d'eux."
+ },
+ {
+  "id": "entree-mine",
+  "nom": "Entrée de mine",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "3 x 1",
+  "texte": "Bouche noire étayée de grosses poutres sous une falaise, lanterne et rails qui en sortent."
+ },
+ {
+  "id": "rails",
+  "nom": "Rails",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Une case de voie ferrée étroite : deux rails rouillés sur des traverses."
+ },
+ {
+  "id": "wagonnet",
+  "nom": "Wagonnet",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Wagonnet de mine plein de pierres et de cristaux."
+ },
+ {
+  "id": "etai",
+  "nom": "Étais de mine",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Deux poteaux et une traverse de soutien, pioche appuyée, casque oublié."
+ },
+ {
+  "id": "grue-carriere",
+  "nom": "Grue de carrière",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Grue de bois à treuil qui tient un bloc taillé au bout de sa corde."
+ },
+ {
+  "id": "blocs-tailles",
+  "nom": "Blocs taillés",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Pierres de taille bien carrées, empilées et numérotées, coins et maillet."
+ },
+ {
+  "id": "stalagmites",
+  "nom": "Aiguilles de roche",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Groupe de pointes de pierre dressées comme des dents."
+ },
+ {
+  "id": "pin-tordu",
+  "nom": "Pin des rochers",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Petit pin tordu par le vent, accroché à un rocher."
+ },
+ {
+  "id": "brouette",
+  "nom": "Brouette de pierres",
+  "famille": "Carrière",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Brouette chargée de cailloux, pelle plantée à côté."
+ },
+ {
+  "id": "tombe",
+  "nom": "Tombe",
+  "famille": "Ruines",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Pierre tombale arrondie, bougies allumées et bouquet séché."
+ },
+ {
+  "id": "tombe-penchee",
+  "nom": "Tombe brisée",
+  "famille": "Ruines",
+  "lot": 5,
+  "etat": "détruit",
+  "cases": "1 x 1",
+  "texte": "Stèle fendue et penchée au-dessus d'une fosse ouverte. Quelque chose en est sorti."
+ },
+ {
+  "id": "mausolee",
+  "nom": "Mausolée",
+  "famille": "Ruines",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Petit temple de pierre à colonnes, porte de bronze et flamme éternelle au fronton."
+ },
+ {
+  "id": "ange-pierre",
+  "nom": "Gardien de pierre",
+  "famille": "Ruines",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Statue d'un veilleur ailé qui tient une lanterne éteinte, une aile brisée."
+ },
+ {
+  "id": "colonne-ruine",
+  "nom": "Colonne brisée",
+  "famille": "Ruines",
+  "lot": 5,
+  "etat": "abîmé",
+  "cases": "1 x 1",
+  "texte": "Colonne cassée à mi-hauteur, son chapiteau tombé à côté, lierre qui grimpe."
+ },
+ {
+  "id": "arche-ruine",
+  "nom": "Arche en ruine",
+  "famille": "Ruines",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Une arche de pierre encore debout au milieu de rien, moitié mangée par le lierre."
+ },
+ {
+  "id": "cypres",
+  "nom": "Cyprès",
+  "famille": "Ruines",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Cyprès sombre, droit et serré comme une flamme."
+ },
+ {
+  "id": "feuilles-mortes",
+  "nom": "Tas de feuilles",
+  "famille": "Ruines",
+  "lot": 5,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Feuilles mortes poussées par le vent, rousses et dorées."
+ },
+ {
+  "id": "kiosque-journaux",
+  "nom": "Kiosque à journaux",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Kiosque vert à dôme, rempli d'affiches et de journaux jaunis."
+ },
+ {
+  "id": "colonne-affiches",
+  "nom": "Colonne d'affiches",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Colonne ronde couverte d'affiches de spectacle déchirées, petit toit vert."
+ },
+ {
+  "id": "cabine-appel",
+  "nom": "Cabine téléphonique",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Cabine vitrée bleue, porte entrouverte, combiné qui pend. Et si ça sonnait ?"
+ },
+ {
+  "id": "manege",
+  "nom": "Manège",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "3 x 3",
+  "texte": "Carrousel à trois chevaux de bois, toit rayé et ampoules dorées. Il ne tourne plus."
+ },
+ {
+  "id": "statue-cheval",
+  "nom": "Cavalier de bronze",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "2 x 2",
+  "texte": "Grande statue de cavalier verdie sur son socle, lance levée. Repère de quartier."
+ },
+ {
+  "id": "tramway",
+  "nom": "Tramway arrêté",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "2 x 4",
+  "texte": "Vieux tramway crème et rouge aux vitres cassées, sorti de ses rails. Long obstacle."
+ },
+ {
+  "id": "etal-fleurs",
+  "nom": "Étal de fleuriste",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Étal en gradins plein de seaux de fleurs fanées, rouges, jaunes et violettes."
+ },
+ {
+  "id": "parterre",
+  "nom": "Parterre de fleurs",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Massif rond bordé de pierres, fleurs de couleur autour d'un petit buis taillé."
+ },
+ {
+  "id": "oranger-pot",
+  "nom": "Oranger en pot",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Petit oranger taillé en boule dans une grande jarre de terre cuite."
+ },
+ {
+  "id": "bassin",
+  "nom": "Petit bassin",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Bassin de pierre à tête de lion contre un muret, filet d'eau et pièces au fond."
+ },
+ {
+  "id": "brasero-rue",
+  "nom": "Brasero de rue",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Bidon percé où brûlent des planches, deux caisses pour s'asseoir. Encore chaud."
+ },
+ {
+  "id": "velo-cargo",
+  "nom": "Vélo de livraison",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Triporteur à grande caisse jaune, renversé d'un coup d'aile. Peut cacher des vivres."
+ },
+ {
+  "id": "tas-livres",
+  "nom": "Livres en vrac",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Piles de livres effondrées, pages au vent. De quoi faire un abri ou un feu."
+ },
+ {
+  "id": "piano",
+  "nom": "Piano droit",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Piano de café aux touches jaunies, chope posée dessus, tabouret renversé."
+ },
+ {
+  "id": "gramophone",
+  "nom": "Gramophone",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Gramophone à grand pavillon de cuivre sur son guéridon. Un appât sonore tout trouvé."
+ },
+ {
+  "id": "machine-coudre",
+  "nom": "Atelier de couture",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Machine à coudre sur sa table de fonte, tissus et bobines de couleur."
+ },
+ {
+  "id": "metier-tisser",
+  "nom": "Métier à tisser",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Grand métier de bois, tapis rayé à moitié tissé, fils tendus."
+ },
+ {
+  "id": "alambic",
+  "nom": "Alambic",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Alambic de cuivre à long col, serpentin et fiole qui goutte encore."
+ },
+ {
+  "id": "tonneaux-vin",
+  "nom": "Cave à vin",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Trois gros fûts couchés sur leur chantier, robinets de laiton, flaque rouge."
+ },
+ {
+  "id": "rayon-epicerie",
+  "nom": "Rayon d'épicerie",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Haute étagère de boîtes, bocaux et sacs, échelle appuyée."
+ },
+ {
+  "id": "comptoir-banque",
+  "nom": "Guichet",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "2 x 1",
+  "texte": "Comptoir à barreaux de laiton, registre ouvert et sonnette. Banque ou gare."
+ },
+ {
+  "id": "lit-hopital",
+  "nom": "Lit d'infirmerie",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 2",
+  "texte": "Lit de fer blanc, draps tirés, perfusion de lueur sur son pied."
+ },
+ {
+  "id": "berceau",
+  "nom": "Berceau",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Berceau de bois à voile blanc, mobile d'étoiles. Vide, heureusement."
+ },
+ {
+  "id": "autel-lueur",
+  "nom": "Autel de lueurs",
+  "famille": "Ville",
+  "lot": 6,
+  "etat": "intact",
+  "cases": "1 x 1",
+  "texte": "Petite chapelle de rue : niche de pierre, statuette et dizaines de bougies allumées."
  }
 ]

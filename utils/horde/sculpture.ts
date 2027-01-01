@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // 1 pierre, 2 bois, 3 métal, 4 feuille, 5 peinture, 9 lumière
-const BOIS = ['8A5A32', '7A4C28', '99683B', '6B4224', '5A371E', '4A3828', '4A2C1A'], PIERRE = ['8C8578', '7B776D', '9C9281', '6E706C', '857A68', '6F6D68', '7C7870', '63635F', '87806F', '2A2622'], METAL = ['3A4248', '23282C', 'C08A35', '6A3A24', '55402F', '7A4A2C', '3E2E26', '1C2022'], FEUILLE = ['6E7A2E', '8A8A34', '55662A', 'A8963C', '7A7030'];
+const BOIS = ['8A5A32', '7A4C28', '99683B', '6B4224', '5A371E', '4A3828', '4A2C1A'], PIERRE = ['8C8578', '7B776D', '9C9281', '6E706C', '857A68', '6F6D68', '7C7870', '63635F', '87806F', '2A2622'], METAL = ['3A4248', '23282C', 'C08A35', '6A3A24', '55402F', '7A4A2C', '3E2E26', '1C2022'], FEUILLE = ['6E7A2E', '8A8A34', '55662A', 'A8963C', '7A7030', '3F5A36', '34492E', '4C6A3C', '6F8F4A', 'B8963E', 'C9A64C', 'A8863A'];
 const SUIE = ['17141B', '1E1A24', '120F15'];
 const sorte = (hex: string) => SUIE.includes(hex) ? 6 : PIERRE.includes(hex) ? 1 : BOIS.includes(hex) ? 2 : METAL.includes(hex) ? 3 : FEUILLE.includes(hex) ? 4 : 5;
 const cle = (p: THREE.Vector3) => `${Math.round(p.x * 5e3)},${Math.round(p.y * 5e3)},${Math.round(p.z * 5e3)}`;
