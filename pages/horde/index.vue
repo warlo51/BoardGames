@@ -12,9 +12,11 @@
         <div class="suie" :title="`Suie : ${V.suie} sur ${SUIE_MAX}`"><span>Suie <b>{{ V.suie }}</b>/{{ SUIE_MAX }}</span><div><i :style="{ width: `${Math.min(100, 5 * V.suie)}%` }" /><em v-for="q in [25, 50, 75]" :key="q" :style="{ left: `${q}%` }" :class="{ passe: V.haut >= q / 5 }" /></div><small>{{ V.vague ? SUIE_DIT[Math.min(3, Math.floor(V.haut / 5))] : `Prochaine vague à ${(V.haut >> 1) * 2 + 2}` }}</small></div>
         <div v-if="V.vague" class="prochaine" :class="{ bientot: V.vague.quand <= V.ronde }" :title="VAGUES[V.vague.id].texte"><p><b>{{ VAGUES[V.vague.id].nom }}</b><small>{{ V.vague.quand <= V.ronde ? 'En fin de ronde' : 'À la ronde suivante' }}, {{ parOu }}</small></p><span v-for="q in troupe(V.vague)" :key="q.t" :title="`${q.n} × ${ENNEMIS[q.t].nom}`"><img :src="lien(`ennemis/${q.t}-visage`)" :alt="ENNEMIS[q.t].nom"><b>{{ q.n }}</b></span></div>
         <p class="ronde">Ronde <b>{{ V.ronde }}</b><small>{{ duree }}</small></p>
-        <button class="menu" :aria-expanded="menu" aria-controls="outils" @click="menu = !menu">Menu</button><div v-show="menu" id="outils" class="outils" @click="menu = false"><button @click="scene?.recentre(h?.c ?? V.heros.find(debout)?.c)">Recentrer</button><button v-if="V.plateau !== 'cour'" @click="scene?.recentre(undefined, true)">Voir tout</button><button v-if="plan(V.plateau).etages?.length" @click="tourneCoupe">Étages : {{ COUPES[coupe] }}</button><button :aria-pressed="noms" @click="regleNoms">Noms sur le plateau</button><button :aria-pressed="grille" @click="regleGrille(!grille)">Quadrillage</button><button :aria-pressed="hybride" @click="regleMarche">Longs trajets</button><button :aria-pressed="rapide" @click="rapide = !rapide; scene?.vitesse(rapide ? 1.9 : 1)">Rapide</button><button @click="aide = true">Règles</button><button @click="quitte">Quitter</button></div>
+        <button class="menu" :aria-expanded="menu" aria-controls="outils" @click="menu = !menu">Menu</button><div v-show="menu" id="outils" class="outils" @click="menu = false"><button @click="scene?.recentre(h?.c ?? V.heros.find(debout)?.c)">Recentrer</button><button v-if="V.plateau !== 'cour'" @click="scene?.recentre(undefined, true)">Voir tout</button><button v-if="plan(V.plateau).etages?.length" @click="tourneCoupe">Étages : {{ COUPES[coupe] }}</button><button :aria-pressed="noms" @click="regleNoms">Noms sur le plateau</button><button :aria-pressed="grille" @click="regleGrille(!grille)">Quadrillage</button><button :aria-pressed="hybride" @click="regleMarche">Longs trajets</button><button :aria-pressed="rapide" @click="rapide = !rapide; scene?.vitesse(rapide ? 1.9 : 1)">Rapide</button><button @click="aide = true">Règles</button><button v-if="L.actif.value" @click="panneau = true">Joueurs</button><button @click="quitte">Quitter</button></div>
       </header>
 
+      <p v-if="alerteLigne" class="alerte-ligne" role="status">{{ alerteLigne }}</p>
+      <HordeJoueurs v-if="panneau && L.salle.value" :s="L.salle.value" :moi="L.moi.value" :heros="V.heros.map((q) => q.id)" :lien="lien" @prend="(id, a) => L.prendHeros(id, a, L.hote.value)" @ferme="panneau = false" />
       <EvenementsVague v-show="!sac" :partie="V" :lien="lien" />
       <HordeObjectifs v-if="!sac && !cible && !V.jet" :v="V" :occupe="occupe" @agir="agir" @va="(c) => scene?.suis(c, true)" />
       <aside v-if="cible" class="cible" :class="{ grand: ENNEMIS[cible.t].boss }" :aria-label="ENNEMIS[cible.t].nom">
@@ -51,10 +53,10 @@
             <button class="fort" @click="confirmeSortie">{{ contact.seuil ? 'Lancer le dé · 4+' : 'Avancer · 2 actions' }}</button></div>
         </template>
       </dialog>
-      <section v-if="V.jet && !occupe" class="jet" role="alertdialog" aria-label="Attaque ratée">
+      <section v-if="V.jet && !occupe && L.aMoi(V.jet.h)" class="jet" role="alertdialog" aria-label="Attaque ratée">
         <p v-if="V.jet.allie">Sans réussite à la relance, {{ HEROS[V.jet.allie].nom }} subira 1 dégât avant protection.</p>
         <h2>Raté · {{ (V.jet.faces ?? [V.jet.de]).join(' · ') }}</h2><p>Forcer l’arme relance tous les dés une fois. Elle prend une marque d'usure et l'attaque fait 1 bruit de plus.</p>
-        <div><button class="fort" @click="agir((E) => force(E, true))">Forcer<small>{{ chanceJet }} % de toucher</small></button><button @click="agir((E) => force(E, false))">Laisser</button></div>
+        <div><button class="fort" @click="agir(['force', true])">Forcer<small>{{ chanceJet }} % de toucher</small></button><button @click="agir(['force', false])">Laisser</button></div>
       </section>
 
       <section v-if="trouve && !occupe" class="trouve" role="dialog" aria-label="Trouvaille">
@@ -75,9 +77,9 @@
       <div v-if="arrivee" class="arrivee" role="status"><div class="foule"><img v-for="(t, i) in arrivee.liste" :key="i" :src="lien(`ennemis/${t}-pied`)" alt="" :class="{ petit: t === 'nuee' }"></div><p>{{ arrivee.nom }}</p><img class="bord" :src="lien('cadres/vague')" alt=""></div>
 
       <nav class="portraits" aria-label="Les héros">
-        <button v-for="q in V.heros" :key="q.id" :aria-pressed="V.actif === q.id" :disabled="occupe || q.joue || !!q.terre || q.sorti" :class="{ joue: q.joue, terre: q.terre || q.sorti }" :aria-label="`${HEROS[q.id].nom}, ${q.pv} cœurs sur ${pvMax(q)}`" @click="prend(q.id)">
+        <button v-for="q in V.heros" :key="q.id" :aria-pressed="V.actif === q.id" :disabled="occupe || q.joue || !!q.terre || q.sorti || !prenableIci(q)" :class="{ joue: q.joue, terre: q.terre || q.sorti, autre: L.actif.value && !L.aMoi(q.id) }" :aria-label="`${HEROS[q.id].nom}, ${q.pv} cœurs sur ${pvMax(q)}`" @click="prend(q.id)">
           <img :src="lien(`heros/${q.id}-visage`)" alt=""><i class="lisere" :style="CUIVRE" /><span class="niveau" :title="`Niveau ${niveau(q)}`">{{ niveau(q) }}</span><span v-if="menaces[q.id]" class="danger" :title="`Visé en fin de ronde : ${menaces[q.id]} dégâts s'ils touchent`">-{{ menaces[q.id] }}</span>
-          <span class="nom">{{ HEROS[q.id].nom }}</span><span class="coeurs"><i :style="{ width: `${100 * q.pv / pvMax(q)}%` }" /><b>{{ q.pv }}/{{ pvMax(q) }}</b></span><span :key="gagnes[q.id] ?? 0" class="exp" :class="{ vient: gagnes[q.id] }" :title="PALIERS[niveau(q)] ? `Expérience : ${q.xp} sur ${PALIERS[niveau(q)]}` : `Expérience : ${q.xp}`"><i :style="{ width: `${avancee(q)}%` }" /></span>
+          <span v-if="L.actif.value" class="joueur" :class="{ parti: !L.de(q.id)?.la }" :style="{ '--j': TEINTES_JOUEURS[L.de(q.id)?.coul ?? 0] }">{{ L.aMoi(q.id) ? 'Toi' : L.de(q.id)?.nom ?? 'Personne' }}</span><span class="nom">{{ HEROS[q.id].nom }}</span><span class="coeurs"><i :style="{ width: `${100 * q.pv / pvMax(q)}%` }" /><b>{{ q.pv }}/{{ pvMax(q) }}</b></span><span :key="gagnes[q.id] ?? 0" class="exp" :class="{ vient: gagnes[q.id] }" :title="PALIERS[niveau(q)] ? `Expérience : ${q.xp} sur ${PALIERS[niveau(q)]}` : `Expérience : ${q.xp}`"><i :style="{ width: `${avancee(q)}%` }" /></span>
           <span v-if="q.sorti || q.terre || q.joue" class="mention">{{ q.sorti ? 'Hors jeu' : q.terre ? `À terre, ${q.terre} ronde${q.terre > 1 ? 's' : ''}` : 'A joué' }}</span>
         </button>
       </nav>
@@ -88,15 +90,15 @@
         <div v-if="h" class="plaque">
           <p v-if="vise !== null || h.pas || !restantes(V, h)" class="consigne">{{ consigne }}</p>
           <div class="gestes-ici">
-            <button v-for="g in lieuxIci" :key="g.i" class="fort" :disabled="occupe || !!g.raison" @click="agir((E) => interagis(E, g.i))" @pointerenter="survolBruit = g.s.bruit" @pointerleave="survolBruit = 0">{{ g.s.verbe }}<small>{{ g.raison || `${g.s.actions > 1 ? '2 actions, ' : ''}${bruitDe(g.s.bruit)}` }}</small></button>
-            <button v-if="lampe" class="fort" :disabled="occupe || !libre || restantes(V, h) < lampe.actions" @click="agir((E) => allume(E, E.actif!))" @pointerenter="survolBruit = lampe.bruit" @pointerleave="survolBruit = 0">{{ lampe.actions > 1 ? 'Réparer' : 'Rallumer' }}<small>{{ lampe.actions > 1 ? '2 actions, bruit 1' : bruitDe(0) }}</small></button>
-            <button v-if="aRelever(V, h.id).length" class="fort" :disabled="occupe || !libre" @click="agir((E) => releve(E, E.actif!))">Relever {{ HEROS[aRelever(V, h.id)[0].id].nom }}<small>{{ bruitDe(0) }}</small></button>
-            <button v-if="cachesProches(V, h.id).length" :disabled="occupe || !libre || (V.caches[cachesProches(V, h.id)[0]].vu && !prenable(h, V.caches[cachesProches(V, h.id)[0]].p))" @click="agir((E) => fouille(E, E.actif!))">{{ V.caches[cachesProches(V, h.id)[0]].vu ? 'Reprendre' : 'Fouiller' }}<small>{{ V.caches[cachesProches(V, h.id)[0]].vu ? bruitDe(0) : 'suie -1, sans bruit' }}</small></button>
+            <button v-for="g in lieuxIci" :key="g.i" class="fort" :disabled="occupe || !!g.raison" @click="agir(['interagis', g.i])" @pointerenter="survolBruit = g.s.bruit" @pointerleave="survolBruit = 0">{{ g.s.verbe }}<small>{{ g.raison || `${g.s.actions > 1 ? '2 actions, ' : ''}${bruitDe(g.s.bruit)}` }}</small></button>
+            <button v-if="lampe" class="fort" :disabled="occupe || !libre || restantes(V, h) < lampe.actions" @click="agir(['allume'])" @pointerenter="survolBruit = lampe.bruit" @pointerleave="survolBruit = 0">{{ lampe.actions > 1 ? 'Réparer' : 'Rallumer' }}<small>{{ lampe.actions > 1 ? '2 actions, bruit 1' : bruitDe(0) }}</small></button>
+            <button v-if="aRelever(V, h.id).length" class="fort" :disabled="occupe || !libre" @click="agir(['releve'])">Relever {{ HEROS[aRelever(V, h.id)[0].id].nom }}<small>{{ bruitDe(0) }}</small></button>
+            <button v-if="cachesProches(V, h.id).length" :disabled="occupe || !libre || (V.caches[cachesProches(V, h.id)[0]].vu && !prenable(h, V.caches[cachesProches(V, h.id)[0]].p))" @click="agir(['fouille'])">{{ V.caches[cachesProches(V, h.id)[0]].vu ? 'Reprendre' : 'Fouiller' }}<small>{{ V.caches[cachesProches(V, h.id)[0]].vu ? bruitDe(0) : 'suie -1, sans bruit' }}</small></button>
             <button v-for="t in chantiers" :key="t.quoi" :disabled="occupe || !libre || restantes(V, h) < COUTS[t.quoi].actions" :aria-pressed="vise === t.quoi" @click="bricole(t.quoi)" @pointerenter="survolBruit = COUTS[t.quoi].bruit" @pointerleave="survolBruit = 0">{{ COUTS[t.quoi].nom }}<small>{{ COUTS[t.quoi].actions > 1 ? '2 actions, ' : '' }}{{ bruitDe(COUTS[t.quoi].bruit) }}</small></button>
             <button v-if="aFaire.length" class="fort" :disabled="occupe || !libre" @click="sac = true; cibleN = null">Fabriquer<small>{{ nomDe(aFaire[0].fait) }}</small></button>
           </div>
         </div>
-        <p v-else class="invite">{{ occupe ? 'La ville bouge…' : 'Choisis à gauche le héros qui joue maintenant.' }}</p>
+        <p v-else class="invite">{{ occupe ? 'La ville bouge…' : attendQui }}</p>
         <div v-if="h" class="cartes-main" role="group" aria-label="Cartes en main">
           <div v-for="(k, i) in cartes" :key="k.cle" class="place" :style="{ '--i': i - (cartes.length - 1) / 2 }">
             <button class="jeu" :class="[`r${k.rang}`, `u-${k.usage}`, { unique: k.unique, tenue: k.tenue || k.gauche, gris: k.gris && !k.passif && !k.gauche, passif: k.passif, vif: k.plein, prenable: !occupe && !!k.vers, partie: glisse?.k.cle === k.cle }]" :aria-pressed="k.presse" :aria-disabled="k.gris || occupe" :aria-label="`${k.titre}. ${USAGES[k.usage][0]}. ${k.pied}`" @click="presseCarte(k)" @pointerdown="saisit(k, $event)" @pointermove="deplace" @pointerup="depose" @pointercancel="relache" @dragstart.prevent @pointerenter="montreCarte(k)" @pointerleave="cacheCarte" @focus="montreCarte(k)" @blur="cacheCarte">
@@ -130,21 +132,22 @@
           </HordeCadre>
           <p v-for="d in donsDe(h)" :key="d[0]" class="don"><b>{{ d[0] }}.</b> {{ d[1] }}</p><p class="legende">Changer ce qu'il tient ou porte est gratuit, une fois par tour. Donner à un voisin est gratuit aussi. Combiner prend une action.</p>
         <p v-if="h.change" class="legende"><b>Déjà changé ce tour.</b> Il pourra de nouveau changer à la prochaine ronde.</p>
-        <button v-for="q in aFaire" :key="q.fait" class="fort combiner" :disabled="occupe || !libre" @click="agir((E) => combine(E, E.actif!, q.fait))">Fabriquer : {{ nomDe(q.fait) }}<small>{{ nomDe(q.a.id) }} + {{ nomDe(q.b.id) }}. {{ COMMUNS[q.fait].texte }}</small></button>
+        <button v-for="q in aFaire" :key="q.fait" class="fort combiner" :disabled="occupe || !libre" @click="agir(['combine', q.fait])">Fabriquer : {{ nomDe(q.fait) }}<small>{{ nomDe(q.a.id) }} + {{ nomDe(q.b.id) }}. {{ COMMUNS[q.fait].texte }}</small></button>
         <template v-for="(l, i) in [h.perso, h.sac.filter((p) => !estUnique(p.id)), h.sac.filter((p) => estUnique(p.id))]" :key="i"><h3>{{ i === 2 ? `Cartes à usage unique, ${poche(h)} sur ${POCHE}` : i ? `Sac, ${auSac(h)} place${auSac(h) > 1 ? 's' : ''} sur ${placesSac(h)}, sans compter ce qu'il tient ou porte` : 'Réservé à ce héros' }}</h3><p v-if="i === 1 && !l.length" class="legende">Vide. Fouille les cachettes qui scintillent.</p><p v-if="i === 2" class="legende">{{ l.length ? 'À part du sac. Chacune disparaît une fois jouée.' : 'Aucune. Les cachettes en contiennent souvent une.' }}</p>
           <article v-for="p in l" :key="p.n" class="ligne" :class="[`r${p.rang}`, { tenue: equipee(h, p.n) }]"><img :src="lien(`${imageDe(p.id)}-mini`)" alt="" width="56" height="56">
             <div><b>{{ nomDe(p.id) }}</b> <em>{{ [ouEst(h, p), ...estArme(p.id) ? [mainsDe(p)] : [], RANGS[p.rang], p.el === 'neutre' ? '' : p.el].filter(Boolean).join(', ') }}</em><small v-if="estArme(p.id)">{{ stats(h, p) }}<template v-if="p.usure"> · usure {{ p.usure }}/3</template></small><small v-for="t in effetsDe(p)" :key="t">{{ t }}</small><small v-if="p.reste">{{ p.id === 'planches-clous' ? `Encore ${p.reste} pose${p.reste > 1 ? 's' : ''}.` : `Encore ${p.reste} dégâts à absorber.` }}</small><small v-if="charges(p)">{{ charges(p) }}</small><small v-for="t in i ? sertA(p) : []" :key="t" class="combi">{{ t }}</small>
-              <span class="gestes"><button v-for="g in gestesDe(h, p)" :key="g.ou" :disabled="occupe || !!g.non" :title="g.non" @click="agir((E) => garnit(E, E.actif!, p.n, g.ou))">{{ g.nom }}<small v-if="g.non && !h.change">{{ g.non }}</small></button><button v-if="p.id === 'fouet-meches' && rangDe(h, p.id) > 1" @click="agir((E) => inverse(E, E.actif!))">{{ h.sens > 0 ? 'Il repousse' : 'Il attire' }}, changer</button><template v-if="i"><button v-for="a in estUnique(p.id) ? receveurs(V, h.id, p.n) : voisins" :key="a.id" :disabled="occupe" @click="agir((E) => donne(E, E.actif!, p.n, a.id))">Donner à {{ HEROS[a.id].nom }}</button><button :disabled="occupe" @click="agir((E) => laisse(E, E.actif!, p.n))">Laisser</button></template></span></div></article></template>
+              <span class="gestes"><button v-for="g in gestesDe(h, p)" :key="g.ou" :disabled="occupe || !!g.non" :title="g.non" @click="agir(['garnit', p.n, g.ou])">{{ g.nom }}<small v-if="g.non && !h.change">{{ g.non }}</small></button><button v-if="p.id === 'fouet-meches' && rangDe(h, p.id) > 1" @click="agir(['inverse'])">{{ h.sens > 0 ? 'Il repousse' : 'Il attire' }}, changer</button><template v-if="i"><button v-for="a in estUnique(p.id) ? receveurs(V, h.id, p.n) : voisins" :key="a.id" :disabled="occupe" @click="agir(['donne', p.n, a.id])">Donner à {{ HEROS[a.id].nom }}</button><button :disabled="occupe" @click="agir(['laisse', p.n])">Laisser</button></template></span></div></article></template>
           </div>
         </div>
       </aside>
-      <div class="coin"><button v-if="h" class="fin" :disabled="occupe || !!V.jet" @click="agir(termine)">Finir le tour</button></div>
+      <div class="coin"><button v-if="h" class="fin" :disabled="occupe || !!V.jet" @click="agir(['termine'])">Finir le tour</button></div>
       <CarteGlissee v-if="glisse" :geste="glisse" :image="lien(glisse.k.img)" />
       <div v-if="survole" class="survol" :style="{ left: `${Math.min(souris[0] + 22, largeur() - 620)}px`, top: `${souris[1] > 300 ? souris[1] - 20 : souris[1] + 30}px`, transform: souris[1] > 300 ? 'translateY(-100%)' : '' }"><b>{{ survole.nom }}</b><ApercuAttaque :a="survole" /></div>
       <aside v-if="loupe && h && !glisse" class="loupe" :class="`u-${loupe.k.usage}`"><p class="ruban"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="USAGES[loupe.k.usage][1]" /></svg>{{ USAGES[loupe.k.usage][0] }}</p><CarteUnique v-if="loupe.k.unique" :id="loupe.k.unique" /><CarteEquipement v-else :image="lien(loupe.k.img)" :titre="loupe.k.titre" :rang="loupe.k.rang" :genre="loupe.k.genre.split(',')[0]" :chiffres="loupe.k.chiffres" :cotes="loupe.k.cotes ?? []" :texte="texteCourt(loupe.k.textes)" /><div class="notes"><p v-for="t in loupe.k.unique ? [] : loupe.k.textes.filter((x) => !texteCourt(loupe!.k.textes).includes(x))" :key="t">{{ t }}</p><p class="prevu">{{ loupe.k.aide }}</p></div></aside>
     </template>
 
-    <HordeAccueil v-if="ecran === 'debut'" :c="camp" :libre="reprise?.E.ronde ?? 0" :charge="chargement" :lien="lien" :debut="entree" @aide="aide = true" @reprend="reprendMission" @reprend-libre="reprend" @part="pars" @neuve="(o) => range3(nouvelleCampagne(o.equipe, o.difficulte))" @libre="libre3" @oublie="range3(null)"
+    <HordeSalon v-if="ecran === 'debut' && enSalon && !refuge" :l="L" :camp="camp" :code="codeLien" :charge="chargement" :lien="lien" @cree="creeSalon" @rejoint="(c, n) => L.rejoint(c, n)" @regle="regleSalon" @lance="lanceSalon" @refuge="refuge = true" @quitte="quitteSalon" @revient-hote="revientHote" @revient-invite="revientInvite" />
+    <HordeAccueil v-else-if="ecran === 'debut'" :key="refuge ? 'refuge' : 'seul'" :en-ligne="refuge" @ligne="refuge = false; enSalon = true" :c="camp" :libre="reprise?.E.ronde ?? 0" :charge="chargement" :lien="lien" :debut="refuge ? 'refuge' : entree" @aide="aide = true" @reprend="reprendMission" @reprend-libre="reprend" @part="(id) => refuge ? (regleSalon({ mode: 'mission', mission: id }), refuge = false) : pars(id)" @neuve="(o) => range3(nouvelleCampagne(o.equipe, o.difficulte))" @libre="libre3" @oublie="range3(null)"
       @equipe="(id) => change((c) => { c.equipe = Object.keys(HEROS).filter((q) => c.equipe.includes(q) !== (q === id)); })" @soin="(id) => change((c) => soigneAuRefuge(c, id))" @voie="(id, v) => change((c) => changeVoie(c, id, v))" @eclat="(id, e) => change((c) => prendEclat(c, id, e))" @difficulte="(d) => change((c) => { c.difficulte = d; })" />
     <section v-else-if="ecran === 'recit' && M0" class="recit" role="dialog" :aria-label="M0.titre"><img :src="lien(`ennemis/${M0.boss ?? 'mouche'}`)" alt=""><div><small>Mission {{ M0.id }}, {{ M0.lieu }}</small><h1>{{ M0.titre }}</h1><p>{{ M0.avant }}</p><p><b>But.</b> {{ M0.but }}</p><p><b>Conseil.</b> {{ M0.conseil }}</p><button class="fort grand" :disabled="!!chargement && !rate" @click="rate ? pars(M0.id) : entre()">{{ rate ? 'Réessayer' : chargement || 'Entrer en jeu' }}</button><p v-if="rate" class="rate">{{ chargement }}</p></div></section>
     <section v-else-if="ecran === 'fin' && V" class="recit fini" :class="{ perdu: V.fin !== 'gagne' }" role="dialog" aria-label="Fin de la partie">
@@ -152,9 +155,9 @@
       <div><small>{{ M ? `Mission ${M.id}, ${M.titre}` : plan(V.plateau).nom }}</small><h1>{{ V.fin === 'gagne' ? 'Gagné' : 'Perdu' }}</h1>
         <p>{{ V.fin === 'gagne' ? M?.apres ?? 'Les lampes tiennent, et la suie recule.' : { suie: 'La suie a tout recouvert.', equipe: "Plus personne n'est debout.", civil: 'Lison a été perdue dans le noir.' }[V.fin as 'suie'] }}</p>
         <p>{{ V.ronde }} ronde{{ V.ronde > 1 ? 's' : '' }}, {{ duree }}, {{ V.compte.tues }} Éteint{{ V.compte.tues > 1 ? 's' : '' }} vaincu{{ V.compte.tues > 1 ? 's' : '' }}.<template v-if="V.bonus"> Objectif facultatif {{ V.bonus.verse ? 'rempli' : 'non rempli' }}.</template></p>
-        <ul v-if="camp && M && camp.dernier" class="gains"><li v-for="(n, id) in camp.dernier.xp" :key="id"><img :src="lien(`heros/${id}-visage`)" alt=""><b>{{ HEROS[id].nom }}</b><span>+{{ n }} expérience{{ V.heros.some((q) => q.id === id) ? '' : ', resté au refuge' }}</span><em v-if="camp.dernier.niveaux.includes(String(id))">Niveau {{ niveauDe(String(id)) }} !</em></li></ul>
+        <ul v-if="M && gains" class="gains"><li v-for="g in gains" :key="g.id"><img :src="lien(`heros/${g.id}-visage`)" alt=""><b>{{ HEROS[g.id].nom }}</b><span>+{{ g.n }} expérience{{ V.heros.some((q) => q.id === g.id) ? '' : ', resté au refuge' }}</span><em v-if="g.monte">Niveau {{ g.niveau }} !</em></li></ul>
         <p v-if="M && V.fin !== 'gagne'">Chacun garde l'expérience gagnée. Le sac redevient celui d'avant la mission.</p><p v-if="M?.id === 8 && V.fin === 'gagne'"><b>La campagne est terminée. Saint-Loup brille de nouveau.</b></p>
-        <div class="suite"><button v-if="M" class="fort grand" @click="entree = 'refuge'; quitte()">{{ V.fin === 'gagne' ? 'Retour au refuge' : 'Au refuge, puis réessayer' }}</button><template v-else><button class="fort grand" @click="commence(V!.plateau, V!.graine)">Rejouer la même partie</button><button @click="entree = 'titre'; quitte()">Retour à l'accueil</button></template></div></div>
+        <div class="suite"><template v-if="L.actif.value"><button class="fort grand" @click="suiteEnLigne">Retour au salon</button></template><button v-else-if="M" class="fort grand" @click="entree = 'refuge'; quitte()">{{ V.fin === 'gagne' ? 'Retour au refuge' : 'Au refuge, puis réessayer' }}</button><template v-else><button class="fort grand" @click="commence(V!.plateau, V!.graine)">Rejouer la même partie</button><button @click="entree = 'titre'; quitte()">Retour à l'accueil</button></template></div></div>
     </section>
 
     <HordeAide v-if="aide" :lien="lien" @ferme="aide = false" />
@@ -166,9 +169,14 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import HordeAccueil from '~/components/Horde/Accueil.vue';
 import HordeAide from '~/components/Horde/Aide.vue';
+import HordeJoueurs from '~/components/Horde/Joueurs.vue';
 import HordeObjectifs from '~/components/Horde/Objectifs.vue';
+import HordeSalon from '~/components/Horde/Salon.vue';
+import { TEINTES_JOUEURS, gardeHote, gardeInvite, useLigne, type Choix, type Gain } from '~/utils/horde/ligne';
+import { arbitre, execute, type Coup, type Ordre } from '~/utils/horde/essai-mission/ordres';
+import { codeValide } from '~/utils/salon';
 import { bilan, changeVoie, CLE_CAMPAGNE, PAS_ECLAT, depart, nouvelleCampagne, prendEclat, relit, soigneAuRefuge, type Campagne } from '~/utils/horde/essai-mission/campagne';
-import { gestes, interagis, mission, MISSIONS, objetPorte } from '~/utils/horde/essai-mission/missions';
+import { gestes, mission, MISSIONS, objetPorte } from '~/utils/horde/essai-mission/missions';
 import ApercuAttaque, { type Apercu } from '~/components/Horde/ApercuAttaque.vue';
 import CarteEquipement from '~/components/Horde/CarteEquipement.vue';
 import CarteMonstre from '~/components/Horde/CarteMonstre.vue';
@@ -189,10 +197,10 @@ const COURTS: Record<string, string> = { 'Main droite': 'Droite', 'Main gauche':
 const toile = ref<HTMLCanvasElement>(), calque = ref<HTMLElement>(), chargement = ref('Chargement de la cour…'), ecran = ref<'debut' | 'recit' | 'jeu' | 'fin'>('debut'), aide = ref(false), grille = ref(false), rapide = ref(false), occupe = ref(false), annonce = ref<{ texte: string; phase: boolean } | null>(null), reprise = shallowRef<{ E: Etat; s: number } | null>(null), secondes = ref(0), duree = computed(() => temps(secondes.value));
 /** V : la partie telle qu'elle est montrée. E avance d'abord, V suit quand l'animation est finie. */
 const V = shallowRef<Etat | null>(null), scene = shallowRef<Scene>(), vise = ref<null | 'pouvoir' | 'gelee' | Travail['quoi'] | number>(null), sac = ref(false), trouve = shallowRef<Extract<Fait, { t: 'trouve' }> | null>(null), cibleN = ref<number | null>(null); let E: Etat | null = null, parti = false, horloge: ReturnType<typeof setInterval> | undefined, efface: ReturnType<typeof setTimeout> | undefined;
-const h = computed(() => V.value?.actif ? V.value.heros.find((q) => q.id === V.value!.actif)! : null), cible = computed(() => V.value?.ennemis.find((e) => e.n === cibleN.value) ?? null), P = computed(() => h.value ? ciblesPouvoir(V.value!, h.value.id) : null);
+const h = computed(() => V.value?.actif && L.aMoi(V.value.actif) ? V.value.heros.find((q) => q.id === V.value!.actif)! : null), cible = computed(() => V.value?.ennemis.find((e) => e.n === cibleN.value) ?? null), P = computed(() => h.value ? ciblesPouvoir(V.value!, h.value.id) : null);
 const sortie = ref<HTMLDialogElement>(), destination = ref<number | null>(null);
 /** Déplacement hybride : les trajets possibles, et celui que la souris montre. Le classique reste au choix dans le menu. */
-const hybride = ref(true), bouge = (S: Etat, k: number) => (hybride.value ? voyage(S, S.actif!, k) : avance(S, S.actif!, k));
+const hybride = ref(true), bouge = (k: number): Ordre => [hybride.value ? 'voyage' : 'avance', k];
 const marche = computed(() => { const S = V.value, q = h.value; return hybride.value && S && q && !occupe.value && !S.jet && !S.fin ? navigation(S, q.id) : null; });
 const route = computed(() => { const c = destination.value ?? caseSous.value; return !marche.value || vise.value !== null || glisse.value || c < 0 || pasLibres(V.value!, h.value!.id).includes(c) ? null : marche.value.routes.get(c) ?? null; });
 const ARRETS = { '': '', menace: 'arrêt devant un danger', interieur: 'arrêt à l’entrée' };
@@ -207,7 +215,7 @@ function confirmeSortie() {
   const k = destination.value;
   sortie.value?.close();
   destination.value = null;
-  if (k !== null) agir(s => bouge(s, k));
+  if (k !== null) agir(bouge(k));
 }
 const libre = computed(() => !!h.value && peut(V.value!, h.value.id)), bruitDe = (n: number) => (n ? `bruit ${n}` : 'sans bruit');
 /** L'objet du sac que le joueur est en train de viser. */
@@ -239,13 +247,13 @@ const prevues = shallowRef(new Map<number, Intention>()), annonceDe = computed((
 const menaces = computed(() => { const r: Record<string, number> = {}; if (!occupe.value) for (const I of prevues.value.values()) if (I.quoi === 'frappe') r[I.h!] = (r[I.h!] ?? 0) + I.n!; return r; });
 watch([cible, prevues, occupe], () => scene.value?.chemine(occupe.value || !cible.value ? [] : prevues.value.get(cible.value.n)?.chemin ?? []));
 /** Niveaux et voies. Le choix se fait dès qu'un héros atteint le niveau 2, entre deux actions. */
-const menu = ref(false), aVoie = computed(() => V.value ? aChoisir(V.value)[0] ?? null : null), voieDe = (q: Heros) => VOIES[q.id].find((v) => v.id === q.voie), donsDe = (q: Heros) => voieDe(q)?.dons.slice(0, niveau(q) - 1) ?? [];
-const choisitVoie = (id: string, v: string) => { if (E && !occupe.value && prendVoie(E, id, v)) { garde(); montre(); } };
+const menu = ref(false), aVoie = computed(() => V.value ? aChoisir(V.value).find((q) => L.aMoi(q.id)) ?? null : null), voieDe = (q: Heros) => VOIES[q.id].find((v) => v.id === q.voie), donsDe = (q: Heros) => voieDe(q)?.dons.slice(0, niveau(q) - 1) ?? [];
+const choisitVoie = (id: string, v: string) => { if (L.actif.value) agir(['voie', id, v]); else if (E && !occupe.value && prendVoie(E, id, v)) { garde(); montre(); } };
 const blesses = computed(() => V.value && P.value ? V.value.heros.filter((a) => debout(a) && a.pv < pvMax(a) && P.value!.cases.includes(a.c)) : []);
 const meilleure = computed(() => { const e = cible.value, S = V.value; if (!e || !S) return ''; const l = S.heros.filter((q) => debout(q) && q.id !== e.rosace?.h).map((q) => ({ q, n: degats(q, e, arme(q).deg + bonus(S, q, e), false) })).sort((a, b) => b.n - a.n)[0]; return l ? `${arme(l.q).nom} de ${HEROS[l.q.id].nom}, ${fr(l.n)} dégâts` : 'aucune'; });
 /** Ce que le héros peut faire au décor à côté de lui, un bouton par sorte de travail. */
 const chantier = computed(() => h.value ? travaux(V.value!, h.value.id) : []), chantiers = computed(() => chantier.value.filter((t, i, l) => l.findIndex((q) => q.quoi === t.quoi) === i)), vises = computed(() => chantier.value.filter((t) => t.quoi === vise.value));
-function bricole(quoi: Travail['quoi']) { const l = chantier.value.filter((t) => t.quoi === quoi); if (l.length === 1 && quoi !== 'perce' && quoi !== 'chute') return void agir((S) => travaille(S, S.actif!, quoi, l[0].c)); vise.value = vise.value === quoi ? null : quoi; cibleN.value = null; propose(); }
+function bricole(quoi: Travail['quoi']) { const l = chantier.value.filter((t) => t.quoi === quoi); if (l.length === 1 && quoi !== 'perce' && quoi !== 'chute') return void agir(['travaille', quoi, l[0].c]); vise.value = vise.value === quoi ? null : quoi; cibleN.value = null; propose(); }
 const lampe = computed(() => { const i = h.value ? lampesProches(V.value!, h.value.id)[0] : undefined; return i === undefined ? null : coutLampe(V.value!, i); });
 /** Le bruit montré au joueur : celui déjà fait, plus celui de l'action visée. Les grelots font le leur, là où ils tombent. */
 const survolBruit = ref(0), caseSous = ref(-1), ecoute = computed(() => {
@@ -282,7 +290,7 @@ const cartes = computed<Carte[]>(() => {
     const tenue = p.n === main0, a = arme({ ...q, main: p.n, gauche: tenue ? q.gauche : 0, feutre: tenue && q.feutre }), aGauche = q.gauche === p.n;
     l.push({ usage: usageDe(p.id), cotes: cotesDe(p), cle: `p${p.n}`, titre: nomDe(p.id), genre: [tenue ? 'Arme, main droite' : aGauche ? 'Arme, main gauche' : 'Arme', mainsDe(p), RANGS[p.rang], p.el === 'neutre' ? '' : p.el].filter(Boolean).join(', '), img: `${imageDe(p.id)}-mini`, rang: p.rang, tenue, gris: tenue ? !libre.value || !n : !!empeche(q, p.n, 'main'), gauche: aGauche, chiffres: [['deg', `${a.des + a.duo}d6`, `${a.seuilBase}+ · ${a.parDe} dégâts par touche`], ['por', String(a.por), 'Portée'], ['bru', String(a.bruit), 'Bruit']],
       textes: [stats(q, p), ...(p.usure ? [`Usure ${p.usure} sur 3.`] : []), ...effetsDe(p), ...(p.n in Object.fromEntries(q.sac.map((x) => [x.n, 1])) ? sertA(p) : [])], pied: tenue ? (n ? `Attaquer, ${n} cible${n > 1 ? 's' : ''}` : 'Aucune cible') : aGauche ? 'En main gauche' : empeche(q, p.n, 'main') || 'Prendre en main',
-      aide: tenue ? 'Glisse-la sur un ennemi pour l’attaquer, ou clique pour viser le plus proche.' : 'Glisse-la sur un ennemi pour la prendre en main et attaquer, ou clique pour la prendre. Sur ton héros, elle va en main gauche si elle fait la paire. Changer est gratuit, une fois par tour.', bruit: tenue ? a.bruit : 0, vers: tenue ? (libre.value ? versArme(p) : undefined) : !empeche(q, p.n, 'main') || !empeche(q, p.n, 'gauche') ? versArme(p) : undefined, fait: tenue ? attaqueCarte : () => agir((E) => tient(E, E.actif!, p.n)) });
+      aide: tenue ? 'Glisse-la sur un ennemi pour l’attaquer, ou clique pour viser le plus proche.' : 'Glisse-la sur un ennemi pour la prendre en main et attaquer, ou clique pour la prendre. Sur ton héros, elle va en main gauche si elle fait la paire. Changer est gratuit, une fois par tour.', bruit: tenue ? a.bruit : 0, vers: tenue ? (libre.value ? versArme(p) : undefined) : !empeche(q, p.n, 'main') || !empeche(q, p.n, 'gauche') ? versArme(p) : undefined, fait: tenue ? attaqueCarte : () => agir(['tient', p.n]) });
   }
   const ok = !!P.value?.cases.length, bp = BRUIT_POUVOIR[q.id] ?? 0;
   l.push({ usage: usageDe(q.id), cle: 'pouvoir', titre: HEROS[q.id].pouvoir, genre: 'Pouvoir', img: `heros/${q.id}`, plein: true, rang: 0, gris: !libre.value || !ok, presse: vise.value === 'pouvoir', chiffres: [['bru', String(bp), 'Bruit']], textes: [HEROS[q.id].effet, HEROS[q.id].faiblesse], pied: ok ? 'Utiliser' : 'Indisponible', aide: ok ? (q.pouvoir > 1 ? `Encore ${q.pouvoir} fois cette ronde.` : 'Une fois cette ronde.') : P.value?.motif ?? '', bruit: bp, vers: libre.value && ok ? versPouvoir(false) : undefined, fait: lancePouvoir });
@@ -290,12 +298,12 @@ const cartes = computed<Carte[]>(() => {
   for (const p of tout.filter((x) => !estArme(x.id) && ouVa(x.id))) {
     const ou = ouVa(p.id)!, mis = q[ou] === p.n, non = empeche(q, p.n, mis ? 'sac' : ou);
     l.push({ usage: usageDe(p.id), cotes: cotesDe(p), cle: `p${p.n}`, titre: nomDe(p.id), genre: [ou === 'corps' ? 'Protection' : 'Main gauche', RANGS[p.rang]].filter(Boolean).join(', '), img: `${imageDe(p.id)}-mini`, rang: p.rang, tenue: mis, gris: mis || !!non, passif: mis, chiffres: p.reste ? [['nb', String(p.reste), 'Dégâts à absorber']] : [], textes: [...effetsDe(p), ...(charges(p) ? [charges(p)] : []), ...(PERSOS[p.id] ? [] : sertA(p))],
-      pied: mis ? (ou === 'corps' ? 'Porté' : 'En main gauche') : non || (ou === 'corps' ? 'Mettre' : 'Prendre à gauche'), aide: mis ? 'Il agit. Pour le ranger, déplie la fiche du héros.' : 'Il n’agit pas dans le sac. Clique, ou glisse-le sur ton héros. Gratuit, une fois par tour.', vers: mis || non ? undefined : { cases: () => new Map([[q.c, 4]]), dit: () => ou === 'corps' ? 'Mettre cette protection' : 'Prendre en main gauche', fait: () => void agir((x) => garnit(x, x.actif!, p.n, ou)) }, fait: () => void agir((x) => garnit(x, x.actif!, p.n, ou)) });
+      pied: mis ? (ou === 'corps' ? 'Porté' : 'En main gauche') : non || (ou === 'corps' ? 'Mettre' : 'Prendre à gauche'), aide: mis ? 'Il agit. Pour le ranger, déplie la fiche du héros.' : 'Il n’agit pas dans le sac. Clique, ou glisse-le sur ton héros. Gratuit, une fois par tour.', vers: mis || non ? undefined : { cases: () => new Map([[q.c, 4]]), dit: () => ou === 'corps' ? 'Mettre cette protection' : 'Prendre en main gauche', fait: () => void agir(['garnit', p.n, ou]) }, fait: () => void agir(['garnit', p.n, ou]) });
   }
   for (const p of q.sac.filter((x) => estUnique(x.id))) {
     const u = UNIQUES[p.id], { cases, motif } = ciblesUnique(S, q.id, p.id), sert = cases.length > 0, soi = u.vise === 'soi', prete = vise.value === p.n;
     l.push({ unique: p.id, usage: u.usage, cle: `p${p.n}`, titre: u.nom, genre: 'Usage unique', img: `${imageDe(p.id)}-mini`, rang: 0, gris: !sert, presse: prete, chiffres: [], textes: [u.texte], pied: motif ?? (prete ? (soi ? 'Encore un clic' : 'Choisis la cible') : 'Jouer'),
-      aide: `${u.libre ? 'Gratuite' : 'Une action'}, ${u.bruit ? `bruit ${u.bruit}` : 'sans bruit'}. ${sert ? (soi ? 'Glisse-la sur ton héros, ou clique deux fois.' : 'Glisse-la sur sa cible, ou clique puis choisis la cible.') : `${motif}.`}`, bruit: soi ? u.bruit ?? 0 : 0, vers: sert ? versUnique(p) : undefined, fait: () => { if (prete && soi) return void agir((x) => objet(x, x.actif!, p.n)); sort(p); } });
+      aide: `${u.libre ? 'Gratuite' : 'Une action'}, ${u.bruit ? `bruit ${u.bruit}` : 'sans bruit'}. ${sert ? (soi ? 'Glisse-la sur ton héros, ou clique deux fois.' : 'Glisse-la sur sa cible, ou clique puis choisis la cible.') : `${motif}.`}`, bruit: soi ? u.bruit ?? 0 : 0, vers: sert ? versUnique(p) : undefined, fait: () => { if (prete && soi) return void agir(['objet', p.n]); sort(p); } });
   }
   for (const p of tout.filter((x) => !estArme(x.id) && !ouVa(x.id) && !estUnique(x.id))) {
     const g = COMMUNS[p.id]?.genre, t = g === 'outil' ? chantiers.value.find((x) => p.id === 'planches-clous' ? x.quoi === 'barre' || x.quoi === 'bouche' : x.quoi === 'perce') : undefined, sert = g === 'objet' ? libre.value && !(p.id === 'pain-cire' && !A.value!.usure) : !!t && libre.value && restantes(S, q) >= COUTS[t.quoi].actions;
@@ -312,19 +320,19 @@ function versArme(p: Piece): Vers {
   const risque = (c: number) => { if (c === moi.c) return null; const C = S(); return exposition(C, C.actif!, sur(C, c).n); };
   return { apercu: (c) => { if (c === moi.c) return null; const C = S(), q = C.heros.find((x) => x.id === C.actif)!; return apercu(C, q, sur(C, c), risqueDe(risque(c))); }, tir: risque, cases: () => { const C = S(), m = new Map<number, number>(attaquable ? visables(C, C.actif!).map((e) => [e.c, 2]) : []); if (soi) m.set(moi.c, 4); return m; },
     dit: (c) => { if (c === moi.c) return soi === 'gauche' ? `Tenir en main gauche : +1 dé, ${DEGATS_GAUCHE} dégâts s’il touche, +1 bruit` : 'Prendre en main droite'; const C = S(), q = C.heros.find((x) => x.id === C.actif)!, e = sur(C, c), d = apercuDes(C, q, e, arme(q).deg + bonus(C, q, e)); return `${ENNEMIS[e.t].nom} : ${d.chance} % de toucher, ${fr(d.simple)} à ${fr(d.crit)} dégâts, ${bruitDe(arme(q).bruit)}${risqueDe(risque(c)) ? `. Attention, ${risqueDe(risque(c))}` : ''}`; },
-    fait: (c) => { if (c === moi.c) return void agir((x) => garnit(x, x.actif!, p.n, soi!)); const n = sur(V.value!, c).n; demande(risqueDe(risque(c)), () => void agir((x) => [...(enMain(x.heros.find((q) => q.id === x.actif)!).n === p.n ? [] : tient(x, x.actif!, p.n)), ...attaque(x, x.actif!, n)])); } };
+    fait: (c) => { if (c === moi.c) return void agir(['garnit', p.n, soi!]); const n = sur(V.value!, c).n; demande(risqueDe(risque(c)), () => void agir(['attaqueAvec', p.n, n])); } };
 }
 function versPouvoir(gelee: boolean): Vers {
   const allie = (c: number) => blesses.value.find((a) => a.c === c), T = P.value!, id = h.value!.id;
   return { cases: () => new Map(gelee ? blesses.value.map((a) => [a.c, 4]) : T.cases.map((c) => [c, T.type === 'ennemi' ? 2 : 4])),
     dit: (c) => { const a = allie(c), e = V.value!.ennemis.find((q) => q.c === c); if ((gelee || T.type === 'soin') && a) return soigneraDe((S) => pouvoir(S, S.actif!, c, gelee), a.id); return id === 'odalie' ? 'Rallumer cette lampe' : id === 'isaure' ? `Trois rayons sur ${e ? ENNEMIS[e.t].nom : 'cette cible'}` : id === 'grimaud' ? 'Sortir ici' : id === 'aubeline' ? 'Éclairer cette case' : id === 'ambroise' ? 'Appeler les Éteints ici' : 'Dresser le rempart'; },
-    fait: (c) => void agir((S) => T.type === 'direct' ? pouvoir(S, S.actif!) : pouvoir(S, S.actif!, c, gelee)) };
+    fait: (c) => void agir(T.type === 'direct' ? ['pouvoir'] : ['pouvoir', c, gelee]) };
 }
 function versObjet(p: Piece): Vers {
   const S = V.value!, q = h.value!, qui = (c: number) => S.heros.find((a) => a.c === c && debout(a))!;
   return { cases: () => { if (p.id === 'pain-cire') return new Map([[q.c, 4]]); if (p.id === 'fiole-huile') return new Map(casesHuile(S, q.id).map((c) => [c, 2])); if (p.id === 'boite-grelots') return new Map(Array.from({ length: PLATEAUX[S.plateau].l * PLATEAUX[S.plateau].h }, (_, c) => c).filter((c) => libreDecor(c) && ecart(c, q.c) <= 5).map((c) => [c, 4])); return new Map(S.heros.filter((a) => debout(a) && (a === q || voisines(q.c).includes(a.c)) && (a.pv < pvMax(a) || a.fele)).map((a) => [a.c, 4])); },
     dit: (c) => p.id === 'pain-cire' ? "Réparer l'arme tenue" : p.id === 'fiole-huile' ? 'Enflammer cette case' : p.id === 'boite-grelots' ? phraseGrelots(c) : soigneraDe((x) => objet(x, x.actif!, p.n, qui(c).id), qui(c).id),
-    fait: (c) => { const but = p.id === 'pain-cire' ? undefined : p.id === 'bocal-lueur' ? qui(c).id : c; void agir((x) => objet(x, x.actif!, p.n, but)); } };
+    fait: (c) => { const but = p.id === 'pain-cire' ? undefined : p.id === 'bocal-lueur' ? qui(c).id : c; void agir(['objet', p.n, but]); } };
 }
 /** La zone touchée par une carte, et ce qu'elle y fera. */
 const zoneUnique = (id: string, c: number) => { const S = V.value!, z = UNIQUES[id].zone ?? 0; return Array.from({ length: PLATEAUX[S.plateau].l * PLATEAUX[S.plateau].h }, (_, k) => k).filter((k) => ecart(k, c) <= z && libreDecor(k) && explore(S, k)); };
@@ -332,12 +340,12 @@ function versUnique(p: Piece): Vers {
   const S = V.value!, u = UNIQUES[p.id], qui = (c: number) => S.heros.find((a) => a.c === c && !a.sorti), soin = ['tisane-tilleul', 'pansement-toile'].includes(p.id), cases = ciblesUnique(S, h.value!.id, p.id).cases;
   return { cases: () => new Map(cases.map((c) => [c, u.usage === 'degats' ? 2 : 4])), tir: (c) => (c >= 0 && u.zone ? { cases: zoneUnique(p.id, c), allies: [] } : null),
     dit: (c) => { const l = !u.deg || u.vise === 'case' ? [] : u.zone ? dansZone(S, p.id, c) : S.ennemis.filter((e) => e.c === c); if (l.length) return l.map((e) => { const n = degatsUnique(e, p.id); return `${ENNEMIS[e.t].nom} ${n >= e.pv ? 'éteint' : `−${fr(n)}`}`; }).join(', '); const a = qui(c); return soin && a ? soigneraDe((x) => objet(x, x.actif!, p.n, a.id), a.id) : a && a.id !== h.value!.id ? `${u.court} : ${HEROS[a.id].nom}` : u.court; },
-    fait: (c) => void agir((x) => objet(x, x.actif!, p.n, c)) };
+    fait: (c) => void agir(['objet', p.n, c]) };
 }
 const phraseGrelots = (c: number) => { const n = entendent(V.value!, c, 4).length; return `Attirer ${n ? `${n} Éteint${n > 1 ? 's' : ''}` : 'personne'} ici`; };
 function versOutil(p: Piece): Vers {
   const l = () => chantier.value.filter((t) => (p.id === 'planches-clous' ? ['barre', 'bouche'] : ['perce']).includes(t.quoi) && restantes(V.value!, h.value!) >= COUTS[t.quoi].actions), de = (c: number) => l().find((t) => t.cases.includes(c))!;
-  return { cases: () => new Map(l().flatMap((t) => t.cases.map((c) => [c, 4] as [number, number]))), dit: (c) => { const q = COUTS[de(c).quoi]; return `${q.nom} : ${q.actions} action${q.actions > 1 ? 's' : ''}, ${bruitDe(q.bruit)}`; }, fait: (c) => { const t = de(c); void agir((x) => travaille(x, x.actif!, t.quoi, t.c)); } };
+  return { cases: () => new Map(l().flatMap((t) => t.cases.map((c) => [c, 4] as [number, number]))), dit: (c) => { const q = COUTS[de(c).quoi]; return `${q.nom} : ${q.actions} action${q.actions > 1 ? 's' : ''}, ${bruitDe(q.bruit)}`; }, fait: (c) => { const t = de(c); void agir(['travaille', t.quoi, t.c]); } };
 }
 /** Glisser une carte : on la saisit, les cibles s'allument, on la dépose. Lâchée ailleurs, elle revient en main sans rien coûter. */
 interface Geste { k: Carte; x: number; y: number; de: [number, number]; c: number; dit: string; cibles: number; apercu?: Apercu | null }
@@ -394,7 +402,7 @@ const GUIDE: [string, (S: Etat) => boolean][] = [
 ];
 const pasGuide = ref(0), guide = computed(() => { const S = V.value; if (!S || S.mission?.id !== 1 || pasGuide.value < 0 || occupe.value) return null; let n = pasGuide.value; while (n < GUIDE.length && GUIDE[n][1](S)) n++; return n < GUIDE.length ? { n: n + 1, texte: GUIDE[n][0] } : null; }), finGuide = () => { pasGuide.value = -1; try { localStorage.setItem('horde-guide', '1'); } catch { /* stockage refusé */ } };
 watch(guide, (g) => { if (g) pasGuide.value = g.n - 1; });
-const garde = () => { if (!E) return; if (E.mission) { if (camp.value && !E.fin) range3({ ...camp.value, partie: { E: JSON.parse(JSON.stringify(E)), s: secondes.value } }); return; } try { if (!E.fin) localStorage.setItem(CLE, JSON.stringify({ E, s: secondes.value })); else localStorage.removeItem(CLE); } catch { /* stockage refusé */ } };
+const garde = () => { if (!E || (L.actif.value && (!L.hote.value || !E.mission))) return; if (E.mission) { if (camp.value && !E.fin) range3({ ...camp.value, partie: { E: JSON.parse(JSON.stringify(E)), s: secondes.value } }); return; } try { if (!E.fin) localStorage.setItem(CLE, JSON.stringify({ E, s: secondes.value })); else localStorage.removeItem(CLE); } catch { /* stockage refusé */ } };
 /** Cases en couleur : avancer, attaquer, aider, selon ce que le joueur vise. */
 function propose() {
   const m = glisse.value ? glisse.value.k.vers!.cases() : new Map<number, number>(), S = V.value, q = h.value; if (!glisse.value && S && q && !occupe.value && !S.jet) {
@@ -408,15 +416,69 @@ function propose() {
 const ligneDe = (t: { cases: number[]; allies: string[] } | null | undefined) => new Map<number, number>([...(t?.cases ?? []).map((c): [number, number] => [c, 2]), ...V.value!.heros.filter((a) => t?.allies.includes(a.id)).map((a): [number, number] => [a.c, 3])]);
 /** Part du niveau en cours déjà remplie ; après le niveau 4, part du prochain éclat. */
 const avancee = (q: Heros) => { const n = niveau(q), bas = PALIERS[n - 1]; return n < PALIERS.length ? 100 * (q.xp - bas) / (PALIERS[n] - bas) : 100 * ((q.xp - bas) % PAS_ECLAT) / PAS_ECLAT; }, gagnes = ref<Record<string, number>>({}), fete = ref(false);
-const montre = () => { const avant = new Map(V.value?.heros.map((q) => [q.id, q])); V.value = JSON.parse(JSON.stringify(E)); scene.value!.synchro(V.value!); for (const q of V.value!.heros) { const a = avant.get(q.id), n = q.xp - (a?.xp ?? q.xp); if (a && n > 0 && !q.sorti) { if (niveau(q) > niveau(a)) { fete.value = true; setTimeout(() => { fete.value = false; }, 1400); } scene.value!.progresse(q.id, n, niveau(q) > niveau(a) ? niveau(q) : 0); gagnes.value = { ...gagnes.value, [q.id]: (gagnes.value[q.id] ?? 0) + 1 }; } } prevues.value = V.value!.fin || V.value!.jet ? new Map() : intentions(V.value!); scene.value!.previens(prevues.value); propose(); };
-async function agir(f: (E: Etat) => Fait[]) {
-  if (!E || occupe.value) return; occupe.value = true; loupe.value = null; vise.value = null; survolBruit.value = 0; const avant = E.heros.map(niveau), F = f(E), monte = E.heros.filter((q, i) => niveau(q) > avant[i]); garde(); if (V.value!.jet) V.value = { ...V.value!, jet: null }; scene.value!.propose(new Map()); scene.value!.previens(null);
-  if (leveVoile(E, F)) { scene.value!.devoile(E, E.heros.find((q) => q.id === (F.find((x) => x.t === 'va' && typeof x.q === 'string') as { q: string } | undefined)?.q)?.c ?? h.value?.c); garde(); }
-  const fusee = F.find((x): x is Extract<Fait, { t: 'unique' }> => x.t === 'unique' && x.id === 'fusee-detresse');
-  try { await scene.value!.joue(F, E); } catch (e) { console.error(e); } if (parti || !E) return; if (fusee) scene.value!.devoile(E, fusee.c); occupe.value = false; montre(); const t = F.find((x): x is Extract<Fait, { t: 'trouve' }> => x.t === 'trouve'); if (t) trouve.value = t; const g = monte.filter((q) => q.voie).map((q) => `${HEROS[q.id].nom}, niveau ${niveau(q)} : ${donsDe(q)[niveau(q) - 2][0]}`); if (g.length) { annonce.value = { texte: g.join('. '), phase: false }; clearTimeout(efface); efface = setTimeout(() => { annonce.value = null; }, 4500); } if (cibleN.value !== null && !cible.value) cibleN.value = null; if (E.fin) finit(); else if (!E.actif) { const l = E.heros.filter((q) => !q.joue && debout(q)); if (l.length === 1) prend(l[0].id); }
+const montre = (S: Etat = pose ?? E!) => { const avant = new Map(V.value?.heros.map((q) => [q.id, q])), N: Etat = JSON.parse(JSON.stringify(S)); if (L.actif.value && !N.jet && !N.heros.some((q) => q.id === N.actif && q.commence)) { const q = N.heros.find((x) => x.id === choisi.value); N.actif = q && !N.fin && !q.joue && debout(q) && L.aMoi(q.id) ? q.id : null; } V.value = N; scene.value!.synchro(V.value!); for (const q of V.value!.heros) { const a = avant.get(q.id), n = q.xp - (a?.xp ?? q.xp); if (a && n > 0 && !q.sorti) { if (niveau(q) > niveau(a)) { fete.value = true; setTimeout(() => { fete.value = false; }, 1400); } scene.value!.progresse(q.id, n, niveau(q) > niveau(a) ? niveau(q) : 0); gagnes.value = { ...gagnes.value, [q.id]: (gagnes.value[q.id] ?? 0) + 1 }; } } prevues.value = V.value!.fin || V.value!.jet ? new Map() : intentions(V.value!); scene.value!.previens(prevues.value); propose(); };
+/** Un geste du joueur. Sur place, il est joué tout de suite ; en ligne, l'hôte l'arbitre et tout le monde reçoit le même coup. */
+function agir(o: Ordre) {
+  if (!E || occupe.value) return; if (L.actif.value) return L.ordonne(o, V.value!.actif);
+  const F = execute(E, o), voile = leveVoile(E, F); garde(); void anime({ E, F, voile, s: secondes.value });
 }
-function finit() { clearInterval(horloge); if (E!.mission && camp.value) { change((c) => { bilan(c, E!, secondes.value); }); if (E!.fin === 'gagne') finGuide(); } garde(); if (!E!.mission) reprise.value = null; setTimeout(() => { if (!parti && E?.fin) ecran.value = 'fin'; }, 1400); }
-const prend = (id: string) => { if (!E || occupe.value || !choisit(E, id)) return; vise.value = null; survolBruit.value = 0; montre(); scene.value!.suis(h.value!.c); };
+/** Montre un coup : les faits s'animent, puis l'affichage prend l'état d'après. `tour` change quand on quitte ou relance une partie. */
+let pose: Etat | null = null, tour = 0;
+async function anime({ E: S, F, voile }: Coup) {
+  const t0 = tour, avant = V.value!.heros.map(niveau), monte = S.heros.filter((q, i) => niveau(q) > avant[i]); pose = S; installe(S); occupe.value = true; loupe.value = null; vise.value = null; survolBruit.value = 0; if (glisse.value) relache(); fermeDialogues(); if (V.value!.jet) V.value = { ...V.value!, jet: null }; scene.value!.propose(new Map()); scene.value!.previens(null);
+  if (voile) scene.value!.devoile(S, S.heros.find((q) => q.id === (F.find((x) => x.t === 'va' && typeof x.q === 'string') as { q: string } | undefined)?.q)?.c ?? h.value?.c);
+  const fusee = F.find((x): x is Extract<Fait, { t: 'unique' }> => x.t === 'unique' && x.id === 'fusee-detresse');
+  try { await scene.value!.joue(F, S); } catch (e) { console.error(e); } if (parti || !E || t0 !== tour) return; if (fusee) scene.value!.devoile(S, fusee.c); occupe.value = false; montre(S);
+  const t = F.find((x): x is Extract<Fait, { t: 'trouve' }> => x.t === 'trouve'); if (t && L.aMoi(t.h)) trouve.value = t; const g = monte.filter((q) => q.voie).map((q) => `${HEROS[q.id].nom}, niveau ${niveau(q)} : ${donsDe(q)[niveau(q) - 2][0]}`); if (g.length) dit(g.join('. '), 4500); apres(S);
+}
+/** Une fois le coup montré : fin de partie, ou dernier héros choisi d'office. */
+function apres(S: Etat) { if (cibleN.value !== null && !cible.value) cibleN.value = null; if (S.fin) return finit(); if (V.value!.actif) return; const l = S.heros.filter((q) => !q.joue && debout(q) && L.aMoi(q.id)); if (l.length === 1) prend(l[0].id); }
+const dit = (texte: string, duree = 3200) => { annonce.value = { texte, phase: false }; clearTimeout(efface); efface = setTimeout(() => { annonce.value = null; }, duree); };
+const fermeDialogues = () => { sortie.value?.close(); confirmationTir.value?.close(); destination.value = null; attente.value = null; };
+
+// ---------- en ligne ----------
+/** Les coups reçus attendent leur tour d'animation. Page cachée ou trop de retard : on va droit au dernier état. */
+const file: Coup[] = []; let defileCoups = false; const choisi = ref<string | null>(null), refuge = ref(false), panneau = ref(false), enSalon = ref(false);
+async function suite() { if (defileCoups) return; defileCoups = true; const t0 = tour; while (file.length && t0 === tour && E) { const c = file.shift()!; secondes.value = c.s; if (!L.hote.value) E = c.E; if (document.hidden || file.length > 2) saute(c.E); else await anime(c); } if (t0 === tour) defileCoups = false; }
+function saute(S: Etat) { pose = S; installe(S); fermeDialogues(); scene.value!.vide(); scene.value!.devoile(S); occupe.value = false; montre(S); apres(S); }
+const L = useLigne({
+  arbitre: (o, heros, joueur) => { if (!E || ecran.value !== 'jeu') return null; const c = arbitre(E, o, heros, (id) => L.salle.value?.qui[id] === joueur); if (pose) installe(pose); if (!c) return null; E = c.E; garde(); return { ...c, s: secondes.value }; },
+  recoit: (c, net, partie) => { refuge.value = false; if (net) { if (enJeu === partie && E && ecran.value === 'jeu' && scene.value) { file.length = 0; tour++; defileCoups = false; E = c.E; secondes.value = c.s; saute(c.E); } else { enJeu = partie; void lance(c.E, c.s); } } else if (E) { file.push(c); void suite(); } },
+  auSalon: () => { if (ecran.value !== 'fin') coupe0(); },
+  refus: (pourquoi) => dit(pourquoi),
+});
+let enJeu = '';
+/** Arrête la partie affichée sans rien effacer. */
+function coupe0() { tour++; file.length = 0; defileCoups = false; clearInterval(horloge); fermeDialogues(); E = null; pose = null; enJeu = ''; choisi.value = null; occupe.value = false; annonce.value = null; arrivee.value = null; trouve.value = null; panneau.value = false; ecran.value = 'debut'; }
+const pretendu = computed(() => { const S = V.value; return S?.actif && L.actif.value ? S.heros.find((q) => q.id === S.actif && q.commence) ?? null : null; });
+/** Puis-je choisir ce héros maintenant ? */
+const prenableIci = (q: Heros) => !L.actif.value || (L.aMoi(q.id) && !pretendu.value && !V.value!.jet);
+/** Ce qu'attend la partie, quand ce n'est pas à moi d'agir. */
+const attendQui = computed(() => { const S = V.value; if (!S) return ''; if (!L.actif.value) return 'Choisis à gauche le héros qui joue maintenant.'; if (pretendu.value) return `${L.de(pretendu.value.id)?.nom ?? 'Quelqu’un'} joue ${HEROS[pretendu.value.id].nom}.`; const l = S.heros.filter((q) => !q.joue && debout(q)); if (l.some((q) => L.aMoi(q.id))) return 'À toi : choisis un de tes héros à gauche.'; const n = [...new Set(l.map((q) => `${L.de(q.id)?.nom ?? 'personne'} (${HEROS[q.id].nom})`))]; return n.length ? `On attend ${n.join(', ')}.` : ''; });
+const alerteLigne = computed(() => (!L.actif.value ? '' : !L.branche.value ? 'Connexion perdue, nouvel essai en cours…' : !L.hoteLa.value ? 'L’hôte n’est plus là. La partie reprendra à son retour.' : ''));
+const CHOIX0: Choix = { mode: 'libre', mission: 1, carte: 'quatre', duree: 'normale', foule: 'normale', decor: 'melange', niveau: 2, difficulte: 'nuit' };
+const creeSalon = (nom: string) => L.cree(nom, { ...CHOIX0, mission: Math.min(MISSIONS.length, camp.value?.etape ?? 1), difficulte: camp.value?.difficulte ?? 'nuit' });
+/** L'hôte a changé de réglages. Une mission reprise garde son équipe. */
+const regleSalon = (c: Partial<Choix>) => L.regle((s) => { s.choix = { ...s.choix, ...c }; const p = camp.value?.partie; if (s.choix.mode === 'reprise' && p) { s.choix.mission = p.E.mission!.id; s.equipe = p.E.heros.map((q) => q.id); for (const k of Object.keys(s.qui)) if (!s.equipe.includes(k)) delete s.qui[k]; } else s.equipe = null; });
+const lanceSalon = async () => {
+  const s = L.salle.value!, c = s.choix, ids = Object.keys(HEROS).filter((id) => (s.equipe ?? Object.keys(s.qui)).includes(id)), g = Math.floor(Math.random() * 1e9); if (ids.length < 2) return; rate.value = false; let S: Etat, sec = 0;
+  if (c.mode === 'reprise' && camp.value?.partie) { S = JSON.parse(JSON.stringify(camp.value.partie.E)); sec = camp.value.partie.s; L.regle((q) => { for (const id of ids) q.qui[id] ??= q.hote; }); }
+  else if (c.mode === 'libre') { const nom = c.carte in TAILLES ? surCarte(c.carte as Taille, c.duree, c.foule, g, c.decor) : c.carte; if (!await dresse(nom)) return; S = nouvelle(nom, ids, g, PALIERS[c.niveau - 1], c.difficulte); }
+  else { if (!camp.value) range3(nouvelleCampagne(ids, c.difficulte)); change((q) => { q.equipe = ids; q.partie = null; }); if (!await dresse(MISSIONS[c.mission - 1].plateau)) return; S = depart(camp.value!, c.mission, g); }
+  if (!L.hote.value || L.salle.value?.phase !== 'salon') return; installe(S); leveVoile(S); enJeu = L.commence({ E: S, F: [], voile: false, s: sec }); await lance(S, sec);
+};
+/** Retour de l'hôte après un rechargement : la partie repart là où elle était. */
+const revientHote = async () => { const g = gardeHote(); if (!g) return; const c = await L.reprendHote(g); enSalon.value = true; if (c && g.salle.phase === 'jeu') { if (c.E.fin) L.arrete(); else { enJeu = L.salle.value!.g; await lance(c.E, c.s); } } };
+const revientInvite = async () => { const g = gardeInvite(); if (g) { enSalon.value = true; await L.rejoint(g.code, g.nom); } };
+const quitteSalon = (pourDeBon = false) => { L.quitte(true, pourDeBon); coupe0(); enSalon.value = false; refuge.value = false; entree.value = 'titre'; };
+const suiteEnLigne = () => { if (L.hote.value) { L.arrete(); if (camp.value && L.salle.value?.choix.mode !== 'libre') regleSalon({ mode: 'mission', mission: Math.min(MISSIONS.length, camp.value.etape) }); } coupe0(); };
+/** L'adresse porte le code du salon : un lien suffit pour entrer. */
+const codeLien = ref(''); function lisAdresse() { const c = location.hash.slice(1).toUpperCase(); if (!codeValide(c) || c === L.code.value) return; codeLien.value = c; enSalon.value = true; if (gardeHote()?.code === c) void revientHote(); else if (gardeInvite()?.code === c) void revientInvite(); }
+onMounted(() => { L.surveille(); addEventListener('hashchange', lisAdresse); }); onBeforeUnmount(() => { removeEventListener('hashchange', lisAdresse); L.ferme(); });
+/** Ce que la mission a rapporté. L'hôte tient la campagne, les autres reçoivent la liste. */
+const gains = computed<Gain[] | null>(() => { if (L.actif.value && !L.hote.value) return L.salle.value?.gains ?? null; const d = camp.value?.dernier; return d && M.value ? Object.entries(d.xp).map(([id, n]) => ({ id, n, niveau: niveauDe(id), monte: d.niveaux.includes(id) })) : null; });
+function finit() { clearInterval(horloge); if (E!.mission && camp.value && (!L.actif.value || L.hote.value)) { change((c) => { bilan(c, E!, secondes.value); }); if (E!.fin === 'gagne') finGuide(); if (L.hote.value) L.regle((s) => { s.gains = gains.value; }); } garde(); if (!E!.mission && !L.actif.value) reprise.value = null; setTimeout(() => { if (!parti && E?.fin) ecran.value = 'fin'; }, 1400); }
+const prend = (id: string) => { if (!E || occupe.value) return; if (L.actif.value) { const q = V.value!.heros.find((x) => x.id === id)!; if (V.value!.fin || q.joue || !debout(q) || !prenableIci(q)) return; choisi.value = id; } else if (!choisit(E, id)) return; vise.value = null; survolBruit.value = 0; montre(); scene.value!.suis(h.value!.c); };
 const confirmationTir = ref<HTMLDialogElement>();
 const tir = computed(()=> !occupe.value && !sac.value && !V.value?.jet && vise.value === null && h.value && cible.value && coup.value
   ? exposition(V.value!,h.value.id,cible.value.n) : null);
@@ -430,20 +492,20 @@ watch(tir, () => propose()); watch(caseSous, () => { if (objetVise.value && UNIQ
 const attente = shallowRef<{ texte: string; fait: () => void } | null>(null);
 function demande(texte: string, fait: () => void) { if (!texte) return fait(); attente.value = { texte, fait }; confirmationTir.value?.showModal(); }
 function executeTir() { confirmationTir.value?.close(); if (!occupe.value) attente.value?.fait(); attente.value = null; }
-function frappe() { const n = cibleN.value; if (n !== null && libre.value && !occupe.value && coup.value) demande(avertissement.value, () => void agir((S) => attaque(S, S.actif!, n))); }
-const lancePouvoir = () => { if (P.value!.type === 'direct') return void agir((S) => pouvoir(S, S.actif!)); vise.value = vise.value === 'pouvoir' ? null : 'pouvoir'; propose(); };
-const sort = (p: Piece) => { if (p.id === 'pain-cire') return void agir((S) => objet(S, S.actif!, p.n)); vise.value = vise.value === p.n ? null : p.n; propose(); };
+function frappe() { const n = cibleN.value; if (n !== null && libre.value && !occupe.value && coup.value) demande(avertissement.value, () => void agir(['attaque', n])); }
+const lancePouvoir = () => { if (P.value!.type === 'direct') return void agir(['pouvoir']); vise.value = vise.value === 'pouvoir' ? null : 'pouvoir'; propose(); };
+const sort = (p: Piece) => { if (p.id === 'pain-cire') return void agir(['objet', p.n]); vise.value = vise.value === p.n ? null : p.n; propose(); };
 function clic(k: number) {
   const S = V.value; if (!S || !E || occupe.value || S.jet || ecran.value !== 'jeu') return; const m = propose(), e = S.ennemis.find((q) => q.c === k), a = S.heros.find((q) => q.c === k && !q.sorti);
-  if (vise.value !== null) { const v = vise.value, soin = objetVise.value === 'bocal-lueur'; if (!m.has(k)) { vise.value = null; propose(); return; } const t = vises.value.find((q) => q.cases.includes(k)); if (t) return void agir((x) => travaille(x, x.actif!, t.quoi, t.c)); if (objetVise.value && estUnique(objetVise.value)) return void agir((x) => objet(x, x.actif!, v as number, k)); if (v === 'gelee') return void agir((x) => pouvoir(x, x.actif!, k, true)); if (typeof v === 'string' && v !== 'pouvoir') return; return void agir((x) => v === 'pouvoir' ? pouvoir(x, x.actif!, k) : objet(x, x.actif!, v, soin ? a!.id : k)); }
-  const lieuIci = lieuxIci.value.find((g) => g.s.c === k); if (lieuIci && !e) { if (!lieuIci.raison) return void agir((x) => interagis(x, lieuIci.i)); }
-  if (e) { if (cibleN.value === e.n && coup.value && libre.value) return frappe(); cibleN.value = e.n; sac.value = false; return; } if (a) return prend(a.id); if (m.get(k) === 4) { cibleN.value = null; return void agir((x) => recule(x, x.actif!, k)); } if (m.get(k) === 1 || m.get(k)! > 4) { cibleN.value = null;
+  if (vise.value !== null) { const v = vise.value, soin = objetVise.value === 'bocal-lueur'; if (!m.has(k)) { vise.value = null; propose(); return; } const t = vises.value.find((q) => q.cases.includes(k)); if (t) return void agir(['travaille', t.quoi, t.c]); if (objetVise.value && estUnique(objetVise.value)) return void agir(['objet', v as number, k]); if (v === 'gelee') return void agir(['pouvoir', k, true]); if (typeof v === 'string' && v !== 'pouvoir') return; return void agir(v === 'pouvoir' ? ['pouvoir', k] : ['objet', v, soin ? a!.id : k]); }
+  const lieuIci = lieuxIci.value.find((g) => g.s.c === k); if (lieuIci && !e) { if (!lieuIci.raison) return void agir(['interagis', lieuIci.i]); }
+  if (e) { if (cibleN.value === e.n && coup.value && libre.value) return frappe(); cibleN.value = e.n; sac.value = false; return; } if (a) return prend(a.id); if (m.get(k) === 4) { cibleN.value = null; return void agir(['recule', k]); } if (m.get(k) === 1 || m.get(k)! > 4) { cibleN.value = null;
     if (contact.value?.cout === 2 || (marche.value?.routes.get(k)?.cout ?? 1) > 1) {
       destination.value = k;
       sortie.value!.showModal();
       return;
     }
-    return void agir((x) => bouge(x, k)); } cibleN.value = null;
+    return void agir(bouge(k)); } cibleN.value = null;
 }
 /** Le plateau se cadre entre les portraits, la barre du haut et la main. */
 const cadre = () => scene.value?.marges(innerWidth > 720 ? { g: 120, d: innerWidth > 1100 ? 286 : 120, h: 66, b: 160 } : { g: 0, d: 0, h: 90, b: 150 });
@@ -460,18 +522,18 @@ const COUPES = { auto: 'suivre le héros', tout: 'tous', bas: 'aucun' }, coupe =
 /** Le choix du quadrillage reste d'une partie à l'autre. */
 const noms = ref(false); function regleNoms() { noms.value = !noms.value; try { localStorage.setItem('horde-noms', noms.value ? '1' : ''); } catch { /* stockage refusé */ } }
 function regleGrille(oui: boolean) { grille.value = oui; scene.value?.quadrille(oui); try { localStorage.setItem('horde-quadrillage', oui ? '1' : ''); } catch { /* stockage refusé */ } }
-async function lance(e: Etat, s: number) { if (!await dresse(e.plateau)) return; installe(e); E = e; secondes.value = s; scene.value!.vide(); leveVoile(e); scene.value!.devoile(e); occupe.value = false; vise.value = null; cibleN.value = null; sac.value = false; trouve.value = null; ecran.value = 'jeu'; montre(); setTimeout(() => { if (!parti) scene.value?.recentre(E?.heros.find(debout)?.c); }, 80); /* une fois les panneaux en place */ garde(); clearInterval(horloge); horloge = setInterval(() => { if (!document.hidden && !aide.value) secondes.value++; }, 1000); }
+async function lance(e: Etat, s: number) { const t0 = ++tour; file.length = 0; defileCoups = false; if (!await dresse(e.plateau) || t0 !== tour) return; if (!L.actif.value) choisi.value = null; installe(e); E = pose = e; secondes.value = s; scene.value!.vide(); leveVoile(e); scene.value!.devoile(e); occupe.value = false; vise.value = null; cibleN.value = null; sac.value = false; trouve.value = null; menu.value = false; ecran.value = 'jeu'; montre(e); setTimeout(() => { if (!parti) scene.value?.recentre(E?.heros.find(debout)?.c); }, 80); /* une fois les panneaux en place */ garde(); if (L.actif.value) apres(e); clearInterval(horloge); horloge = setInterval(() => { if (!document.hidden && !aide.value) secondes.value++; }, 1000); }
 /** Rejoue la même partie libre, avec le même hasard. */
 const commence = async (nom: NomPlateau, graine: number) => { const S = E ?? V.value!; if (await dresse(nom)) await lance(nouvelle(nom, S.heros.map((q) => q.id), graine, PALIERS[depart0 - 1], S.difficulte), 0); };
 const reprend = () => { const r = reprise.value!; reprise.value = null; void lance(r.E, r.s); };
-const quitte = () => { clearInterval(horloge); garde(); if (E && !E.fin && !E.mission) reprise.value = { E: JSON.parse(JSON.stringify(E)), s: secondes.value }; if (E?.mission) entree.value = 'refuge'; E = null; occupe.value = false; annonce.value = null; arrivee.value = null; ecran.value = 'debut'; };
+const quitte = () => { if (L.actif.value) return quitteSalon(); tour++; clearInterval(horloge); garde(); if (E && !E.fin && !E.mission) reprise.value = { E: JSON.parse(JSON.stringify(E)), s: secondes.value }; if (E?.mission) entree.value = 'refuge'; E = pose = null; occupe.value = false; annonce.value = null; arrivee.value = null; ecran.value = 'debut'; };
 onMounted(async () => {
   try { grille.value = localStorage.getItem('horde-quadrillage') === '1'; noms.value = localStorage.getItem('horde-noms') === '1'; hybride.value = localStorage.getItem('horde-deplacement') !== 'classique'; if (localStorage.getItem('horde-guide')) pasGuide.value = -1; } catch { /* stockage refusé */ }
   try { camp.value = relit(localStorage.getItem(CLE_CAMPAGNE)); if (camp.value) range3(camp.value); } catch { /* aucune campagne */ }
   try { const r = JSON.parse(localStorage.getItem(CLE) ?? 'null'); if (r?.E?.heros && /^(cour|place|quartiers:)/.test(r.E.plateau) && !r.E.fin && !r.E.mission && r.E.lieux) { complete(r.E); reprise.value = r; } } catch { /* rien à reprendre */ }
   try { vus.value = JSON.parse(localStorage.getItem('horde-essai-conseils') ?? '[]'); } catch { /* aucun conseil lu */ }
   if (location.hash === '#test') (window as any).essai = { get S() { return scene.value; }, get E() { return E; }, get occupe() { return occupe.value; }, clic, lance, pars, entre, range3, libre3, get camp() { return camp.value; }, dresse };
-  await dresse(camp.value?.partie?.E.plateau ?? reprise.value?.E.plateau ?? 'cour');
+  lisAdresse(); if (!enSalon.value) await dresse(camp.value?.partie?.E.plateau ?? reprise.value?.E.plateau ?? 'cour');
 });
 onMounted(() => addEventListener('resize', cadre)); onBeforeUnmount(() => { parti = true; removeEventListener('resize', cadre); clearInterval(horloge); clearTimeout(efface); clearTimeout(range); scene.value?.detruire(); });
 </script>
@@ -494,6 +556,7 @@ footer { position: absolute; z-index: 2; left: 300px; right: 300px; bottom: 0; d
 .jeu.tenue { background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--u) 62%, var(--fond)), var(--fond) 70%); box-shadow: 0 0 0 3px #ffbc37, 0 0 18px #ffbc3788; } .jeu.gris img, .jeu.gris .chiffres { filter: grayscale(.6) brightness(.78); } .jeu.gris, .jeu.passif { cursor: default; } .jeu.passif .pied { color: #a9e3a4; } .jeu.gris .titre { color: #a9b4ba; } .jeu.gris .pied { color: #93a0a8; } .jeu.r1 .titre { box-shadow: inset 0 2px #c17b46; } .jeu.r2 .titre { box-shadow: inset 0 2px #52e6ea; } .jeu.r3 .titre { box-shadow: inset 0 2px #ffbc28; }
 .prochaine { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 12px; border-left: 3px solid #7a5cf0; border-radius: 4px; background: #1d1830; } .prochaine.bientot { border-color: #ff7d68; background: #33191f; } .prochaine small { display: block; font-size: 13px; color: #d8c8a8; } .prochaine p { margin-right: 4px; line-height: 1.2; } .prochaine span { position: relative; } .prochaine img { display: block; width: 36px; height: 36px; border: 1px solid #6a5a8c; border-radius: 50%; object-fit: cover; } .prochaine span b { position: absolute; right: -4px; bottom: -3px; min-width: 18px; height: 18px; border-radius: 9px; background: #b3301c; font: 700 12px/18px Saira, sans-serif; text-align: center; } .suie em.passe { background: #ff7d68; }
 .arrivee { position: absolute; z-index: 5; left: 50%; top: 84px; width: min(620px, 80%); aspect-ratio: 1.778; transform: translateX(-50%); pointer-events: none; animation: venue .35s ease-out; } .bord { position: absolute; inset: 0; width: 100%; height: 100%; } .foule { position: absolute; inset: 15% 11% 29%; display: flex; justify-content: center; align-items: flex-end; overflow: hidden; background: radial-gradient(ellipse at 50% 90%, #3a2780, #140f26 65%, #0a0a14); } .foule img { height: 94%; min-width: 0; margin: 0 -3%; filter: drop-shadow(0 0 7px #8b6cff88); } .foule .petit { height: 62%; margin-bottom: 12%; } .arrivee p { position: absolute; inset: 77.3% 28% 7%; display: grid; place-items: center; background: #140f26; font-size: 21px; font-weight: 600; } @keyframes venue { from { opacity: 0; transform: translate(-50%, -24px) scale(.96); } } @media (prefers-reduced-motion: reduce) { .arrivee { animation: none; } }
+.joueur { position: absolute; z-index: 1; left: 4px; top: 4px; max-width: 74px; padding: 1px 7px; overflow: hidden; border-radius: 9px; background: var(--j); color: #101923; font-size: 12px; font-weight: 700; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; } .joueur.parti { background: #5c6670; color: #fff; text-decoration: line-through; } .alerte-ligne { position: absolute; z-index: 6; left: 50%; top: 112px; transform: translateX(-50%); padding: 7px 18px; border-left: 3px solid #ff7d68; background: #33191f; }
 .lisere { position: absolute; inset: 0; border: 11px solid transparent; border-image: none 78 / 11px stretch; pointer-events: none; } 
 .portraits { position: absolute; z-index: 2; left: 10px; top: 74px; display: grid; gap: 10px; } .portraits button { position: relative; display: block; width: 104px; height: 116px; padding: 0; border: 0; border-radius: 8px; background: #14232e; box-shadow: 0 4px 12px #000a; transition: transform .15s; } .portraits button:disabled { opacity: 1; } .portraits img { position: absolute; inset: 8px 8px auto; width: 88px; height: 63px; object-fit: cover; object-position: 50% 10%; } .portraits .nom { position: absolute; inset: 72px 8px auto; font-size: 14px; line-height: 15px; } .portraits .coeurs { position: absolute; inset: auto 11px 16px; height: 12px; border-radius: 5px; background: #3a1512; overflow: hidden; } .portraits .exp { position: absolute; inset: auto 11px 9px; height: 5px; border-radius: 3px; background: #0c1a24; overflow: hidden; } .exp i { position: absolute; inset: 0 auto 0 0; background: #6fd0ff; transition: width .6s; } .exp.vient { animation: expv 1.1s; } @keyframes expv { 30% { box-shadow: 0 0 10px 3px #6fd0ff; } } .portraits button[aria-pressed=true] { outline: 3px solid #ffd06d; outline-offset: 2px; } .coeurs i { position: absolute; inset: 0 auto 0 0; background: #c8432b; transition: width .3s; } .coeurs b { position: absolute; inset: 0; font: 700 11px/11px Saira, sans-serif; text-shadow: 0 0 2px #000; } .portraits button[aria-pressed='true'] { background: #1d4a52; transform: translateX(12px); box-shadow: 0 0 0 2px #ffbc37, 0 0 20px #ffbc3799; } .portraits .joue img, .portraits .terre img { filter: grayscale(.9) brightness(.55); } .mention { position: absolute; inset: 34px 8px auto; padding: 2px 0; background: #0a1319cc; font-size: 13px; line-height: 1.1; } .niveau, .danger { position: absolute; z-index: 1; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; font-size: 14px; line-height: 1; } .niveau { left: -4px; top: -4px; background: #16222d; border: 2px solid #c98a3c; } .danger { right: -8px; top: 4px; border-radius: 12px; padding: 0 6px; background: #b3301c; color: #fff; }
 .coin { position: absolute; z-index: 2; right: 12px; bottom: 12px; width: 286px; } .coin .fin { width: 100%; } .coin .fin { min-height: 62px; padding: 6px 20px; border: 2px solid #ffbc37; font-size: 18px; background: #5b2c14; } .coin .fin:hover:not(:disabled) { background: #7a3c1b; }

@@ -5,7 +5,7 @@
     <!-- titre -->
     <div v-if="vue === 'titre'" class="titre">
       <h1>Horde<span>Les Éteints</span></h1>
-      <p>Saint-Loup s'est éteinte en une nuit. Rallumez ses lampes, à un ou plusieurs autour du même écran.</p>
+      <p>Saint-Loup s'est éteinte en une nuit. Rallumez ses lampes, seul, à plusieurs autour du même écran, ou chacun chez soi.</p>
       <p v-if="charge" class="charge" role="status">{{ charge }}</p>
       <nav>
         <button v-if="C?.partie" class="fort" :disabled="!!charge" @click="$emit('reprend')">Reprendre la mission {{ C.partie.E.mission!.id }}<small>{{ MISSIONS[C.partie.E.mission!.id - 1].titre }}, ronde {{ C.partie.E.ronde }}</small></button>
@@ -13,6 +13,7 @@
         <button v-else class="fort" @click="vue = 'neuve'">Commencer la campagne<small>Huit missions, la première explique tout</small></button>
         <button v-if="libre" :disabled="!!charge" @click="$emit('reprendLibre')">Reprendre la partie libre<small>Ronde {{ libre }}</small></button>
         <button @click="vue = 'libre'">Partie libre<small>Choisis la carte, sa taille et la difficulté</small></button>
+        <button @click="$emit('ligne')">Jouer en ligne<small>Chacun sur son écran, avec un code</small></button>
         <button @click="$emit('aide')">Comment jouer</button>
       </nav>
       <NuxtLink to="/">Tous les jeux</NuxtLink>
@@ -25,7 +26,7 @@
       <ul class="troupe"><li v-for="(q, id) in HEROS" :key="id"><button :aria-pressed="equipe.includes(id)" :disabled="!equipe.includes(id) && equipe.length > 3" @click="bascule(id)"><img :src="lien(`heros/${id}-buste`)" alt=""><b>{{ q.nom }}</b><em>{{ q.role }}</em><small>{{ q.effet }}</small><small class="faible">{{ q.faiblesse }}</small></button></li></ul>
       <h3>Difficulté</h3><div class="rang"><button v-for="(q, id) in DIFFICULTES" :key="id" :aria-pressed="difficulte === id" @click="difficulte = id">{{ q.nom }}<small>{{ q.texte }}</small></button></div>
       <template v-if="vue === 'libre'">
-        <h3>Niveau de départ</h3><div class="rang"><button v-for="n in 4" :key="n" :aria-pressed="niv === n" @click="niv = n">Niveau {{ n }}<small>{{ ['Sans voie au début', 'Voie et premier don', 'Deuxième don', 'Tous les dons'][n - 1] }}</small></button></div>
+        <h3>Niveau de départ</h3><div class="rang"><button v-for="n in 4" :key="n" :aria-pressed="niv === n" @click="niv = n">Niveau {{ n }}<small>{{ NIVEAUX[n - 1] }}</small></button></div>
         <h3>Carte <small>Les quartiers sont tirés au hasard à chaque partie.</small></h3>
         <div class="cartes"><button v-for="(t, id) in TAILLES" :key="id" :aria-pressed="carte === id" @click="carte = id"><i class="mini" :style="{ gridTemplateColumns: `repeat(${t.cols}, 1fr)`, width: `${t.cols * 22}px` }"><i v-for="k in t.cols * t.rangs" :key="k" /></i><b>{{ t.nom }}</b><small>{{ t.cols * t.rangs }} quartiers, {{ t.cols * 11 }} × {{ t.rangs * 12 }} cases</small></button>
           <button v-for="p in PLATEAUX_LIBRES" :key="p.id" :aria-pressed="carte === p.id" @click="carte = p.id"><i class="mini seul" :class="p.id"><i /></i><b>{{ p.nom }}</b><small>{{ p.texte }}</small></button></div>
@@ -40,15 +41,16 @@
 
     <!-- refuge : la mission suivante, l'équipe, l'infirmerie -->
     <div v-else-if="C" class="page refuge">
-      <header><h2>Le refuge</h2><div><button @click="$emit('aide')">Comment jouer</button><button @click="vue = 'titre'">Accueil</button></div></header>
+      <header><h2>Le refuge</h2><div><button @click="$emit('aide')">Comment jouer</button><button v-if="enLigne" class="fort" @click="$emit('ligne')">Retour au salon</button><button v-else @click="vue = 'titre'">Accueil</button></div></header>
+      <p v-if="enLigne" class="note">Tu prépares la prochaine mission du salon. Chaque joueur choisit ses héros dans le salon.</p>
       <p v-if="C.dernier" class="retour" role="status"><b>{{ MISSIONS[C.dernier.id - 1].titre }} : {{ C.dernier.gagne ? 'réussie.' : 'échouée.' }}</b> {{ C.dernier.gagne ? MISSIONS[C.dernier.id - 1].apres : C.defaites > 1 ? 'Deux échecs de suite : toute l’équipe a pris le temps de se soigner.' : 'L’équipe garde l’expérience gagnée et peut repartir tout de suite.' }}</p>
       <div class="colonnes">
         <ol class="chemin" aria-label="Les huit missions"><li v-for="m in MISSIONS" :key="m.id"><button :aria-pressed="choisie === m.id" :disabled="m.id > C.etape" :class="{ faite: m.id < C.etape, ici: m.id === C.etape }" @click="choix = m.id"><i>{{ m.id < C.etape ? '✓' : m.id }}</i><b>{{ m.id > C.etape ? 'Mission à venir' : m.titre }}</b><small>{{ m.lieu }}</small></button></li></ol>
         <article class="ordre">
           <img :src="lien(`ennemis/${AFFICHE[M.id - 1]}`)" alt="">
           <div><small>Mission {{ M.id }}, {{ M.lieu }}</small><h3>{{ M.titre }}</h3><p>{{ M.avant }}</p><p><b>But.</b> {{ M.but }}</p><p><b>Conseil.</b> {{ M.conseil }}</p><p><b>Facultatif : {{ S.titre }}.</b> {{ S.texte }} {{ PRIMES[S.gain] }}.</p>
-            <button class="fort depart" :disabled="!!charge || equipeC.length < 2" @click="$emit('part', M.id)">{{ charge || (C.partie ? 'Abandonner la mission en cours et partir' : M.id < C.etape ? 'Rejouer cette mission' : 'Partir en mission') }}</button>
-            <p v-if="C.partie" class="note">Une mission est en cours. <button class="lien" @click="$emit('reprend')">La reprendre</button></p><p v-if="finie(C)" class="note">La campagne est finie. Tu peux rejouer chaque mission, avec tes héros.</p></div>
+            <button class="fort depart" :disabled="!!charge || equipeC.length < 2" @click="$emit('part', M.id)">{{ charge || (enLigne ? 'Choisir cette mission' : C.partie ? 'Abandonner la mission en cours et partir' : M.id < C.etape ? 'Rejouer cette mission' : 'Partir en mission') }}</button>
+            <p v-if="C.partie" class="note">Une mission est en cours. <button v-if="!enLigne" class="lien" @click="$emit('reprend')">La reprendre</button></p><p v-if="finie(C)" class="note">La campagne est finie. Tu peux rejouer chaque mission, avec tes héros.</p></div>
         </article>
       </div>
       <h3>L'équipe <small>{{ equipeC.length }} sur 4, deux au minimum. {{ C.partie ? 'Elle ne change pas pendant une mission.' : C.soin ? 'Le soin est donné.' : blesses ? 'Un seul soin disponible avant le départ.' : 'Tout le monde est en forme.' }}</small></h3>
@@ -60,7 +62,7 @@
           <p v-if="C.heros[id].eclats.length" class="note">{{ C.heros[id].eclats.map((e) => ECLATS[e].nom).join(', ') }}</p>
           <div v-if="niv3(id) > 1" class="voies"><button v-for="v in VOIES[id]" :key="v.id" :aria-pressed="C.heros[id].voie === v.id" :disabled="!!C.partie" :title="v.dons.map((d) => d[0] + ' : ' + d[1]).join('\n')" @click="$emit('voie', id, v.id)">{{ v.nom }}<small>{{ v.role }}</small></button></div>
           <div v-if="eclatsAChoisir(C.heros[id]) && !C.partie" class="eclats"><b>Un éclat de lueur à choisir</b><button v-for="(e, k) in ECLATS" :key="k" class="fort" :disabled="C.heros[id].eclats.filter((x) => x === k).length >= e.max" @click="$emit('eclat', id, k)">{{ e.nom }}<small>{{ e.texte }}</small></button></div>
-          <div class="gestes"><button v-if="C.heros[id].blessure && !C.partie" :aria-pressed="C.soin === id" @click="$emit('soin', id)">{{ C.soin === id ? 'Annuler le soin' : 'Soigner' }}</button><button :aria-pressed="equipeC.includes(id)" :disabled="!!C.partie || (equipeC.includes(id) ? equipeC.length < 3 : equipeC.length > 3)" @click="$emit('equipe', id)">{{ equipeC.includes(id) ? "Dans l'équipe" : 'Reste au refuge' }}</button></div>
+          <div class="gestes"><button v-if="C.heros[id].blessure && !C.partie" :aria-pressed="C.soin === id" @click="$emit('soin', id)">{{ C.soin === id ? 'Annuler le soin' : 'Soigner' }}</button><button v-if="!enLigne" :aria-pressed="equipeC.includes(id)" :disabled="!!C.partie || (equipeC.includes(id) ? equipeC.length < 3 : equipeC.length > 3)" @click="$emit('equipe', id)">{{ equipeC.includes(id) ? "Dans l'équipe" : 'Reste au refuge' }}</button></div>
         </div></li></ul>
       <p class="note">Un héros relevé pendant une mission perd 1 cœur au départ suivant, un héros resté à terre en perd 2. Ceux qui restent au refuge gagnent la moitié de l'expérience moyenne.</p>
       <details v-if="C.journal.length"><summary>Journal des missions</summary><ul class="journal"><li v-for="(l, i) in C.journal" :key="i">{{ MISSIONS[l.id - 1].titre }} : {{ l.gagne ? 'réussie' : 'échouée' }}, {{ l.n }} héros, {{ l.rondes }} rondes, {{ Math.round(l.s / 60) }} min{{ l.bonus ? ', objectif facultatif rempli' : '' }}</li></ul></details>
@@ -78,17 +80,16 @@ import { MISSIONS, FACULTATIFS } from '~/utils/horde/essai-mission/missions';
 import { DIFFICULTES, HEROS, PRIMES, SECONDAIRES, type Difficulte } from '~/utils/horde/essai-mission/regles';
 import { DUREES, HORDES, minutes, reprises, TAILLES, type Duree, type Foule, type Taille } from '~/utils/horde/essai-mission/plateaux';
 import type { Decor } from '~/utils/horde/essai-mission/biomes';
+import { DECORS, NIVEAUX, PLATEAUX_LIBRES } from '~/utils/horde/essai-mission/choix';
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
-const props = defineProps<{ c: Campagne | null; libre: number; charge: string; lien: (p: string) => string; debut?: 'titre' | 'refuge' }>();
-defineEmits<{ reprend: []; reprendLibre: []; aide: []; oublie: []; part: [id: number]; equipe: [id: string]; soin: [id: string]; voie: [id: string, v: string]; eclat: [id: string, e: string]; difficulte: [d: Difficulte]; neuve: [o: { equipe: string[]; difficulte: Difficulte }]; libre: [o: { carte: string; duree: Duree; foule: Foule; decor: Decor; equipe: string[]; niveau: number; difficulte: Difficulte }] }>();
+const props = defineProps<{ c: Campagne | null; libre: number; charge: string; lien: (p: string) => string; debut?: 'titre' | 'refuge'; /** Le refuge, ouvert par l'hôte depuis le salon en ligne. */ enLigne?: boolean }>();
+defineEmits<{ ligne: []; reprend: []; reprendLibre: []; aide: []; oublie: []; part: [id: number]; equipe: [id: string]; soin: [id: string]; voie: [id: string, v: string]; eclat: [id: string, e: string]; difficulte: [d: Difficulte]; neuve: [o: { equipe: string[]; difficulte: Difficulte }]; libre: [o: { carte: string; duree: Duree; foule: Foule; decor: Decor; equipe: string[]; niveau: number; difficulte: Difficulte }] }>();
 const ids = Object.keys(HEROS), C = computed(() => props.c), vue = ref<'titre' | 'neuve' | 'libre' | 'refuge'>(props.debut ?? 'titre'), equipe = ref(['odalie', 'fournaud', 'isaure']), difficulte = ref<Difficulte>('nuit'), niv = ref(2), choix = ref(0), efface = ref(false);
 const rangee = computed(() => ids.filter((id) => equipe.value.includes(id))), bascule = (id: string) => { equipe.value = equipe.value.includes(id) ? equipe.value.filter((q) => q !== id) : [...equipe.value, id]; };
 const choisie = computed(() => choix.value || Math.min(MISSIONS.length, C.value?.etape ?? 1)), M = computed(() => MISSIONS[choisie.value - 1]), S = computed(() => SECONDAIRES[FACULTATIFS[choisie.value - 1]]), equipeC = computed(() => C.value?.equipe ?? []), blesses = computed(() => Object.values(C.value?.heros ?? {}).some((f) => f.blessure));
 const niv3 = (id: string) => PALIERS.filter((p) => C.value!.heros[id].xp >= p).length;
 const avancee = (id: string) => { const f = C.value!.heros[id], n = prochain(f), bas = niv3(id) < 4 ? PALIERS[niv3(id) - 1] : (n?.a ?? PAS_ECLAT) - PAS_ECLAT; return n ? 100 * (f.xp - bas) / (n.a - bas) : 100; };
 const AFFICHE = ['mouche', 'filandiere', 'conduit', 'escarbille', 'allumeur-noir', 'chaudiere', 'eteigneur', 'mere-suie'];
-const PLATEAUX_LIBRES = [{ id: 'cour', nom: 'La cour du fournil', texte: 'Petit plateau, environ 15 minutes' }, { id: 'place', nom: 'Place de la Fontaine', texte: 'Sept lampes, environ 30 minutes' }];
-const DECORS: Record<Decor, { nom: string; texte: string }> = { melange: { nom: 'Voyage', texte: 'Plusieurs milieux qui se suivent' }, ville: { nom: 'Ville', texte: 'Ruelles, places, boutiques' }, foret: { nom: 'Forêt', texte: 'Sapins, clairières, menhirs' }, lac: { nom: 'Lac', texte: 'Passerelles, phare, pêcheurs' }, campagne: { nom: 'Campagne', texte: 'Ferme, moulin, vergers' }, carriere: { nom: 'Carrière', texte: 'Falaises, mine, cristaux' }, ruines: { nom: 'Ruines', texte: 'Cimetière, abbaye, colonnes' } };
 const decor = ref<Decor>('melange'), carte = ref<string>('quatre'), duree = ref<Duree>('normale'), foule = ref<Foule>('normale'), surMesure = computed(() => (carte.value in TAILLES ? carte.value as Taille : null));
 </script>
 

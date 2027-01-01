@@ -8,12 +8,12 @@
       <section v-if="civil">
         <h3>{{ CIVILS[civil.profil].nom }} <span class="coeurs">{{ '♥'.repeat(civil.pv) }}</span></h3>
         <p>{{ civil.avec ? `Suit ${HEROS[civil.avec].nom}. Rejoignez la croix verte.` : civil.soigne ? "Placez un héros à côté, puis « Escorter »." : "Blessé : soignez-le d'abord." }}{{ civil.garde ? ' À couvert pour cette ronde.' : '' }}</p>
-        <button v-for="o in ordres" :key="o" :class="{ fort: o !== 'Protéger' }" :disabled="occupe" @click="$emit('agir', (x) => aiderCivil(x, o))">{{ o }}<small>1 action</small></button>
+        <button v-for="o in ordres" :key="o" :class="{ fort: o !== 'Protéger' }" :disabled="occupe" @click="$emit('agir', ['civil', o])">{{ o }}<small>1 action</small></button>
       </section>
       <section v-if="suivi" class="bonus" :class="{ fait: v.bonus!.verse }">
         <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.200 7.200 7.800.8-5.900 5.200 1.700 7.800L12 18l-6.800 4 1.700-7.800L1 9l7.800-.8z" /></svg>{{ suivi.fiche.titre }}<small>facultatif</small></h3>
         <p v-if="v.bonus!.verse">Obtenu : {{ v.bonus!.bilan }}</p>
-        <template v-else><p>{{ suivi.fiche.texte }}</p><Avancee :n="suivi.nombre" :sur="suivi.total" /><p class="gain">Gain : {{ suivi.recompense }}</p><button v-for="s in suivi.sites.filter((q) => !q.fait && ici(q.c))" :key="s.i" :disabled="occupe || !!s.raison" @click="$emit('agir', (x) => interagitBonus(x, s.i))"><b>{{ s.marque }}</b> {{ s.raison || s.verbe }}<small v-if="!s.raison">1 action</small></button></template>
+        <template v-else><p>{{ suivi.fiche.texte }}</p><Avancee :n="suivi.nombre" :sur="suivi.total" /><p class="gain">Gain : {{ suivi.recompense }}</p><button v-for="s in suivi.sites.filter((q) => !q.fait && ici(q.c))" :key="s.i" :disabled="occupe || !!s.raison" @click="$emit('agir', ['bonus', s.i])"><b>{{ s.marque }}</b> {{ s.raison || s.verbe }}<small v-if="!s.raison">1 action</small></button></template>
       </section>
       <details v-if="M" class="conseil2"><summary>Conseil</summary>{{ M.conseil }}</details>
     </div>
@@ -27,9 +27,10 @@ import { computed, ref } from 'vue';
 import Avancee from '~/components/Horde/Avancee.vue';
 import { lien } from '~/utils/horde/eteints';
 import { mission } from '~/utils/horde/essai-mission/missions';
+import type { Ordre } from '~/utils/horde/essai-mission/ordres';
 import { plan } from '~/utils/horde/essai-mission/plateaux';
-import { actionsCivil, aiderCivil, allumees, cl, CIVILS, explore, quartierDe, ecart, HEROS, interagitBonus, suiviBonus, type Etat, type Fait } from '~/utils/horde/essai-mission/regles';
-const props = defineProps<{ v: Etat; occupe: boolean }>(); defineEmits<{ agir: [f: (E: Etat) => Fait[]]; va: [c: number] }>();
+import { actionsCivil, allumees, cl, CIVILS, explore, quartierDe, ecart, HEROS, suiviBonus, type Etat } from '~/utils/horde/essai-mission/regles';
+const props = defineProps<{ v: Etat; occupe: boolean }>(); defineEmits<{ agir: [o: Ordre]; va: [c: number] }>();
 const ouvert = ref(true), M = computed(() => mission(props.v)), P = computed(() => plan(props.v.plateau));
 const buts = computed(() => M.value?.buts(props.v) ?? [P.value.reprend ? { texte: 'Quartiers repris', n: props.v.repris?.length ?? 0, sur: P.value.reprend } : { texte: 'Lampes allumées', n: Math.min(P.value.but, allumees(props.v)), sur: P.value.but }, { texte: 'Rondes tenues', n: props.v.tenu, sur: P.value.tenir }]);
 /** Un quartier est connu dès qu'un dixième de ses cases est découvert. */
