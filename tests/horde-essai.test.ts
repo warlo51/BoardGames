@@ -37,7 +37,7 @@ export function joue(mode: NomPlateau, ids: string[], graine: number, prepare?: 
     }
     if (id === 'isaure' && V.length > 1 && P.cases.length && fait(R.pouvoir(E, id, P.cases[0]))) continue;
     if (id === 'fournaud' && P.cases.length && h.actions === 1 && E.ennemis.filter((e) => R.ecart(e.c, h.c) <= 3).length > 2 && E.suie < 15 && fait(R.pouvoir(E, id))) continue;
-    if (V.length && fait(R.attaque(E, id, V.sort((a, b) => a.pv - b.pv)[0].n))) continue;
+    if (V.length && fait(R.attaque(E, id, V.map((e) => ({ e, x: R.exposition(E, id, e.n).allies.length })).sort((a, b) => a.x - b.x || a.e.pv - b.e.pv)[0].e.n))) continue;
     if (R.cachesProches(E, id).some((i) => !E.caches[i].vu) && fait(R.fouille(E, id))) continue;
     const L = R.LAMPES.map((l, i) => ({ c: l.c, i })).filter((l) => !E.lampes[l.i] && !R.tombee(E, l.i) && R.allumees(E) < R.P.but), rang = E.heros.indexOf(h), T = E.heros.find((q) => q.terre && !q.sorti && R.ecart(q.c, h.c) < 7), A = R.atteignables(E, id);
     const K = ROBOT.cherche && h.sac.length < 3 ? R.CACHES.map((c, i) => ({ c, i })).filter((q) => !E.caches[q.i].vu && R.ecart(q.c, h.c) <= 5).sort((a, b) => R.ecart(a.c, h.c) - R.ecart(b.c, h.c))[0] : undefined;

@@ -88,7 +88,7 @@ export const atteint = (a: number, b: number, portee: number) => (portee === 1 ?
 export interface Heros { id: string; c: number; pv: number; terre: number; sorti: boolean; joue: boolean; actions: number; pouvoir: number; bruit: number; sac: Piece[]; perso: Piece[]; main: number; gauche: number; corps: number; change: boolean; sens: 1 | -1; dir: number; pas: { n: number; de: number; tout: boolean } | null; feutre: boolean; sorti2: boolean; xp: number; gains: string[]; englue: number; aveugle: number; fele: boolean; rempart: boolean; essaim: number; commence: boolean; voie: string | null; don: boolean; unique: boolean; bouclier: number; charge: boolean; sourdine: number; regen: number; defi: boolean }
 export interface Ennemi { n: number; t: string; c: number; pv: number; armure: number; res: number[]; repondu: boolean; par: string[]; marque?: { h: string; n: number; r: number }; lent?: number; luciole?: number; rosace?: { h: string; n: number }; attire?: boolean; debut?: number; ebranle?: boolean }
 /** `arme` : une vraie attaque, dont les effets s'appliquent. Un rayon secondaire ou un pouvoir n'en a pas. */
-export interface Jet { faces?: number[]; il?: number; arme: boolean; h: string; e: number; deg: number; de: number; crit: boolean; touche: boolean; force: boolean; suite: [number, number][]; bruit: number }
+export interface Jet { allie?: string; faces?: number[]; il?: number; arme: boolean; h: string; e: number; deg: number; de: number; crit: boolean; touche: boolean; force: boolean; suite: [number, number][]; bruit: number }
 export interface Etat { plateau: NomPlateau; graine: number; hasard: number; ronde: number; suie: number; haut: number; heros: Heros[]; ennemis: Ennemi[]; suivant: number; lampes: boolean[]; cassees: boolean[]; tenu: number; caches: { vu: boolean; p: Piece[] }[]; pieces: number; tient: number[]; vus: number[]; feux: { c: number; h: string }[]; decor: Decor; halos: { c: number; h: string; par: string; pas: number; fin: number }[]; actif: string | null; jet: Jet | null; lueurs: number[]; bruits: { c: number; n: number }[]; vague: Vague | null; tirage: Tirage; cours: EnCours[]; lieux: Lieu[]; derniere: string; difficulte: Difficulte; fin: null | 'gagne' | 'suie' | 'equipe'; compte: { actions: number; jets: number; tues: number; bruit: number; forces: number; repares: number; combines: number; persos: number; fouilles: number; barres: number; trous: number; chutes: number } }
 /** `de` : un héros lance son dé contre un Éteint ; `il` est le nombre à atteindre. */
 /** Une vague annoncée : sa composition et ses entrées ne changent plus. `par` vaut -1 pour une cheminée. */
@@ -391,20 +391,73 @@ function effets(E: Etat, h: Heros, e: Ennemi, mort: boolean, F: Fait[]) {
   if (p.id === 'dard-ruches') { if (mort) { if (r > 1) luit(ici); if (r > 2) voisines(ici).forEach(luit); } else e.luciole = r; }
   if (p.id === 'diapason-fendu') { const b = E.bruits[E.bruits.length - 1], s = second(), va = (q: Ennemi) => { if (!b) { if (r > 2) pousse(E, q, h.c, 1, F); return; } const d = marche(b.c), v = voisines(q.c).filter((c) => libre(E, c) && d[c] < d[q.c])[0]; if (v !== undefined) { const a = q.c; q.c = v; F.push({ t: 'va', q: q.n, chemin: [a, v] }); traverse(E, q, [v], F); } }; if (!mort) va(e); if (r > 1 && s) va(s); }
 }
-export function attaque(E: Etat, id: string, n: number): Fait[] { const h = heros(E, id), e = visables(E, id).find((q) => q.n === n); if (!e || !paie(E, h)) return []; const a = arme(h), claire = lumiere(E, h.c) > 0, suite = enLigne(E, id, e).map((q): [number, number] => [q.n, a.deg]), dx = X(e.c) - X(h.c), dz = Z(e.c) - Z(h.c); h.feutre = false; h.dir = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? 0 : 1) : dz > 0 ? 2 : 3; const son = bruit(E, h, a.bruit), F = tire(E, h, e, a.deg + bonus(E, h, e), son, suite, false, true), l = rangDe(h, 'lunettes-recuit');
+/** Même traversée de grille que voit. Un angle effleuré ne traverse aucune des cases latérales. */
+export function trajetTir(a: number, b: number) {
+  let x=X(a), z=Z(a), ix=0, iz=0;
+  const dx=X(b)-x, dz=Z(b)-z, cases:number[]=[];
+  while(x!==X(b) || z!==Z(b)){
+    const d=(1+2*ix)*Math.abs(dz)-(1+2*iz)*Math.abs(dx);
+    if(d<=0){ x+=Math.sign(dx); ix++; }
+    if(d>=0){ z+=Math.sign(dz); iz++; }
+    cases.push(cl(x,z));
+  }
+  return cases;
+}
+
+export function exposition(E: Etat, id: string, n: number) {
+  installe(E);
+  const h=heros(E,id), a=arme(h), cible=visables(E,id).find(e=>e.n===n);
+  const cases:number[]=[], allies:string[]=[];
+  const zone=a.ligne;
+  if(cible && a.por>=3){
+    if(zone){
+      const dx=Math.sign(X(cible.c)-X(h.c)), dz=Math.sign(Z(cible.c)-Z(h.c));
+      for(let i=1;i<=a.por;i++){
+        const x=X(h.c)+i*dx, z=Z(h.c)+i*dz;
+        if(x<0 || x>=L || z<0 || z>=H || !voit(h.c,cl(x,z))) break;
+        cases.push(cl(x,z));
+      }
+    } else cases.push(...trajetTir(h.c,cible.c));
+    for(const c of cases){
+      const q=E.heros.find(o=>o.c===c && o.id!==id && debout(o));
+      if(q){ allies.push(q.id); if(!zone) break; }
+    }
+  }
+  return {cases,allies,zone};
+}
+
+function impactAllie(E: Etat, id: string, F: Fait[]) {
+  const h=heros(E,id);
+  if(!debout(h)) return;
+  const garde:string[]=[];
+  const n=protections(E,h,h.rempart ? 0 : 1,garde);
+  h.pv=Math.max(0,h.pv-n);
+  F.push({t:'protege',h:id,texte:n ? 'Tir allié −1 PV' : 'Tir allié bloqué'});
+  for(const texte of garde) F.push({t:'protege',h:id,texte});
+  chuteHeros(E,h,F);
+}
+
+export function attaque(E: Etat, id: string, n: number): Fait[] { installe(E); const h = heros(E, id), e = visables(E, id).find((q) => q.n === n); if (!e || !paie(E, h)) return []; const a = arme(h), claire = lumiere(E, h.c) > 0, suite = enLigne(E, id, e).map((q): [number, number] => [q.n, a.deg]), dx = X(e.c) - X(h.c), dz = Z(e.c) - Z(h.c); h.feutre = false; h.dir = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? 0 : 1) : dz > 0 ? 2 : 3; const risque = exposition(E,id,n), son = bruit(E,h,a.bruit), F:Fait[] = [];
+  if(risque.zone) for(const q of risque.allies) impactAllie(E,q,F);
+  F.push(...tire(E,h,e,a.deg+bonus(E,h,e),son,suite,false,true,risque.zone ? undefined : risque.allies[0]));
+  const l = rangDe(h,'lunettes-recuit');
   if (l && claire) { const v = E.ennemis.filter((q) => lumiere(E, q.c) < 0 && ecart(q.c, h.c) <= 2 && !E.vus.includes(q.c)).slice(0, l > 1 ? 2 : 1); v.forEach((q, i) => { E.vus.push(q.c); if (l > 2 && !i) E.lueurs.push(q.c); }); } return F; }
 /** Un raté peut être forcé : le jet attend alors la réponse du joueur. */
-function tire(E: Etat, h: Heros, e: Ennemi, deg: number, sonore: number, suite: [number, number][], force: boolean, arm: boolean): Fait[] {
+function tire(E: Etat, h: Heros, e: Ennemi, deg: number, sonore: number, suite: [number, number][], force: boolean, arm: boolean, allie?: string): Fait[] {
   const F: Fait[] = []; let J = lance(E, h, e, F, arm); const m = e.marque; if (!J.touche && m && m.n > 0 && m.h !== h.id) { m.n--; F.push({ t: 'protege', h: h.id, texte: 'Marque : relance' }); const bis = lance(E, h, e, F, arm, true);
     J = { ...bis, faces: [bis.d, ...J.faces.slice(1)] };
   }
-  if (!J.touche && !force && forcable(h)) { E.jet = { faces: J.faces, il: J.il, arme: arm, h: h.id, e: e.n, deg, de: J.d, crit: false, touche: false, force: false, suite, bruit: sonore }; return F; }
+  if (!J.touche && !force && forcable(h)) { E.jet = { allie, faces: J.faces, il: J.il, arme: arm, h: h.id, e: e.n, deg, de: J.d, crit: false, touche: false, force: false, suite, bruit: sonore }; return F; }
+  if (allie && !J.touche) impactAllie(E,allie,F);
   applique(E, h, e, J, deg, F, !arm); return poursuit(E, h, sonore, suite, F, arm);
 }
 function poursuit(E: Etat, h: Heros, sonore: number, suite: [number, number][], F: Fait[], arm: boolean): Fait[] { while (suite.length) { const [n, deg] = suite.shift()!, e = E.ennemis.find((q) => q.n === n); if (e) return [...F, ...tire(E, h, e, deg, sonore, suite, false, arm && arme(h).ligne)]; } entendu(E, h.c, sonore, F); return F; }
 export function force(E: Etat, oui: boolean): Fait[] {
   const j = E.jet; if (!j) return []; E.jet = null; const h = heros(E, j.h), e = E.ennemis.find((q) => q.n === j.e)!, F: Fait[] = []; let sonore = j.bruit;
-  if (oui) { if (!actif(E, 'cire')) use(h); sonore += bruit(E, h, 1); E.compte.forces++; applique(E, h, e, lance(E, h, e, F, j.arme), j.deg, F, !j.arme); } else applique(E, h, e, { d: j.de, touche: false, crit: false }, j.deg, F, !j.arme);
+  if (oui) { if (!actif(E, 'cire')) use(h); sonore += bruit(E, h, 1); E.compte.forces++;  }
+  const J = oui ? lance(E,h,e,F,j.arme) : { d:j.de,touche:false,crit:false };
+  if (j.allie && !J.touche) impactAllie(E,j.allie,F);
+  applique(E,h,e,J,j.deg,F,!j.arme);
   return poursuit(E, h, sonore, j.suite, F, j.arme);
 }
 
@@ -534,15 +587,22 @@ function blesse(E: Etat, e: Ennemi, vise: Heros, F: Fait[], defi = false) {
   let n = touche ? Math.max(0, base * (crit ? 2 : 1) - (h.rempart ? 1 : 0)) : 0; const garde: string[] = [];
   if (saute) { four!.don = true; garde.push('Interception'); if (n && don(four!, 'fournee', 2)) { n = Math.max(0, n - 2); monte(E, 1, F); } }
   if (defi && n && don(h, 'suie', 2) && lumiere(E, h.c) < 1) { n = Math.max(0, n - 2); garde.push('Le manteau de suie retire 2 dégâts'); }
+  n = protections(E,h,n,garde);
+  if (touche && don(h, 'brasier', 1)) h.charge = true;
+  if (tank && touche) tank.xp++;
+  h.pv = Math.max(0, h.pv - n); F.push({ t: 'coup', de: j, il: Math.max(2, Math.min(6, 4 + lumiere(E, vise.c))), e: e.n, h: h.id, vise: vise.id, touche, crit, degats: n }); for (const texte of garde) F.push({ t: 'protege', h: h.id, texte });
+  if (n) { if (e.t === 'cireux') h.englue = h.joue ? 2 : 1; if (e.t === 'nuee') h.aveugle = h.joue ? 2 : 1; if (h.id === 'isaure' && n >= 4) h.fele = true; }
+  chuteHeros(E,h,F);
+}
+function protections(E: Etat,h: Heros,n: number,garde: string[]) {
   if (n > 1 && (porte(h, 'bouclier-volet') || porte(h, 'volet-phare'))) { n--; garde.push('Le volet retire 1 dégât'); }
   const T = E.heros.find((q) => q.id === 'fournaud' && debout(q)), ta = T && rangDe(T, 'tablier-fonte') ? accessoire(T, 'tablier-fonte') : undefined; if (T && ta && charges(ta) > 0 && (n > 1 || n >= h.pv) && n && (h === T || (ta.rang > 2 && touche4(T.c, h.c)))) { n--; ta.usure++; garde.push('Le tablier retire 1 dégât'); }
   const pl = h.sac.find((q) => q.id === 'plastron-casseroles' && h.corps === q.n); if (n && pl) { const a = Math.min(n, pl.reste!); n -= a; pl.reste! -= a; garde.push(pl.reste ? `Le plastron absorbe ${a}` : 'Le plastron se brise'); if (!pl.reste) retire(h, pl.n); }
   if (n && h.bouclier) { const a = Math.min(n, h.bouclier); n -= a; h.bouclier -= a; garde.push(`Le bouclier absorbe ${a}`); }
   const O = E.heros.find((q) => q.id === 'odalie' && q !== h && debout(q) && don(q, 'lueur', 3) && !q.unique); if (n >= h.pv && O && lumiere(E, h.c) > 0) { n = h.pv - 1; O.unique = true; garde.push('Dernière braise : il reste debout'); }
-  if (touche && don(h, 'brasier', 1)) h.charge = true;
-  if (tank && touche) tank.xp++;
-  h.pv = Math.max(0, h.pv - n); F.push({ t: 'coup', de: j, il: Math.max(2, Math.min(6, 4 + lumiere(E, vise.c))), e: e.n, h: h.id, vise: vise.id, touche, crit, degats: n }); for (const texte of garde) F.push({ t: 'protege', h: h.id, texte });
-  if (n) { if (e.t === 'cireux') h.englue = h.joue ? 2 : 1; if (e.t === 'nuee') h.aveugle = h.joue ? 2 : 1; if (h.id === 'isaure' && n >= 4) h.fele = true; }
+  return n;
+}
+function chuteHeros(E: Etat,h: Heros,F: Fait[]){
   if (!h.pv) { h.terre = 3; h.rempart = false; h.englue = h.aveugle = 0; F.push({ t: 'tombe', h: h.id }); monte(E, 1, F); }
 }
 /** Une Filandière blessée pendant la ronde ne reforme personne. */
