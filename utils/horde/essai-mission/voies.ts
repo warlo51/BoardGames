@@ -1,7 +1,7 @@
 // Les niveaux et les deux voies de chaque héros : des données, aucune règle. La première voie renforce le rôle principal, la seconde ouvre le rôle secondaire.
 export interface Voie { id: string; nom: string; role: string; dons: [nom: string, texte: string][] }
 /** Points d'expérience qui ouvrent les niveaux 1 à 4. */
-export const PALIERS = [0, 8, 22, 42];
+export const PALIERS = [0, 100, 280, 540];
 const DOUBLE: [string, string] = ['Pouvoir doublé', 'Son pouvoir sert deux fois par ronde.'];
 export const VOIES: Record<string, [Voie, Voie]> = {
   odalie: [

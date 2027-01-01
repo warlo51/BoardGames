@@ -2,7 +2,7 @@
 // aux moments utiles : fin de ronde, coup sur un chef, geste sur un lieu. L'avancement vit dans `E.mission`, en JSON comme le reste.
 import { assemble } from './quartiers';
 import { PLATEAUX, type Plateau, type Pose } from './plateaux';
-import { ajouteBonus, allumees, atteint, blesse, bouge, bruit, CHEMINEES, cl, debout, ecart, ENNEMIS, entendu, heros, HEROS, H, installe, L, LAMPES, LG, libre, libreDecor, marche, monte, NIVEAU, onde, P, PAROIS, paie, peut, pose, restantes, voisines, X, Z, type MissionBonus, type Ennemi, type Etat, type Fait, type Heros } from './regles';
+import { ajouteBonus, allumees, atteint, blesse, BOUCHES, bouge, bruit, CHEMINEES, cl, debout, ecart, ENNEMIS, entendu, heros, HEROS, H, installe, L, LAMPES, LG, libre, libreDecor, marche, monte, NIVEAU, onde, P, PAROIS, paie, peut, pose, restantes, voisines, X, Z, type MissionBonus, type Ennemi, type Etat, type Fait, type Heros } from './regles';
 
 /** Un lieu de la mission. `plein` : la case est bloquée tant que le lieu n'est pas fait. `prend` : ce qu'on y charge ; `veut` : ce qu'il faut porter pour agir. */
 export interface Site { c: number; nom: string; verbe: string; signe: string; actions: 1 | 2; bruit: number; fait: boolean; plein?: boolean; prend?: string; veut?: string; etape?: number; modele?: string; apres?: string; tour?: number; fois?: number }
@@ -47,12 +47,14 @@ PLATEAUX['m7'] = assemble([['quai', 'place'], ['lilas', 'ecole']], { nom: 'La pl
 PLATEAUX['m8'] = grandFoyer();
 
 export const MISSIONS: Mission[] = [
-  { id: 1, titre: 'La cour du fournil', lieu: 'Cour du fournil', plateau: 'cour', lampes: true,
+  { id: 1, titre: 'La cour du fournil', lieu: 'Cour du fournil', plateau: 'cour', dose: [-0.7, -0.4, 0.25], lampes: true,
     avant: "Saint-Loup s'est éteinte en une nuit. Il reste une lampe, celle du fournil, et ceux qui se serrent autour. Dehors, des silhouettes de suie tournent dans la cour. Rallumez ce que vous pouvez : tant qu'il y a de la lumière, elles hésitent.",
     apres: "La cour tient. Au matin, une voix a crié depuis le marché : il reste des vivres sous la halle, et personne pour aller les chercher.",
-    but: 'Avoir quatre lampes allumées, puis tenir trois rondes.', conseil: 'Avance groupé, et rallume une lampe avant de te battre : la lumière fait toucher plus souvent.', surprise: 'Le four se réveille quand la deuxième lampe brûle.',
+    but: 'Avoir quatre lampes allumées, puis tenir quatre rondes.', conseil: 'Avance groupé, et rallume une lampe avant de te battre : la lumière fait toucher plus souvent.', surprise: "Le four se réveille quand la deuxième lampe brûle. À trois et quatre héros, la troisième attire un Éteigneur.",
     prepare() {}, buts: (E) => [{ texte: 'Lampes allumées', n: Math.min(P.but, allumees(E)), sur: P.but }, { texte: 'Rondes tenues', n: E.tenu, sur: P.tenir }],
-    ronde(E, F) { if (allumees(E) >= 2 && une(E, 'four')) { F.push(dit('Le four gronde : une Escarbille saute de la cheminée !')); surgit(E, 'escarbille', P.cheminees.map(([x, z]) => cl(x, z))[0], F); } } },
+    ronde(E, F) { if (allumees(E) >= 2 && une(E, 'four')) { F.push(dit('Le four gronde : une Escarbille saute de la cheminée !')); surgit(E, 'escarbille', P.cheminees.map(([x, z]) => cl(x, z))[0], F); }
+      // à trois et quatre, la troisième lampe attire ceux qui les éteignent
+      if (E.heros.length > 2 && allumees(E) >= 3 && une(E, 'eteigneur')) { F.push(dit("Trop de lumière : un Éteigneur entre dans la cour. Il va droit sur la lampe la plus proche !")); const i = (E.graine >>> 3) % BOUCHES.length; surgit(E, 'eteigneur', BOUCHES[i].c, F); if (E.heros.length > 3) surgit(E, 'escarbille', BOUCHES[(i + 1) % BOUCHES.length].c, F); } } },
   { id: 2, titre: 'Le marché couvert', lieu: 'Marché couvert', plateau: 'm2', dose: [-0.9, 0.25, 0.6],
     avant: "Les Éteints dorment debout sous la halle, au milieu des étals. La nourriture de la ville est là, à portée de main. Entrez à pas de loup, chargez les caisses, et ne sonnez la cloche de personne.",
     apres: "On a mangé, ce soir. Et on a compté. Il manque Lison, la petite du souffleur de verre. Quelqu'un l'a vue courir vers l'école.",
@@ -153,7 +155,7 @@ export function gestes(E: Etat): { i: number; s: Site; raison: string }[] {
 const surPont = (c: number, q: number) => !NIVEAU[c] && [6, 7].includes(Z(c)) && [2, 3].includes(X(c) - 11 * q);
 export function interagis(E: Etat, i: number): Fait[] {
   installe(E); const M = E.mission, g = gestes(E).find((q) => q.i === i); if (!M || !g || g.raison) return []; const h = heros(E, E.actif!), s = g.s, F: Fait[] = []; for (let k = 0; k < s.actions; k++) paie(E, h); if (s.bruit) { const n = bruit(E, h, s.bruit); entendu(E, h.c, n, F); }
-  if (s.prend) M.porte[h.id] = s.prend; if (s.veut) delete M.porte[h.id]; if (s.fois === undefined) s.fait = true; else s.fois++; F.push({ t: 'geste', h: h.id, c: s.c }); mission(E)!.geste?.(E, s, h, F); cases(E); h.xp++; if (E.suie > 0 && M.id > 1) { E.suie--; F.push({ t: 'suie', n: E.suie }); } verifie(E, F); return F;
+  if (s.prend) M.porte[h.id] = s.prend; if (s.veut) delete M.porte[h.id]; if (s.fois === undefined) s.fait = true; else s.fois++; F.push({ t: 'geste', h: h.id, c: s.c }); mission(E)!.geste?.(E, s, h, F); cases(E); h.xp += 10; if (E.suie > 0 && M.id > 1) { E.suie--; F.push({ t: 'suie', n: E.suie }); } verifie(E, F); return F;
 }
 /** Un héros qui tombe lâche ce qu'il porte : n'importe qui peut le ramasser. */
 export function lache(E: Etat, h: Heros, F: Fait[]) { const M = E.mission, o = M?.porte[h.id]; if (!M || !o) return; delete M.porte[h.id]; M.sites.push(site(h.c, `Lâché par ${HEROS[h.id].nom}`, 'Ramasser', '●', { prend: o, modele: o === 'vivres' ? 'vivres' : 'cageots' })); F.push(dit(`${HEROS[h.id].nom} lâche ${OBJETS[o].un}.`)); }

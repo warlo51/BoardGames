@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import * as C from '../utils/horde/essai-mission/campagne.ts';
 import * as R from '../utils/horde/essai-mission/regles.ts';
 import { MISSIONS } from '../utils/horde/essai-mission/missions.ts';
-import { VOIES } from '../utils/horde/essai-mission/voies.ts';
+const { HEROS } = R;
+import { PALIERS, VOIES } from '../utils/horde/essai-mission/voies.ts';
 import { finit } from './horde-robot.ts';
 const N = +(process.argv[2] ?? 2), EQ = [['odalie', 'fournaud'], ['isaure', 'grimaud', 'aubeline'], ['odalie', 'fournaud', 'ambroise', 'aubeline']], T: Record<string, { j: number; g: number; r: number }> = {};
 for (let k = 0; k < N; k++) for (const eq of EQ) {
@@ -21,3 +22,9 @@ if (process.argv[2]) for (const m of MISSIONS) console.log('mission', m.id, EQ.m
 // une sauvegarde abîmée ne casse rien
 for (const t of [null, '', '{', '{"v":2}', '{"v":1,"etape":3}', JSON.stringify({ ...C.nouvelleCampagne(['odalie', 'fournaud'], 'nuit'), equipe: ['odalie'] })]) assert.equal(C.relit(t), null);
 console.log('campagne : tout est vérifié');
+// l'ancienne échelle d'expérience : même niveau, même nombre d'éclats, jamais converti deux fois ; une mission perdue garde l'expérience
+{
+  const A = [0, 7, 8, 21, 22, 41, 42, 54, 66, 110], ids = Object.keys(HEROS), niv = (xp: number, V: number[]) => V.filter((p) => xp >= p).length;
+  for (const xp of A) { const c = C.nouvelleCampagne(ids.slice(0, 2), 'nuit'); delete c.echelle; c.heros[ids[0]].xp = xp; const r = C.relit(JSON.stringify(c))!, f = r.heros[ids[0]]; assert.equal(niv(f.xp, PALIERS), niv(xp, [0, 8, 22, 42])); assert.equal(C.eclatsAChoisir(f), Math.min(5, Math.max(0, Math.floor((xp - 42) / 12)))); assert.equal(C.relit(JSON.stringify(r))!.heros[ids[0]].xp, f.xp); }
+  const c = C.nouvelleCampagne(ids.slice(0, 2), 'nuit'), E = C.depart(c, 1, 5); E.heros[0].xp = 130; E.fin = 'suie' as never; C.bilan(c, E, 0); assert.equal(c.heros[ids[0]].xp, 130);
+}

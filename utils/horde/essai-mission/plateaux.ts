@@ -30,7 +30,7 @@ const rang = (n: number, f: (i: number) => Case) => Array.from({ length: n }, (_
 const pave = (x0: number, z0: number, w: number, h: number) => rang(w * h, (i) => [x0 + (i % w), z0 + Math.floor(i / w)]);
 
 const cour: Plateau = {
-  nom: 'La cour du fournil', intro: 'Petit plateau, partie courte.', l: 14, h: 10, but: 4, tenir: 3, reglage: { depart: 6, debut: 2, vague: 2 },
+  nom: 'La cour du fournil', intro: 'Petit plateau, partie courte.', l: 14, h: 10, but: 4, tenir: 4, reglage: { depart: 6, debut: 2, vague: 2 },
   lampes: [{ ou: [7, 5], allumee: true, modele: 'socle', tour: 0 }, { ou: [4, 0], modele: 'socle', tour: 0 }, { ou: [12, 1], modele: 'crosse', tour: 180 }, { ou: [2, 8], modele: 'crosse', tour: 0 }, { ou: [9, 3], cassee: true, modele: 'crosse', tour: 0 }],
   cheminees: [[1, 0], [10, 9]], caches: [{ ou: [0, 2], modele: 'cageots', tour: 90 }, { ou: [8, 0], modele: 'cour-caisses', tour: 0, dx: 0.25 }, { ou: [13, 8], modele: 'tas-bagages', tour: -90 }, { ou: [5, 9], modele: 'coffre-lueurs', tour: 180 }],
   bouches: [{ ou: [0, 5], nom: "l'ouest" }, { ou: [13, 5], nom: "l'est" }, { ou: [6, 0], nom: 'le nord' }],

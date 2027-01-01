@@ -35,7 +35,7 @@
     <!-- refuge : la mission suivante, l'équipe, l'infirmerie -->
     <div v-else-if="C" class="page refuge">
       <header><h2>Le refuge</h2><div><button @click="$emit('aide')">Comment jouer</button><button @click="vue = 'titre'">Accueil</button></div></header>
-      <p v-if="C.dernier" class="retour" role="status"><b>{{ MISSIONS[C.dernier.id - 1].titre }} : {{ C.dernier.gagne ? 'réussie.' : 'échouée.' }}</b> {{ C.dernier.gagne ? MISSIONS[C.dernier.id - 1].apres : C.defaites > 1 ? 'Deux échecs de suite : toute l’équipe a pris le temps de se soigner.' : 'L’équipe garde la moitié de l’expérience gagnée et peut repartir tout de suite.' }}</p>
+      <p v-if="C.dernier" class="retour" role="status"><b>{{ MISSIONS[C.dernier.id - 1].titre }} : {{ C.dernier.gagne ? 'réussie.' : 'échouée.' }}</b> {{ C.dernier.gagne ? MISSIONS[C.dernier.id - 1].apres : C.defaites > 1 ? 'Deux échecs de suite : toute l’équipe a pris le temps de se soigner.' : 'L’équipe garde l’expérience gagnée et peut repartir tout de suite.' }}</p>
       <div class="colonnes">
         <ol class="chemin" aria-label="Les huit missions"><li v-for="m in MISSIONS" :key="m.id"><button :aria-pressed="choisie === m.id" :disabled="m.id > C.etape" :class="{ faite: m.id < C.etape, ici: m.id === C.etape }" @click="choix = m.id"><i>{{ m.id < C.etape ? '✓' : m.id }}</i><b>{{ m.id > C.etape ? 'Mission à venir' : m.titre }}</b><small>{{ m.lieu }}</small></button></li></ol>
         <article class="ordre">
@@ -66,7 +66,7 @@
 <script setup lang="ts">
 // L'accueil de Horde : titre, composition de l'équipe, refuge entre deux missions. Aucune règle ici.
 import { computed, ref } from 'vue';
-import { ECLATS, eclatsAChoisir, finie, prochain, pvDepart, type Campagne } from '~/utils/horde/essai-mission/campagne';
+import { ECLATS, PAS_ECLAT, eclatsAChoisir, finie, prochain, pvDepart, type Campagne } from '~/utils/horde/essai-mission/campagne';
 import { imageDe, nomDe } from '~/utils/horde/essai-mission/equipement';
 import { MISSIONS, FACULTATIFS } from '~/utils/horde/essai-mission/missions';
 import { DIFFICULTES, HEROS, PRIMES, SECONDAIRES, type Difficulte } from '~/utils/horde/essai-mission/regles';
@@ -77,7 +77,7 @@ const ids = Object.keys(HEROS), C = computed(() => props.c), vue = ref<'titre' |
 const rangee = computed(() => ids.filter((id) => equipe.value.includes(id))), bascule = (id: string) => { equipe.value = equipe.value.includes(id) ? equipe.value.filter((q) => q !== id) : [...equipe.value, id]; };
 const choisie = computed(() => choix.value || Math.min(MISSIONS.length, C.value?.etape ?? 1)), M = computed(() => MISSIONS[choisie.value - 1]), S = computed(() => SECONDAIRES[FACULTATIFS[choisie.value - 1]]), equipeC = computed(() => C.value?.equipe ?? []), blesses = computed(() => Object.values(C.value?.heros ?? {}).some((f) => f.blessure));
 const niv3 = (id: string) => PALIERS.filter((p) => C.value!.heros[id].xp >= p).length;
-const avancee = (id: string) => { const f = C.value!.heros[id], n = prochain(f), bas = niv3(id) < 4 ? PALIERS[niv3(id) - 1] : (n?.a ?? 12) - 12; return n ? 100 * (f.xp - bas) / (n.a - bas) : 100; };
+const avancee = (id: string) => { const f = C.value!.heros[id], n = prochain(f), bas = niv3(id) < 4 ? PALIERS[niv3(id) - 1] : (n?.a ?? PAS_ECLAT) - PAS_ECLAT; return n ? 100 * (f.xp - bas) / (n.a - bas) : 100; };
 const AFFICHE = ['mouche', 'filandiere', 'conduit', 'escarbille', 'allumeur-noir', 'chaudiere', 'eteigneur', 'mere-suie'];
 const PLATEAUX_LIBRES = [{ id: 'cour', nom: 'La cour du fournil', texte: 'Petit plateau, environ 15 minutes' }, { id: 'place', nom: 'Place de la Fontaine', texte: 'Sept lampes, environ 30 minutes' }, { id: 'hasard', nom: 'Quatre quartiers', texte: 'Le grand plateau, tiré au hasard, avec des étages' }];
 </script>

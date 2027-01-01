@@ -282,7 +282,8 @@ export const entendu = (E: Etat, c: number, n: number, F: Fait[]) => { if (n < 2
 /** Les Éteints qui répondraient à un bruit : ceux qui l'entendent et n'ont pas encore répondu cette ronde. */
 export const entendent = (E: Etat, c: number, n: number) => { if (!n) return []; const d = onde(c); return E.ennemis.filter((e) => !e.repondu && d[e.c] <= n * ouie(E)); };
 export const bruit = (E: Etat, h: Heros, n: number) => { const k = Math.min(n, h.sourdine); h.sourdine -= k; n -= k; h.bruit += n; E.compte.bruit += n; return n; };
-export const gain = (h: Heros, cle: string) => { if (!h.gains.includes(cle)) { h.gains.push(cle); h.xp++; } };
+/** L'expérience tombe tout de suite : 10 par point de valeur d'un Éteint vaincu, 10 par aide, 3 par cœur rendu. Une aide de chaque sorte par ronde. */
+export const gain = (h: Heros, cle: string, n = 10) => { if (!h.gains.includes(cle)) { h.gains.push(cle); h.xp += n; } };
 export const essaimPerdu = (E: Etat, h: Heros) => h.id === 'aubeline' && h.essaim >= E.ronde;
 export const pasDe = (h: Heros) => Math.max(1, HEROS[h.id].pas - (h.englue ? 2 : 0));
 
@@ -427,7 +428,7 @@ function applique(E: Etat, h: Heros, e: Ennemi, J: { d: number; touche: boolean;
   if (J.touche && arm) effets(E, h, e, mort, F);
 }
 function tue(E: Etat, e: Ennemi, h?: Heros) {
-  E.ennemis.splice(E.ennemis.indexOf(e), 1); E.compte.tues++; if(E.bonus?.mission==='lilas') verseBonus(E); verifie(E, []); if (h) h.xp += ENNEMIS[e.t].val; for (const p of e.par) if (p !== h?.id) heros(E, p).xp++;
+  E.ennemis.splice(E.ennemis.indexOf(e), 1); E.compte.tues++; if(E.bonus?.mission==='lilas') verseBonus(E); verifie(E, []); if (h) h.xp += 10 * ENNEMIS[e.t].val; for (const p of e.par) if (p !== h?.id) heros(E, p).xp += 10;
   const pres = E.ennemis.find((q) => touche4(q.c, e.c)); if (e.marque && e.marque.r > 2 && pres && e.marque.n > 0) pres.marque = { ...e.marque, r: 2 };
   if (e.luciole && e.luciole > 1) E.lueurs.push(e.c, ...(e.luciole > 2 ? voisines(e.c).filter(libreDecor) : []));
 }
@@ -552,7 +553,7 @@ export function butin(E: Etat, h: Heros, lieu: Piece[]): Piece | null {
 }
 export const aRelever = (E: Etat, id: string) => E.heros.filter((a) => a.terre && !a.sorti && touche4(heros(E, id).c, a.c));
 export function releve(E: Etat, id: string): Fait[] { const h = heros(E, id), [a] = aRelever(E, id); if (!a || !paie(E, h)) return []; a.terre = 0; a.releveCetteMission=true; a.pv = 3; gain(h, 'releve'); return [{ t: 'releve', h: a.id, par: id }]; }
-const soigne = (E: Etat, h: Heros, a: Heros, n: number, F: Fait[], pouvoir = false) => { const v = Math.min(pvMax(a), a.pv + n) - a.pv; a.pv += v; a.fele = false; if (v >= 3) gain(h, 'soin'); F.push({ t: 'soin', h: a.id, par: h.id, n: v, pouvoir }); };
+const soigne = (E: Etat, h: Heros, a: Heros, n: number, F: Fait[], pouvoir = false) => { const v = Math.min(pvMax(a), a.pv + n) - a.pv; a.pv += v; a.fele = false; if (v >= 1) gain(h, 'soin', Math.min(12, 3 * Math.round(v))); F.push({ t: 'soin', h: a.id, par: h.id, n: v, pouvoir }); };
 /** Bocal : un voisin ou soi-même. Grelots et huile : une case. Cire : l'arme tenue. */
 export function objet(E: Etat, id: string, n: number, cible?: string | number): Fait[] {
   const h = heros(E, id), p = h.sac.find((q) => q.n === n), F: Fait[] = []; if (!p) return F; const a = typeof cible === 'string' ? heros(E, cible) : h;
@@ -652,7 +653,7 @@ export function blesse(E: Etat, e: Ennemi, vise: Heros, F: Fait[], defi = false)
   if (defi && n && don(h, 'suie', 2) && lumiere(E, h.c) < 1) { n = Math.max(0, n - 2); garde.push('Le manteau de suie retire 2 dégâts'); }
   n = protections(E,h,n,garde);
   if (touche && don(h, 'brasier', 1)) h.charge = true;
-  if (tank && touche) tank.xp++;
+  if (tank && touche) tank.xp += 10;
   h.pv = Math.max(0, h.pv - n); F.push({ t: 'coup', de: j, il: Math.max(2, Math.min(6, 4 + lumiere(E, vise.c))), e: e.n, h: h.id, vise: vise.id, touche, crit, degats: n }); for (const texte of garde) F.push({ t: 'protege', h: h.id, texte });
   if (n) { if (e.t === 'cireux') h.englue = h.joue ? 2 : 1; if (e.t === 'nuee') h.aveugle = h.joue ? 2 : 1; if (h.id === 'isaure' && n >= 4) h.fele = true; }
   chuteHeros(E,h,F);
@@ -707,7 +708,7 @@ export const SECONDAIRES = {
   fontaine: {lieu:'Sous la fontaine', titre:'Le silence de Mère-Suie', texte:'Scellez les deux évents avec des héros dont le bruit actuel est nul.', verbes:['Sceller l’évent','Sceller l’évent'], mode:'silence', gain:'suie'},
 } as const;
 export type MissionBonus = keyof typeof SECONDAIRES;
-export const PRIMES = {armure:'+1 bouclier par héros debout',xp:'+1 XP par héros debout',suie:'−2 suie, minimum 0'};
+export const PRIMES = {armure:'+1 bouclier par héros debout',xp:'+10 d’expérience par héros debout',suie:'−2 suie, minimum 0'};
 export interface ObjectifBonus {
   mission:MissionBonus; cases:number[]; faits:number[]; premier?:string; ronde:number;
   depart:number; verse:boolean; bilan?:string;
@@ -763,7 +764,7 @@ function verseBonus(E:Etat){
   b.verse=true;
   const equipe=E.heros.filter(debout);
   if(fiche.gain==='armure') for(const h of equipe) h.bouclier++;
-  if(fiche.gain==='xp') for(const h of equipe) h.xp++;
+  if(fiche.gain==='xp') for(const h of equipe) h.xp+=10;
   if(fiche.gain==='suie'){
     b.bilan='−'+Math.min(2,E.suie)+' suie';
     E.suie=Math.max(0,E.suie-2);

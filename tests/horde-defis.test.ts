@@ -47,7 +47,7 @@ for(const id of missions){
   assert.equal(suivi.nombre,suivi.total);
   if(suivi.fiche.gain==='armure')assert.deepEqual(E.heros.map(h=>h.bouclier),[1,1]);
   if(suivi.fiche.gain==='suie')assert.equal(E.suie,suie-2);
-  if(id==='marche')assert.deepEqual(E.heros.map(h=>h.xp),[1,1]);
+  if(id==='marche')assert.deepEqual(E.heros.map(h=>h.xp),[10,10]);
   const C=copie(E);
   assert.equal(R.ajouteBonus(C,id,C.bonus!.cases),false);
   for(let i=0;i<3;i++){
