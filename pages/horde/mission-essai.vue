@@ -8,7 +8,7 @@
 
     <template v-if="V && ecran === 'jeu'">
       <header>
-        <p class="but"><b>Objectif</b> {{ allumees(V) }} lampe{{ allumees(V) > 1 ? 's' : '' }} allumée{{ allumees(V) > 1 ? 's' : '' }} sur {{ PLATEAUX[V.plateau].but }}, puis tenir {{ PLATEAUX[V.plateau].tenir }} rondes. <span class="points" :title="`${V.tenu} ronde(s) tenue(s)`"><i v-for="n in PLATEAUX[V.plateau].tenir" :key="n" :class="{ plein: n <= V.tenu }" /></span></p>
+        <p class="but"><b>{{ exercice ? 'Exercice · non sauvegardé' : 'Objectif' }}</b> {{ allumees(V) }} lampe{{ allumees(V) > 1 ? 's' : '' }} allumée{{ allumees(V) > 1 ? 's' : '' }} sur {{ PLATEAUX[V.plateau].but }}, puis tenir {{ PLATEAUX[V.plateau].tenir }} rondes. <span class="points" :title="`${V.tenu} ronde(s) tenue(s)`"><i v-for="n in PLATEAUX[V.plateau].tenir" :key="n" :class="{ plein: n <= V.tenu }" /></span></p>
         <div class="suie" :title="`Suie : ${V.suie} sur ${SUIE_MAX}`"><span>Suie <b>{{ V.suie }}</b>/{{ SUIE_MAX }}</span><div><i :style="{ width: `${Math.min(100, 5 * V.suie)}%` }" /><em v-for="q in [25, 50, 75]" :key="q" :style="{ left: `${q}%` }" :class="{ passe: V.haut >= q / 5 }" /></div><small>{{ V.vague ? SUIE_DIT[Math.min(3, Math.floor(V.haut / 5))] : `Prochaine vague à ${(V.haut >> 1) * 2 + 2}` }}</small></div>
         <div v-if="V.vague" class="prochaine" :class="{ bientot: V.vague.quand <= V.ronde }" :title="VAGUES[V.vague.id].texte"><p><b>{{ VAGUES[V.vague.id].nom }}</b><small>{{ V.vague.quand <= V.ronde ? 'En fin de ronde' : 'À la ronde suivante' }}, {{ parOu }}</small></p><span v-for="q in troupe(V.vague)" :key="q.t" :title="`${q.n} × ${ENNEMIS[q.t].nom}`"><img :src="lien(`ennemis/${q.t}-visage`)" :alt="ENNEMIS[q.t].nom"><b>{{ q.n }}</b></span></div>
         <p class="ronde">Ronde <b>{{ V.ronde }}</b><small>{{ duree }}</small></p>
@@ -28,6 +28,17 @@
         <i class="cadre suie-cadre" :style="SUIE" /><button class="ferme" aria-label="Fermer" @click="cibleN = null">×</button>
       </aside>
 
+      <dialog ref="sortie" class="sortie" aria-labelledby="titre-sortie" @close="destination = null">
+        <template v-if="contact && h && destination !== null">
+          <small>{{ HEROS[h.id].nom }} · {{ contact.proches }} Éteints au contact</small>
+          <h2 id="titre-sortie">{{ contact.seuil ? 'Tenter une percée ?' : 'Se désengager ?' }}</h2>
+          <p v-if="contact.couvert">Rempart neutralise une menace.</p>
+          <p v-if="contact.seuil">Sur {{ contact.seuil }} ou plus, avance pour 2 actions. En cas d’échec, reste sur place et perds 1 action.</p>
+          <p v-else>Le déplacement coûte 2 actions. Il t’en restera {{ restantes(V, h) - contact.cout }}.</p>
+          <div><button autofocus @click="sortie?.close()">Annuler</button>
+            <button class="fort" @click="confirmeSortie">{{ contact.seuil ? 'Lancer le dé · 4+' : 'Avancer · 2 actions' }}</button></div>
+        </template>
+      </dialog>
       <section v-if="V.jet && !occupe" class="jet" role="alertdialog" aria-label="Attaque ratée">
         <h2>Raté · {{ (V.jet.faces ?? [V.jet.de]).join(' · ') }}</h2><p>Forcer l’arme relance tous les dés une fois. Elle prend une marque d'usure et l'attaque fait 1 bruit de plus.</p>
         <div><button class="fort" @click="agir((E) => force(E, true))">Forcer<small>{{ chanceJet }} % de toucher</small></button><button @click="agir((E) => force(E, false))">Laisser</button></div>
@@ -71,6 +82,13 @@
         <p v-if="conseil && !V.jet && !cible && !sac" class="conseil"><span>{{ conseil }}</span><button @click="ferme">Compris</button></p>
         <div v-if="h" class="plaque">
           <p class="etat"><b>{{ HEROS[h.id].nom }}</b> <span class="jetons" role="img" :aria-label="`${restantes(V, h)} actions`"><i v-for="n in ACTIONS" :key="n" :class="{ plein: n <= restantes(V, h) }" /></span><span class="puce" :class="`l${lumiere(V, h.c) + 1}`" :title="`Avec cette arme, ${viseDes(h, lumiere(V, h.c)).chance} % de toucher avant bonus sur une case pareille, on te touche à ${chance(-lumiere(V, h.c))} %`">{{ LUM[(caseVue ?? 0) + 1] }} : arme {{ viseDes(h, caseVue ?? 0).chance }} %, on te touche à {{ chance(-(caseVue ?? 0)) }} %</span><span class="puce" :class="{ ouie: ecoute.n }">{{ occupe ? (h.bruit ? `Bruit ${h.bruit}` : 'Aucun bruit') : phraseBruit(ecoute.n) }}</span><span v-if="h.charge" class="puce bon">Prochaine touche +2</span><span v-if="h.bouclier" class="puce bon">Bouclier {{ h.bouclier }}</span><span v-if="h.sourdine" class="puce bon">Fumée : -{{ h.sourdine }} bruit</span><span v-if="h.regen" class="puce bon">+1 cœur, encore {{ h.regen }} ronde{{ h.regen > 1 ? 's' : '' }}</span><span v-if="h.englue" class="puce mal">Englué</span><span v-if="h.aveugle" class="puce mal">Aveuglé</span><span v-if="h.fele" class="puce mal">Bras fêlé</span><span v-if="essaimPerdu(V, h)" class="puce mal">Essaim dispersé</span></p>
+          <p v-if="contact?.proches && !occupe && !vise && !V.jet" class="pression" role="status">
+            <b>{{ contact.seuil ? 'Encerclé' : contact.pression ? 'Engagé' : 'Protégé' }}</b>
+            · {{ contact.proches }} au contact{{ contact.couvert ? ' − 1 (Rempart)' : '' }}
+            · {{ contact.pas }} pas · {{ contact.cout }} action{{ contact.cout > 1 ? 's' : '' }}{{ contact.seuil ? ' · jet 4+' : '' }}
+            <span v-if="restantes(V, h) < contact.cout"> · Actions insuffisantes</span>
+            <span v-else-if="!contact.issue"> · Aucun passage libre</span>
+          </p>
           <p v-if="vise !== null || h.pas || !restantes(V, h)" class="consigne">{{ consigne }}</p>
           <div class="gestes-ici">
             <button v-if="lampe" class="fort" :disabled="occupe || !libre || restantes(V, h) < lampe.actions" @click="agir((E) => allume(E, E.actif!))" @pointerenter="survolBruit = lampe.bruit" @pointerleave="survolBruit = 0">{{ lampe.actions > 1 ? 'Réparer' : 'Rallumer' }}<small>{{ lampe.actions > 1 ? '2 actions, bruit 1' : bruitDe(0) }}</small></button>
@@ -118,6 +136,8 @@
       <div><button class="ferme" aria-label="Fermer" @click="aide = false">×</button><h2>Les règles en bref</h2>
         <ul><li><b>But :</b> rallume le nombre de lampes demandé, puis finis trois rondes sans qu'il redescende. Tu perds si la suie arrive à 20 ou si plus aucun héros n'est debout.</li>
           <li><b>Un tour :</b> choisis un héros à gauche, puis touche une case turquoise pour avancer, un ennemi pour l'attaquer, ou une carte de sa main. Passe la souris sur une carte pour lire ce qu'elle fait. Termine avec « Finir le tour ».</li>
+          <li><b>Engagement :</b> compte les Éteints sur les quatre cases voisines au départ, hors murs et barricades. Un ou plusieurs retirent un pas (minimum un). Dès deux, avancer coûte deux actions. Dès trois, il faut aussi réussir un 4+ au dé. Un échec coûte une action sans bouger. Sans passage libre, repousse ou élimine un ennemi.</li>
+          <li><b>Couverture :</b> le Rempart de Fournaud retire une menace à chaque allié voisin. Les cheminées et les pas gratuits de Grimaud gardent leur coût habituel.</li>
           <li><b>Bruit :</b> chaque point s'entend à 3 cases. Dès que le héros finit son tour, les Éteints qui ont entendu avancent et frappent. La zone bleue et les « ! » les montrent avant que tu agisses. Une boîte à grelots les envoie ailleurs.</li>
           <li><b>Intentions :</b> chaque Éteint affiche ce qu'il fera en fin de ronde : le héros qu'il vise et ses dégâts, ou la lampe en danger. Déplace-toi, bloque-le ou vaincs-le pour changer la suite. Clique sur lui pour voir son chemin en rouge et la façon de le battre. Un bruit peut le faire agir plus tôt.</li>
           <li><b>Lumière :</b> une cible éclairée est plus facile à toucher pour les héros (seuil −1), une cible dans le noir est plus difficile à toucher (+1). Pour les Éteints, c’est l’inverse.</li>
@@ -147,7 +167,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
 import { COMMUNS, estArme, imageDe, nomDe, PERSOS, RANGS, RECETTES, type Piece } from '~/utils/horde/essai-mission/equipement';
 import { PLATEAUX, type NomPlateau } from '~/utils/horde/essai-mission/plateaux';
-import { viseDes, probabilite, salve, DIFFICULTES, type Difficulte, type Vague, intentions, type Intention, aChoisir, bonus, bruitPrevu, geleePrete, niveau, prendVoie, COUTS, installe, travaille, travaux, type Travail, arme, casesHuile, combinaisons, combine, donne, enLigne, enMain, inverse, laisse, pasLibres, rangDe, recule, receveurs, tient, ACTIONS, allume, allumees, aRelever, attaque, atteignables, avance, BOUCHES, cachesProches, chance, charge, choisit, ciblesPouvoir, coutLampe, degats, debout, ELEMENTS, ENNEMIS, entendent, essaimPerdu, force, fouille, HEROS, LAMPES, lampesProches, libreDecor, lumiere, modifie, nouvelle, objet, peut, pouvoir, releve, restantes, SUIE_MAX, termine, VAGUES, visables, voisines, ecart, type Etat, type Fait, type Heros } from '~/utils/horde/essai-mission/regles';
+import { engagement, viseDes, probabilite, salve, DIFFICULTES, type Difficulte, type Vague, intentions, type Intention, aChoisir, bonus, bruitPrevu, geleePrete, niveau, prendVoie, COUTS, installe, travaille, travaux, type Travail, arme, casesHuile, combinaisons, combine, donne, enLigne, enMain, inverse, laisse, pasLibres, rangDe, recule, receveurs, tient, ACTIONS, allume, allumees, aRelever, attaque, atteignables, avance, BOUCHES, cachesProches, chance, charge, choisit, ciblesPouvoir, coutLampe, degats, debout, ELEMENTS, ENNEMIS, entendent, essaimPerdu, force, fouille, HEROS, LAMPES, lampesProches, libreDecor, lumiere, modifie, nouvelle, objet, peut, pouvoir, releve, restantes, SUIE_MAX, termine, VAGUES, visables, voisines, ecart, type Etat, type Fait, type Heros } from '~/utils/horde/essai-mission/regles';
 useHead({ title: "Horde, mission d'essai", meta: [{ name: 'robots', content: 'noindex' }] });
 type Scene = Awaited<ReturnType<typeof import('~/utils/horde/essai-mission/scene').creerScene>>; interface Bilan { mode: string; n: number; gagne: boolean; rondes: number; s: number }
 const lien = (p: string) => `/horde/eteints/${p}.webp`, fr = (n: number) => String(Math.round(n * 100) / 100).replace('.', ','), temps = (s: number) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -156,6 +176,19 @@ const toile = ref<HTMLCanvasElement>(), calque = ref<HTMLElement>(), chargement 
 /** V : la partie telle qu'elle est montrée. E avance d'abord, V suit quand l'animation est finie. */
 const V = shallowRef<Etat | null>(null), scene = shallowRef<Scene>(), vise = ref<null | 'pouvoir' | 'gelee' | Travail['quoi'] | number>(null), sac = ref(false), trouve = shallowRef<Extract<Fait, { t: 'trouve' }> | null>(null), cibleN = ref<number | null>(null); let E: Etat | null = null, parti = false, horloge: ReturnType<typeof setInterval> | undefined, efface: ReturnType<typeof setTimeout> | undefined;
 const h = computed(() => V.value?.actif ? V.value.heros.find((q) => q.id === V.value!.actif)! : null), cible = computed(() => V.value?.ennemis.find((e) => e.n === cibleN.value) ?? null), P = computed(() => h.value ? ciblesPouvoir(V.value!, h.value.id) : null);
+const sortie = ref<HTMLDialogElement>(), destination = ref<number | null>(null);
+const contact = computed(() => {
+  const s = V.value, q = h.value;
+  if (!s || !q) return null;
+  const etat = engagement(s, q);
+  return { ...etat, issue: !etat.proches || atteignables(s, q.id).size > 0 };
+});
+function confirmeSortie() {
+  const k = destination.value;
+  sortie.value?.close();
+  destination.value = null;
+  if (k !== null) agir(s => avance(s, s.actif!, k));
+}
 const libre = computed(() => !!h.value && peut(V.value!, h.value.id)), bruitDe = (n: number) => (n ? `bruit ${n}` : 'sans bruit');
 /** L'objet du sac que le joueur est en train de viser. */
 const objetVise = computed(() => typeof vise.value === 'number' ? h.value?.sac.find((p) => p.n === vise.value)?.id ?? null : null), A = computed(() => h.value ? arme(h.value) : null), aFaire = computed(() => h.value ? combinaisons(h.value) : []), voisins = computed(() => h.value ? receveurs(V.value!, h.value.id) : []);
@@ -224,14 +257,19 @@ const phraseBruit = (n: number) => { if (!n) return 'Aucun bruit'; const q = n =
 const caseVue = computed(() => { const S = V.value; if (!S) return null; const c = caseSous.value >= 0 ? caseSous.value : cible.value?.c ?? h.value?.c; return c === undefined ? null : lumiere(S, c); });
 /** Conseils montrés une seule fois, au moment où ils servent. */
 const CONSEILS: Record<string, string> = { intention: 'Chaque Éteint affiche ce qu’il fera en fin de ronde. Clique sur lui pour voir son chemin et la façon de le battre.', porte: 'Une porte est tout près, et ce héros a des planches. Une barricade arrête les Éteints pendant quelques coups.', chute: "Ce réverbère peut tomber sur les Éteints. Il fait 4 dégâts sur trois cases et bloque la rue, mais la lampe est perdue.", sac: 'Une arme trouvée ? Ouvre « Fiche et sac » pour la prendre en main. Changer est gratuit, une fois par tour.', cache: 'Une cachette est tout près. La fouiller donne deux objets, retire 1 de suie, et parfois une arme réservée à ce héros.', combi: 'Deux objets de ce sac se combinent. Cela prend une action et donne un objet plus fort.', lampe: "Une lampe éteinte est tout près. Mets ce héros à côté d'elle, puis appuie sur Rallumer.", cassee: 'Cette lampe est cassée. La réparer prend deux actions et fait 1 bruit.', bruit: "La zone bleue montre qui entend ce bruit. Les Éteints marqués « ! » viendront à la fin du tour de ce héros.", noir: 'Ce héros est dans le noir : on le touche à 67 %. Finis plutôt son tour dans la lumière.', appat: "La boîte à grelots attire les Éteints à l'endroit où tu la lances. Elle éloigne la horde d'un allié." };
-const vus = ref<string[]>([]), cleConseil = computed(() => { const S = V.value, q = h.value; if (!S || !q || occupe.value) return null; const pres = (i: number) => ecart(LAMPES[i].c, q.c) <= 5; const l = [[...prevues.value.values()].some((I) => I.quoi === 'frappe' || I.quoi === 'eteint') && 'intention', lampe.value && lampe.value.actions > 1 && 'cassee', aFaire.value.length && 'combi', chantier.value.some((t) => t.quoi === 'barre') && 'porte', chantier.value.some((t) => t.quoi === 'chute') && 'chute', !q.change && [...q.sac, ...q.perso].some((p) => estArme(p.id) && p.n !== q.main) && 'sac', cachesProches(S, q.id).some((i) => !S.caches[i].vu) && 'cache', q.sac.some((p) => p.id === 'boite-grelots') && 'appat', ecoute.value.qui.length && 'bruit', lumiere(S, q.c) < 0 && 'noir', LAMPES.some((_, i) => !S.lampes[i] && !S.cassees[i] && pres(i)) && 'lampe'].filter((x): x is string => !!x && !vus.value.includes(x)); return l[0] ?? null; }), conseil = computed(() => cleConseil.value && CONSEILS[cleConseil.value]);
+const vus = ref<string[]>([]), cleConseil = computed(() => { const S = V.value, q = h.value; if (!S || !q || occupe.value) return null; const pres = (i: number) => ecart(LAMPES[i].c, q.c) <= 5; const l = [[...prevues.value.values()].some((I) => I.quoi === 'frappe' || I.quoi === 'eteint') && 'intention', lampe.value && lampe.value.actions > 1 && 'cassee', aFaire.value.length && 'combi', chantier.value.some((t) => t.quoi === 'barre') && 'porte', chantier.value.some((t) => t.quoi === 'chute') && 'chute', !q.change && [...q.sac, ...q.perso].some((p) => estArme(p.id) && p.n !== q.main) && 'sac', cachesProches(S, q.id).some((i) => !S.caches[i].vu) && 'cache', q.sac.some((p) => p.id === 'boite-grelots') && 'appat', ecoute.value.qui.length && 'bruit', lumiere(S, q.c) < 0 && 'noir', LAMPES.some((_, i) => !S.lampes[i] && !S.cassees[i] && pres(i)) && 'lampe'].filter((x): x is string => !!x && !vus.value.includes(x)); return l[0] ?? null; }), conseil = computed(() => !exercice.value && cleConseil.value && CONSEILS[cleConseil.value]);
 const ferme = () => { if (cleConseil.value) vus.value = [...vus.value, cleConseil.value]; try { localStorage.setItem('horde-essai-conseils', JSON.stringify(vus.value)); } catch { /* stockage refusé */ } };
 watch(ecoute, (e) => scene.value?.ecoute(e.c, e.n, new Set(e.qui)));
 const chanceJet = computed(() => { const j = V.value?.jet, e = j && V.value!.ennemis.find((q) => q.n === j.e); if (!e || !j) return 0;
   const q = V.value!.heros.find(q => q.id === j.h)!;
   return viseDes(q, modifie(V.value!, q, e.c), j.arme).chance; });
 const consigne = computed(() => { if (!h.value) return ''; if (vise.value === 'pouvoir') return `${HEROS[h.value.id].effet} Choisis une case en couleur.`; if (vise.value === 'gelee') return 'Choisis qui reçoit la gelée royale.'; if (vise.value === 'chute') return 'Choisis de quel côté il tombe.'; if (vise.value === 'perce') return 'Choisis la case de l’autre côté du mur.'; if (vises.value.length) return 'Choisis le passage.'; if (objetVise.value === 'boite-grelots') return 'Choisis où lancer les grelots.'; if (objetVise.value === 'fiole-huile') return 'Choisis la case à enflammer.'; if (objetVise.value === 'bocal-lueur') return 'Choisis qui soigner.'; if (h.value.pas) return 'Une case verte est offerte : Grimaud peut y reculer sans action.'; if (!restantes(V.value!, h.value)) return 'Plus aucune action : finis le tour.'; return 'Touche une case turquoise pour avancer, un ennemi pour le viser.'; });
-const garde = () => { try { if (E && !E.fin) localStorage.setItem(CLE, JSON.stringify({ E, s: secondes.value })); else localStorage.removeItem(CLE); } catch { /* stockage refusé */ } };
+const exercice = ref(false);
+function retourExercice() {
+  exercice.value = false;
+  history.replaceState(history.state, '', location.pathname + location.search);
+}
+const garde = () => { if (exercice.value) return; try { if (E && !E.fin) localStorage.setItem(CLE, JSON.stringify({ E, s: secondes.value })); else localStorage.removeItem(CLE); } catch { /* stockage refusé */ } };
 /** Cases en couleur : avancer, attaquer, aider, selon ce que le joueur vise. */
 function propose() {
   const m = new Map<number, number>(), S = V.value, q = h.value; if (S && q && !occupe.value && !S.jet) {
@@ -244,7 +282,7 @@ async function agir(f: (E: Etat) => Fait[]) {
   if (!E || occupe.value) return; occupe.value = true; loupe.value = null; vise.value = null; survolBruit.value = 0; const avant = E.heros.map(niveau), F = f(E), monte = E.heros.filter((q, i) => niveau(q) > avant[i]); garde(); if (V.value!.jet) V.value = { ...V.value!, jet: null }; scene.value!.propose(new Map()); scene.value!.previens(null);
   try { await scene.value!.joue(F, E); } catch (e) { console.error(e); } if (parti || !E) return; occupe.value = false; montre(); const t = F.find((x): x is Extract<Fait, { t: 'trouve' }> => x.t === 'trouve'); if (t) trouve.value = t; const g = monte.filter((q) => q.voie).map((q) => `${HEROS[q.id].nom}, niveau ${niveau(q)} : ${donsDe(q)[niveau(q) - 2][0]}`); if (g.length) { annonce.value = { texte: g.join('. '), phase: false }; clearTimeout(efface); efface = setTimeout(() => { annonce.value = null; }, 4500); } if (cibleN.value !== null && !cible.value) cibleN.value = null; if (E.fin) finit(); else if (!E.actif) { const l = E.heros.filter((q) => !q.joue && debout(q)); if (l.length === 1) prend(l[0].id); }
 }
-function finit() { clearInterval(horloge); bilans.value = [{ mode: E!.plateau, n: E!.heros.length, gagne: E!.fin === 'gagne', rondes: E!.ronde, s: Math.round(secondes.value) }, ...bilans.value].slice(0, 12); try { localStorage.setItem(CLE_BILAN, JSON.stringify(bilans.value)); } catch { /* stockage refusé */ } garde(); reprise.value = null; setTimeout(() => { if (!parti) ecran.value = 'fin'; }, 1200); }
+function finit() { clearInterval(horloge); if (exercice.value) { retourExercice(); ecran.value = 'fin'; return; } bilans.value = [{ mode: E!.plateau, n: E!.heros.length, gagne: E!.fin === 'gagne', rondes: E!.ronde, s: Math.round(secondes.value) }, ...bilans.value].slice(0, 12); try { localStorage.setItem(CLE_BILAN, JSON.stringify(bilans.value)); } catch { /* stockage refusé */ } garde(); reprise.value = null; setTimeout(() => { if (!parti) ecran.value = 'fin'; }, 1200); }
 const prend = (id: string) => { if (!E || occupe.value || !choisit(E, id)) return; vise.value = null; sac.value = false; survolBruit.value = 0; montre(); scene.value!.suis(h.value!.c); };
 const frappe = () => { const n = cibleN.value; if (n !== null) void agir((S) => attaque(S, S.actif!, n)); };
 const lancePouvoir = () => { if (P.value!.type === 'direct') return void agir((S) => pouvoir(S, S.actif!)); vise.value = vise.value === 'pouvoir' ? null : 'pouvoir'; propose(); };
@@ -252,7 +290,13 @@ const sort = (p: Piece) => { if (p.id === 'pain-cire') return void agir((S) => o
 function clic(k: number) {
   const S = V.value; if (!S || !E || occupe.value || S.jet || ecran.value !== 'jeu') return; const m = propose(), e = S.ennemis.find((q) => q.c === k), a = S.heros.find((q) => q.c === k && !q.sorti);
   if (vise.value !== null) { const v = vise.value, soin = objetVise.value === 'bocal-lueur'; if (!m.has(k)) { vise.value = null; propose(); return; } const t = vises.value.find((q) => q.cases.includes(k)); if (t) return void agir((x) => travaille(x, x.actif!, t.quoi, t.c)); if (v === 'gelee') return void agir((x) => pouvoir(x, x.actif!, k, true)); if (typeof v === 'string' && v !== 'pouvoir') return; return void agir((x) => v === 'pouvoir' ? pouvoir(x, x.actif!, k) : objet(x, x.actif!, v, soin ? a!.id : k)); }
-  if (e) { if (cibleN.value === e.n && coup.value && libre.value) return frappe(); cibleN.value = e.n; return; } if (a) return prend(a.id); if (m.get(k) === 4) { cibleN.value = null; return void agir((x) => recule(x, x.actif!, k)); } if (m.get(k) === 1) { cibleN.value = null; return void agir((x) => avance(x, x.actif!, k)); } cibleN.value = null;
+  if (e) { if (cibleN.value === e.n && coup.value && libre.value) return frappe(); cibleN.value = e.n; return; } if (a) return prend(a.id); if (m.get(k) === 4) { cibleN.value = null; return void agir((x) => recule(x, x.actif!, k)); } if (m.get(k) === 1) { cibleN.value = null;
+    if (contact.value?.cout === 2) {
+      destination.value = k;
+      sortie.value!.showModal();
+      return;
+    }
+    return void agir((x) => avance(x, x.actif!, k)); } cibleN.value = null;
 }
 /** Le plateau se cadre entre les portraits, la barre du haut et la main. */
 const cadre = () => scene.value?.marges(innerWidth > 720 ? { g: 120, d: 120, h: 66, b: 160 } : { g: 0, d: 0, h: 90, b: 150 });
@@ -269,11 +313,24 @@ function regleGrille(oui: boolean) { grille.value = oui; scene.value?.quadrille(
 async function lance(e: Etat, s: number) { if (!await dresse(e.plateau)) return; installe(e); E = e; secondes.value = s; scene.value!.vide(); occupe.value = false; vise.value = null; cibleN.value = null; sac.value = false; trouve.value = null; ecran.value = 'jeu'; montre(); setTimeout(() => { if (!parti) scene.value?.recentre(E?.heros.find(debout)?.c); }, 80); /* une fois les panneaux en place */ garde(); clearInterval(horloge); horloge = setInterval(() => { if (!document.hidden && !aide.value) secondes.value++; }, 1000); }
 const commence = async (nom: NomPlateau, graine?: number) => { const ids = E && graine !== undefined ? E.heros.map((q) => q.id) : Object.keys(HEROS).filter((id) => equipe.value.includes(id)); if (await dresse(nom)) await lance(nouvelle(nom, ids, graine ?? Math.floor(Math.random() * 1e9), PALIERS[depart.value - 1], graine !== undefined && E ? E.difficulte : difficulte.value), 0); };
 const reprend = () => { const r = reprise.value!; reprise.value = null; lance(r.E, r.s); };
-const quitte = () => { clearInterval(horloge); if (E && !E.fin) reprise.value = { E: JSON.parse(JSON.stringify(E)), s: secondes.value }; E = null; occupe.value = false; annonce.value = null; arrivee.value = null; ecran.value = 'debut'; };
+const quitte = () => { clearInterval(horloge);
+  if (exercice.value) retourExercice(); else if (E && !E.fin) reprise.value = { E: JSON.parse(JSON.stringify(E)), s: secondes.value }; E = null; occupe.value = false; annonce.value = null; arrivee.value = null; ecran.value = 'debut'; };
 onMounted(async () => {
   try { grille.value = localStorage.getItem('horde-quadrillage') === '1'; } catch { /* stockage refusé */ }
   try { bilans.value = JSON.parse(localStorage.getItem(CLE_BILAN) ?? '[]'); const r = JSON.parse(localStorage.getItem(CLE) ?? 'null'); if (r?.E?.heros && r.E.plateau in PLATEAUX && r.E.feux && r.E.halos && r.E.difficulte) reprise.value = r; } catch { /* rien à reprendre */ }
   try { vus.value = JSON.parse(localStorage.getItem('horde-essai-conseils') ?? '[]'); } catch { /* aucun conseil lu */ }
+  // Démonstration isolée, sans toucher à la partie en cours ni aux bilans.
+  if (location.hash === '#engagement') {
+    exercice.value = true;
+    const essai = nouvelle('cour', ['grimaud', 'fournaud'], 43);
+    essai.hasard = Math.floor(Math.random() * 0x100000000);
+    essai.heros[0].c = 90;
+    essai.heros[1].c = 105;
+    [89, 104, 76].forEach((caseEnnemi, i) => { essai.ennemis[i].c = caseEnnemi; });
+    choisit(essai, 'grimaud');
+    await lance(essai, 0);
+    return;
+  }
   await dresse(reprise.value?.E.plateau ?? 'cour'); if (location.hash === '#test') (window as any).essai = { get S() { return scene.value; }, get E() { return E; }, get occupe() { return occupe.value; }, clic };
 });
 onMounted(() => addEventListener('resize', cadre)); onBeforeUnmount(() => { parti = true; removeEventListener('resize', cadre); clearInterval(horloge); clearTimeout(efface); clearTimeout(range); scene.value?.detruire(); });
@@ -302,6 +359,14 @@ footer { position: absolute; z-index: 2; left: 132px; right: 300px; bottom: 0; d
 .sac { position: absolute; z-index: 3; top: 66px; right: 12px; bottom: 214px; width: min(400px, 94%); overflow: auto; padding: 12px; display: grid; align-content: start; gap: 8px; background: #101923f7; border: 1px solid #bc9053; border-radius: 6px; } .sac h2 { font-size: 20px; } .sac h3 { margin: 6px 0 0; font-size: 15px; color: #ffbc37; } .ligne { display: flex; gap: 10px; padding: 8px; border: 1px solid #3b4a57; border-left: 4px solid #6d7f8c; border-radius: 5px; background: #17232d; } .ligne img, .carte img { flex: none; object-fit: contain; } .ligne div { min-width: 0; } .ligne small, .carte p { display: block; font-size: 14px; } .ligne em, .rang { font-style: normal; font-size: 14px; color: #d8c8a8; } .tenue { background: #1b3a3c; } .ligne.r1, .carte.r1 { border-color: #c17b46; } .ligne.r2, .carte.r2 { border-color: #52e6ea; } .ligne.r3, .carte.r3 { border-color: #ffbc28; } .combi { color: #a9e3a4; } .gestes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .gestes button { min-height: 36px; padding: 2px 10px; font-size: 14px; } .combiner { height: max-content; padding: 9px 12px; text-align: left; }
 .trouve { position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 14px; width: max-content; max-width: 94%; max-height: 92%; overflow: auto; padding: 20px; background: #101923f7; border: 2px solid #ffbc37; border-radius: 8px; text-align: center; } .cartes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .carte { width: 210px; padding: 12px; border: 2px solid #6d7f8c; border-radius: 8px; background: #17232d; } .carte h3 { margin: 6px 0 2px; font-size: 18px; } .carte p { margin-top: 4px; } .carte .rang::first-letter { text-transform: uppercase; }
 .voies.trouve { width: min(780px, 94%); } .voies .carte { width: min(340px, 100%); display: grid; align-content: start; gap: 4px; text-align: left; } .voies .carte button { margin-top: 10px; align-self: end; } .futur { opacity: .62; } .niveaux { display: flex; flex-wrap: wrap; gap: 8px; } .don { font-size: 14px; }
+.pression { box-sizing: border-box; max-width: 94vw; margin: 0; border: 1px solid #ca9358; background: #281918ed; color: #ffe3b2; padding: 3px 10px; font-size: 15px; border-radius: 6px; }
+.pression b { color: #ffba57; }
+.sortie { box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(390px, 90vw); padding: 22px; background: #101923; color: #fff3d4; border: 1px solid #dbab65; border-radius: 10px; font: inherit; text-align: center; }
+.sortie::backdrop { background: #06091399; }
+.sortie small { color: #ffc474; }
+.sortie h2 { margin: 6px 0; }
+.sortie p { margin: 10px 0; line-height: 1.35; }
+.sortie div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
 .jet { position: absolute; z-index: 5; left: 50%; bottom: 300px; transform: translateX(-50%); width: min(400px, 92%); padding: 18px; background: #101923f7; border: 2px solid #ffbc37; border-radius: 6px; text-align: center; } .jet div { display: flex; justify-content: center; gap: 10px; margin-top: 14px; } .jet p { margin-top: 6px; }
 .accueil, .regles { position: absolute; inset: 0; z-index: 4; overflow: auto; display: grid; padding: 20px; background: #0a1319c9; } .accueil > div, .regles > div { position: relative; margin: auto; width: min(920px, 100%); display: grid; gap: 16px; padding: 24px; background: #101923f5; border: 1px solid #bc9053; border-radius: 8px; } .accueil > div > button { justify-self: start; } h1 { font-size: 32px; line-height: 1.1; } .grand { padding: 12px 20px; font-size: 18px; } fieldset { margin: 0; padding: 0; border: 0; min-width: 0; } legend { margin-bottom: 8px; font-weight: 600; } .choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; } .choix label { display: flex; gap: 10px; padding: 8px; border: 2px solid #3b4a57; border-radius: 6px; cursor: pointer; } .choix .pris { border-color: #ffbc37; background: #2a2a20; } .choix input { position: absolute; opacity: 0; } .choix img { flex: none; border-radius: 4px; object-fit: cover; } .choix em { margin-left: 8px; font-style: normal; color: #ffbc37; font-size: 14px; } .choix small { display: block; font-size: 14px; } .faible { color: #d9a59b; } .versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; } table { border-collapse: collapse; } caption { text-align: left; font-weight: 600; padding-bottom: 6px; } th, td { padding: 5px 10px 5px 0; text-align: left; border-top: 1px solid #3b4a57; } .regles { z-index: 6; } .regles > div { width: min(680px, 100%); } .regles ul { display: grid; gap: 9px; padding-left: 20px; }
 .conseil { display: flex; align-items: center; gap: 14px; max-width: min(600px, 94%); padding: 6px 6px 6px 16px; background: #101923f2; border: 1px solid #56e3da; border-radius: 6px; } .puce.ouie { background: #14507e; } span.ouie:not(.puce) { color: #8fd0ff; }

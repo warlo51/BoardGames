@@ -8,7 +8,7 @@ export const ELEMENTS: Element[] = ['feu', 'eau', 'air', 'terre'];
 interface FicheHeros { nom: string; role: string; pv: number; pas: number; deg: number; por: number; bruit: number; sac: number; arme: string; pouvoir: string; effet: string; faiblesse: string }
 export const HEROS: Record<string, FicheHeros> = {
   odalie: { nom: 'Odalie', role: 'Soutien', pv: 9, pas: 4, deg: 4, por: 2, bruit: 1, sac: 4, arme: 'Perche', pouvoir: 'Rallumer de loin', effet: "Rallume une lampe qu'elle voit à 6 cases.", faiblesse: 'Si elle commence dans le noir : une action de moins, pas de pouvoir.' },
-  fournaud: { nom: 'Fournaud', role: 'Tank', pv: 12, pas: 3, deg: 5, por: 1, bruit: 1, sac: 4, arme: 'Pelle', pouvoir: 'Rempart', effet: "Jusqu'à son prochain tour : bloque le passage, prend les coups de ses voisins, 1 d'armure.", faiblesse: 'Avance de 3 cases. Son pouvoir fait monter la suie.' },
+  fournaud: { nom: 'Fournaud', role: 'Tank', pv: 12, pas: 3, deg: 5, por: 1, bruit: 1, sac: 4, arme: 'Pelle', pouvoir: 'Rempart', effet: "Jusqu'à son prochain tour : bloque le passage, prend les coups de ses voisins, réduit leur engagement d’un cran et gagne 1 d’armure.", faiblesse: 'Avance de 3 cases. Son pouvoir fait monter la suie.' },
   isaure: { nom: 'Isaure', role: 'DPS', pv: 7, pas: 4, deg: 4, por: 5, bruit: 1, sac: 4, arme: 'Lentille', pouvoir: 'Trois rayons', effet: 'Un rayon à 4 dégâts et deux à 2, sur trois cibles.', faiblesse: "Un coup de 4 ou plus fêle son bras : plus de pouvoir avant un soin." },
   grimaud: { nom: 'Grimaud', role: 'DPS', pv: 8, pas: 4, deg: 4, por: 1, bruit: 1, sac: 2, arme: 'Hérisson', pouvoir: 'Par la cheminée', effet: "Passe d'une cheminée voisine à n'importe quelle autre. Bruit 1.", faiblesse: 'Deux places de sac.' },
   aubeline: { nom: 'Aubeline', role: 'Heal', pv: 8, pas: 4, deg: 4, por: 2, bruit: 1, sac: 4, arme: 'Enfumoir', pouvoir: 'Lucioles', effet: 'À 4 cases : rend 3 cœurs, ou éclaire une case pour la ronde.', faiblesse: "Si elle entend une action à 2 de bruit ou plus, elle perd son essaim jusqu'à la fin de la ronde suivante." },
@@ -92,7 +92,7 @@ export interface Vague { id: string; liste: { t: string; par: number }[]; quand:
 /** Les niveaux de difficulté : suie de départ, points de vague en plus par héros, Éteints de départ en plus. */
 export const DIFFICULTES = { veilleuse: { nom: 'Veilleuse', texte: 'Pour découvrir', suie: -2, vague: -1, debut: -1 }, nuit: { nom: 'Nuit', texte: 'Le jeu normal', suie: 0, vague: 0, debut: 0 }, 'nuit-noire': { nom: 'Nuit noire', texte: 'Pour une équipe aguerrie', suie: 2, vague: 1, debut: 2 } };
 export type Difficulte = keyof typeof DIFFICULTES;
-export type Fait = { t: 'decor'; quoi: 'barre' | 'ote' | 'cede' | 'perce' | 'bouche'; i: number; h?: string; e?: number } | { t: 'cogne'; e: number; i: number; n: number; reste: number } | { t: 'chute'; i: number; h: string; cases: number[] } | { t: 'trouve'; h: string; pieces: Piece[]; reste: number; perso: Piece | null } | { t: 'main'; h: string } | { t: 'brule'; e: number; degats: number; mort: boolean } | { t: 'feu'; c: number; h: string } | { t: 'protege'; h: string; texte: string } | { t: 'de'; faces: number[]; critique: number; h: string; e: number; de: number; il: number; touche: boolean; crit: boolean } | { t: 'va'; q: string | number; chemin: number[] } | { t: 'jet'; h: string; e: number; de: number; touche: boolean; crit: boolean; degats: number; pouvoir?: boolean; mort?: boolean } | { t: 'coup'; de: number; il: number; e: number; h: string; vise: string; touche: boolean; crit: boolean; degats: number } | { t: 'tombe'; h: string } | { t: 'releve'; h: string; par: string } | { t: 'soin'; h: string; par: string; n: number; pouvoir?: boolean } | { t: 'lampe'; casse?: boolean; i: number; a: boolean; par: string | number; pouvoir?: boolean } | { t: 'pouvoir'; h: string; c?: number } | { t: 'lueur'; c: number; h: string } | { t: 'cheminee'; h: string; de: number; a: number } | { t: 'bruit'; c: number; n: number } | { t: 'entre'; n: number; c: number } | { t: 'suie'; n: number } | { t: 'vague'; id: string } | { t: 'dit'; texte: string; fort?: boolean } | { t: 'signe'; e: number; texte: string } | { t: 'phase'; nom: string } | { t: 'fin' };
+export type Fait = { t: 'degagement'; h: string; face: number; seuil: number; reussi: boolean } | { t: 'decor'; quoi: 'barre' | 'ote' | 'cede' | 'perce' | 'bouche'; i: number; h?: string; e?: number } | { t: 'cogne'; e: number; i: number; n: number; reste: number } | { t: 'chute'; i: number; h: string; cases: number[] } | { t: 'trouve'; h: string; pieces: Piece[]; reste: number; perso: Piece | null } | { t: 'main'; h: string } | { t: 'brule'; e: number; degats: number; mort: boolean } | { t: 'feu'; c: number; h: string } | { t: 'protege'; h: string; texte: string } | { t: 'de'; faces: number[]; critique: number; h: string; e: number; de: number; il: number; touche: boolean; crit: boolean } | { t: 'va'; q: string | number; chemin: number[] } | { t: 'jet'; h: string; e: number; de: number; touche: boolean; crit: boolean; degats: number; pouvoir?: boolean; mort?: boolean } | { t: 'coup'; de: number; il: number; e: number; h: string; vise: string; touche: boolean; crit: boolean; degats: number } | { t: 'tombe'; h: string } | { t: 'releve'; h: string; par: string } | { t: 'soin'; h: string; par: string; n: number; pouvoir?: boolean } | { t: 'lampe'; casse?: boolean; i: number; a: boolean; par: string | number; pouvoir?: boolean } | { t: 'pouvoir'; h: string; c?: number } | { t: 'lueur'; c: number; h: string } | { t: 'cheminee'; h: string; de: number; a: number } | { t: 'bruit'; c: number; n: number } | { t: 'entre'; n: number; c: number } | { t: 'suie'; n: number } | { t: 'vague'; id: string } | { t: 'dit'; texte: string; fort?: boolean } | { t: 'signe'; e: number; texte: string } | { t: 'phase'; nom: string } | { t: 'fin' };
 
 export const SUIE_MAX = 20, MAX = 24;
 /** Actions par héros et par ronde. */
@@ -211,9 +211,43 @@ export const pasDe = (h: Heros) => Math.max(1, HEROS[h.id].pas - (h.englue ? 2 :
 
 /** Ce qu'un héros ne traverse pas : les Éteints et les cases en feu. */
 const barre = (E: Etat) => new Set([...E.ennemis.map((e) => e.c), ...E.feux.map((f) => f.c)]);
+/** Seul un déplacement ordinaire depuis une case menacée paie le surcoût.
+ * Les murs et barricades coupent le contact. Un Rempart voisin couvre un adversaire. */
+export function engagement(E: Etat, h: Heros) {
+  const cases = voisines(h.c);
+  const proches = E.ennemis.filter(e => cases.includes(e.c)).length;
+  const couvert = proches > 0 && E.heros.some(a =>
+    a.id === 'fournaud' && a !== h && a.rempart && debout(a) && cases.includes(a.c));
+  const pression = proches - Number(couvert);
+  const cout = pression >= 2 ? 2 : 1;
+  const pas = Math.max(1, pasDe(h) - Number(pression > 0));
+  const seuil = pression >= 3 ? 4 : 0;
+  return { proches, couvert, pression, cout, pas, seuil };
+}
+
 /** Cases où le héros peut finir une avance, avec leur distance. */
-export function atteignables(E: Etat, id: string) { const h = heros(E, id), m = new Map<number, number>(); if (!peut(E, id)) return m; const d = marche(h.c, barre(E)), o = pris(E); for (let c = 0; c < L * H; c++) if (d[c] > 0 && d[c] <= pasDe(h) && !o.has(c)) m.set(c, d[c]); return m; }
-export function avance(E: Etat, id: string, c: number): Fait[] { const h = heros(E, id); if (!atteignables(E, id).has(c) || !paie(E, h)) return []; const ch = chemin(marche(h.c, barre(E)), c); quitte(E, h, ch); h.pas = null; return [{ t: 'va', q: id, chemin: ch }]; }
+export function atteignables(E: Etat, id: string) { const h = heros(E, id), m = new Map<number, number>(); if (!peut(E, id)) return m;
+  const { cout, pas } = engagement(E, h);
+  if (restantes(E, h) < cout) return m;
+  const d = marche(h.c, barre(E)), o = pris(E); for (let c = 0; c < L * H; c++) if (d[c] > 0 && d[c] <= pas && !o.has(c)) m.set(c, d[c]); return m; }
+export function avance(E: Etat, id: string, c: number): Fait[] {
+  const h = heros(E, id);
+  if (!atteignables(E, id).has(c)) return [];
+  const { cout, seuil } = engagement(E, h);
+  const F: Fait[] = [];
+  if (!paie(E, h)) return [];
+  if (seuil) {
+    const face = 1 + de(E, 6), reussi = face >= seuil;
+    F.push({ t: 'degagement', h: id, face, seuil, reussi });
+    if (!reussi) return F;
+  }
+  if (cout === 2) paie(E, h);
+  const ch = chemin(marche(h.c, barre(E)), c);
+  quitte(E, h, ch);
+  h.pas = null;
+  F.push({ t: 'va', q: id, chemin: ch });
+  return F;
+}
 /** Change de case : garde la direction, et la broche de veille laisse sa lueur. */
 function quitte(E: Etat, h: Heros, ch: number[]) { const r = rangDe(h, 'broche-veille'), a = h.c; if (r && lumiere(E, a) > 0) { const l = r > 1 && ch.length > 2 ? [a, ch[1]] : [a], b = accessoire(h, 'broche-veille'); for (const c of l) if (!E.lueurs.includes(c)) E.lueurs.push(c); if (charges(b) > 0 && E.haut >= 10) { b!.usure++; E.tient.push(...l); } } h.dir = Math.max(0, DIRS().indexOf(ch[ch.length - 1] - ch[ch.length - 2])); h.c = ch[ch.length - 1]; for (const q of E.halos) if (q.h === h.id && q.pas > 0) { q.pas--; q.c = h.c; } }
 /** Le pas gratuit de Grimaud, après une touche au hérisson. */

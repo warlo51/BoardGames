@@ -125,6 +125,16 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     for (const f of range(F)) {
       if (Array.isArray(f)) { const v = pions.get(f[0].vise); if (v) suis(cl(Math.floor(v.ou.x), Math.floor(v.ou.z))); await jette(f.map((c) => ({ cle: c.e, de: pions.get(c.e), vers: pions.get(c.vise), face: c.de, il: c.il, heros: false, bien: c.touche }))); continue; }
       if (f.t === 'va') { const p = pions.get(f.q); if (!p) continue; const h = typeof f.q === 'string', q = glisse(p, f.chemin, h ? 4.2 : 5.5); if (h) { suis(f.chemin[f.chemin.length - 1]); await q; } else { p.occupe = q; await attends(0.13); } }
+      else if (f.t === 'degagement') {
+        const p = pions.get(f.h);
+        if (!p) continue;
+        suis(cl(Math.floor(p.ou.x), Math.floor(p.ou.z)));
+        await jette([{ cle: f.h, de: p, vers: p, face: f.face, il: f.seuil, critique: 7, heros: true, bien: f.reussi }]);
+        dit('Dégagement · ' + f.face + ' sur ' + f.seuil + '+ · ' +
+          (f.reussi ? 'Passage libre, 2 actions dépensées' : 'Bloqué, 1 action dépensée'), true, false);
+        await attends(0.55);
+        D.ramasse(f.h);
+      }
       else if (f.t === 'de') { const p = pions.get(f.h)!, l = pions.get(f.e); if (l) regarde(p, l.g.position); suis(cl(Math.floor((p.ou.x + (l ?? p).ou.x) / 2), Math.floor((p.ou.z + (l ?? p).ou.z) / 2))); D.ramasse();
         const touches = f.faces.filter(d => d >= f.il);
         const critiques = touches.filter(d => d >= f.critique).length;
