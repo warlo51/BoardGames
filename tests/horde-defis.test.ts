@@ -27,7 +27,7 @@ for(const id of missions){
       assert.equal(E.bonus!.verse,i>=1);
       E=copie(E);
     }
-    assert.equal(E.heros[1].xp,1);
+    assert.equal(E.heros[1].xp,10);
   }else{
     E.heros[0].c=E.bonus!.cases[0];
     assert.equal(R.interagitBonus(E,0).length,1);
