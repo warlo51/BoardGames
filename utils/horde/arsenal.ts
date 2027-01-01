@@ -70,7 +70,7 @@ export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magi
   const metal=new T.MeshStandardMaterial({metalness:.6,roughness:.36});
   /** Copie rigide d'une de ses deux armes, pour la main gauche. Elle partage formes et matières : rien à libérer. */
   function copie(alternative:boolean){
-    if(alternative)return alt.clone();
+    if(alternative){const o=alt.clone();o.visible=true;return o;}
     main.updateWorldMatrix(true,false);
     const i=corps.skeleton.bones.indexOf(main as T.Bone),o=new T.Mesh(origine.geometry,corps.material),g=new T.Group();
     o.applyMatrix4(pivot.matrix.clone().compose(pivot.position,pivot.quaternion,pivot.scale).invert().multiply(corps.skeleton.boneInverses[i]!).multiply(corps.bindMatrix));

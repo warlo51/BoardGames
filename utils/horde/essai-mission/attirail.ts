@@ -7,7 +7,7 @@ import { PERSOS, type Piece } from './equipement';
 
 const TAILLE = 0.5, LUEURS: Record<string, [number, number, number, number]> = { 'lame-feu': [0, 0.42, 0, 0.5], 'lance-lueurs': [0, 0.28, 0.1, 0.42], 'fronde-braises': [0, 0.45, 0, 0.4], 'soufflet-etincelles': [0, 0.5, 0, 0.3], 'souffle-brasier': [0, 0.58, 0, 0.5], 'volet-phare': [0, 0, 0.1, 0.55], 'lanterne-poing': [0, -0.19, 0, 0.6] };
 /** Arme levée de la main gauche, et bras plié derrière un bouclier ou une lanterne. */
-const ARME_G = [0.34, 0.83, 0.44, 1], BRAS_G = { bg: [0.5, -0.82, 0.22], ag: [0.18, 0.05, 0.98] }, BRAS_LANTERNE = { bg: [0.62, -0.72, 0.2], ag: [0.35, 0.28, 0.9] };
+const ARME_G = [0.36, 0.92, 0.1, 1], BRAS_G = { bg: [0.5, -0.72, 0.4], ag: [0.05, 0.32, 0.94] }, BRAS_LANTERNE = { bg: [0.62, -0.72, 0.2], ag: [0.35, 0.28, 0.9] };
 
 export function creerAttirail(ch: GLTFLoader, halo: THREE.SpriteMaterial) {
   const mat = peinture(), moules = new Map<string, Promise<THREE.BufferGeometry>>(), eclat = halo.clone(); eclat.color.set('#ffb45a').multiplyScalar(1.5);
@@ -21,7 +21,7 @@ export function creerAttirail(ch: GLTFLoader, halo: THREE.SpriteMaterial) {
     const os = (n: string) => corps.skeleton.getBoneByName(n)!, infos = corps.userData as Infos & { paume_l: number[] }, pivot = new THREE.Group(), droit = new THREE.Group(), buste = new THREE.Group(), v = new THREE.Vector3();
     const y = new THREE.Vector3().fromArray(infos.axe_l).negate().normalize(), x = new THREE.Vector3().fromArray(infos.paume_l).normalize(), z = x.clone().cross(y).normalize(); x.crossVectors(y, z); pivot.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); pivot.position.fromArray(prise); os('hand_l').add(pivot); objet.add(droit);
     // la poitrine : le point le plus en avant, au milieu, à hauteur du haut du dos
-    const S = corps.skeleton, i = S.bones.indexOf(os('spine_03') as THREE.Bone), base = v.setFromMatrixPosition(S.boneInverses[i].clone().invert()).clone(), pos = corps.geometry.getAttribute('position'), index = corps.geometry.getIndex()!; let avant = 0; for (let k = 0; k < index.count; k++) { const n = index.getX(k); if (Math.abs(pos.getX(n)) < 0.07 && Math.abs(pos.getY(n) - base.y - 0.02) < 0.1) avant = Math.max(avant, pos.getZ(n)); } buste.position.set(0, 0.02, avant - base.z + 0.02); os('spine_03').add(buste);
+    const S = corps.skeleton, i = S.bones.indexOf(os('spine_03') as THREE.Bone), base = v.setFromMatrixPosition(S.boneInverses[i].clone().invert()).clone(), pos = corps.geometry.getAttribute('position'), index = corps.geometry.getIndex()!; let avant = 0; for (let k = 0; k < index.count; k++) { const n = index.getX(k); if (Math.abs(pos.getX(n)) < 0.07 && Math.abs(pos.getY(n) - base.y - 0.02) < 0.1) avant = Math.max(avant, pos.getZ(n)); } buste.position.set(0, -0.1, avant - base.z + 0.02); buste.scale.setScalar(infos.taille > 1.95 || objet.userData.large ? 0.95 : 0.74); os('spine_03').add(buste);
     let cles = ['', ''], bouclier = false; const pose = async (ou: THREE.Group, rang: 0 | 1, cle: string, fait: () => Promise<THREE.Object3D>) => { const q = await fait(); if (cles[rang] === cle) { ou.clear(); ou.add(q); } };
     return {
       /** Met à jour la main gauche et la protection. `propre` fabrique l'arme personnelle demandée. */
@@ -30,7 +30,7 @@ export function creerAttirail(ch: GLTFLoader, halo: THREE.SpriteMaterial) {
         if (cles[0] !== id) { cles[0] = id; pivot.clear(); droit.clear(); if (id) void pose(suspendu ? droit : pivot, 0, id, () => (PERSOS[id] ? propre(id) : commun(id))).catch((e) => console.error(e)); a.directionGauche = id && !suspendu ? ARME_G : undefined; a.brasGauche = !suspendu ? undefined : bouclier ? BRAS_G : BRAS_LANTERNE; }
         if (cles[1] !== prot) { cles[1] = prot; buste.clear(); if (prot) void pose(buste, 1, prot, () => commun(prot)).catch((e) => console.error(e)); }
       },
-      suit() { if (!droit.children.length) return; pivot.getWorldPosition(droit.position); objet.worldToLocal(droit.position); if (bouclier) { droit.position.z += 0.1; droit.position.y += 0.06; droit.rotation.y = 0.28; } else droit.rotation.y = 0; },
+      suit() { if (!droit.children.length) return; pivot.getWorldPosition(droit.position); objet.worldToLocal(droit.position); if (bouclier) { droit.position.z += 0.1; droit.position.y += 0.1; droit.position.x += 0.1; droit.rotation.y = 0.28; } else droit.rotation.y = 0; },
       retire() { cles = ['', '']; pivot.clear(); droit.clear(); buste.clear(); },
     };
   }
