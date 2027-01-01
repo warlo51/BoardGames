@@ -15,6 +15,7 @@
         <button class="menu" :aria-expanded="menu" aria-controls="outils" @click="menu = !menu">Menu</button><div v-show="menu" id="outils" class="outils" @click="menu = false"><button @click="scene?.recentre(h?.c ?? V.heros.find(debout)?.c)">Recentrer</button><button v-if="V.plateau !== 'cour'" @click="scene?.recentre(undefined, true)">Voir tout</button><button :aria-pressed="grille" @click="regleGrille(!grille)">Quadrillage</button><button :aria-pressed="rapide" @click="rapide = !rapide; scene?.vitesse(rapide ? 1.9 : 1)">Rapide</button><button @click="aide = true">Règles</button><button @click="quitte">Quitter</button></div>
       </header>
 
+      <EvenementsVague v-show="!sac" :partie="V" :lien="lien" />
       <aside v-if="cible" class="cible" :aria-label="ENNEMIS[cible.t].nom">
         <div class="tableau"><img :src="lien(`ennemis/${cible.t}`)" alt="" :style="{ objectPosition: `50% ${HAUT[cible.t] ?? 12}%` }"><h2>{{ ENNEMIS[cible.t].nom }}</h2></div>
         <dl class="medailles"><div class="coeur"><dd>{{ fr(cible.pv) }}<small>/{{ ENNEMIS[cible.t].pv }}</small></dd><dt>Vie</dt></div><div><dd>{{ cible.armure }}</dd><dt>Armure</dt></div><div><dd>{{ ENNEMIS[cible.t].pas }}</dd><dt>Pas</dt></div><div><dd>{{ ENNEMIS[cible.t].deg }}</dd><dt>Dégâts</dt></div></dl>
@@ -138,6 +139,7 @@
           <li><b>Un tour :</b> choisis un héros à gauche, puis touche une case turquoise pour avancer, un ennemi pour l'attaquer, ou une carte de sa main. Passe la souris sur une carte pour lire ce qu'elle fait. Termine avec « Finir le tour ».</li>
           <li><b>Engagement :</b> compte les Éteints sur les quatre cases voisines au départ, hors murs et barricades. Un ou plusieurs retirent un pas (minimum un). Dès deux, avancer coûte deux actions. Dès trois, il faut aussi réussir un 4+ au dé. Un échec coûte une action sans bouger. Sans passage libre, repousse ou élimine un ennemi.</li>
           <li><b>Couverture :</b> le Rempart de Fournaud retire une menace à chaque allié voisin. Les cheminées et les pas gratuits de Grimaud gardent leur coût habituel.</li>
+          <li><b>Événements :</b> chaque vague annoncée apporte une carte, bonne ou mauvaise, affichée en haut à gauche avec son effet. Elle commence la ronde après l'arrivée de la vague et s'arrête toute seule. Les douze cartes passent toutes avant qu'une revienne.</li>
           <li><b>Bruit :</b> chaque point s'entend à 3 cases. Dès que le héros finit son tour, les Éteints qui ont entendu avancent et frappent. La zone bleue et les « ! » les montrent avant que tu agisses. Une boîte à grelots les envoie ailleurs.</li>
           <li><b>Intentions :</b> chaque Éteint affiche ce qu'il fera en fin de ronde : le héros qu'il vise et ses dégâts, ou la lampe en danger. Déplace-toi, bloque-le ou vaincs-le pour changer la suite. Clique sur lui pour voir son chemin en rouge et la façon de le battre. Un bruit peut le faire agir plus tôt.</li>
           <li><b>Lumière :</b> une cible éclairée est plus facile à toucher pour les héros (seuil −1), une cible dans le noir est plus difficile à toucher (+1). Pour les Éteints, c’est l’inverse.</li>
@@ -164,6 +166,7 @@
 <script setup lang="ts">
 // Mission d'essai (tâche 05) : la même partie avec trois actions fixes ou des dés d'équipe. Page séparée, le jeu en ligne ne change pas.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import EvenementsVague from '~/components/Horde/EvenementsVague.vue';
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
 import { COMMUNS, estArme, imageDe, nomDe, PERSOS, RANGS, RECETTES, type Piece } from '~/utils/horde/essai-mission/equipement';
 import { PLATEAUX, type NomPlateau } from '~/utils/horde/essai-mission/plateaux';
@@ -317,7 +320,7 @@ const quitte = () => { clearInterval(horloge);
   if (exercice.value) retourExercice(); else if (E && !E.fin) reprise.value = { E: JSON.parse(JSON.stringify(E)), s: secondes.value }; E = null; occupe.value = false; annonce.value = null; arrivee.value = null; ecran.value = 'debut'; };
 onMounted(async () => {
   try { grille.value = localStorage.getItem('horde-quadrillage') === '1'; } catch { /* stockage refusé */ }
-  try { bilans.value = JSON.parse(localStorage.getItem(CLE_BILAN) ?? '[]'); const r = JSON.parse(localStorage.getItem(CLE) ?? 'null'); if (r?.E?.heros && r.E.plateau in PLATEAUX && r.E.feux && r.E.halos && r.E.difficulte) reprise.value = r; } catch { /* rien à reprendre */ }
+  try { bilans.value = JSON.parse(localStorage.getItem(CLE_BILAN) ?? '[]'); const r = JSON.parse(localStorage.getItem(CLE) ?? 'null'); if (r?.E?.heros && r.E.plateau in PLATEAUX && r.E.feux && r.E.halos && r.E.difficulte && r.E.cours) reprise.value = r; } catch { /* rien à reprendre */ }
   try { vus.value = JSON.parse(localStorage.getItem('horde-essai-conseils') ?? '[]'); } catch { /* aucun conseil lu */ }
   // Démonstration isolée, sans toucher à la partie en cours ni aux bilans.
   if (location.hash === '#engagement') {

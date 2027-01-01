@@ -16,6 +16,7 @@ import { secondeAttaque } from '../sorts';
 import { PERSOS } from './equipement';
 import { SOLS, solDalles, solPave } from './sol';
 import { arme, enMain, onde, voisines, PAROIS, PORTES, type Bord, BOUCHES, CACHES, CHEMINEES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, libreDecor, lumiere, type Etat, type Fait, type Intention } from './regles';
+import { EVENEMENTS, ouie } from './evenements';
 
 type V3 = THREE.Vector3; type C3 = [number, number, number];
 const K = 0.74, SOL = 0.005, DESSUS = 0.107, TEINTE: Record<string, C3> = { neutre: OR, feu: FEU, eau: AZUR, air: [1.25, 2.4, 2.2], terre: [0.78, 1.35, 0.24] };
@@ -157,7 +158,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
       else if (f.t === 'pouvoir') { const p = pions.get(f.h)!, v = f.c === undefined ? p.g.position.clone().add(new THREE.Vector3(Math.sin(p.vise), 0, Math.cos(p.vise))) : lieu(f.c); await agit(p, 'pouvoir', null, v, () => {}); }
       else if (f.t === 'lueur') { await agit(pions.get(f.h)!, 'pouvoir', null, lieu(f.c), () => { M.onde(lieu(f.c, 0.04), { c: OR, r: 0.8, duree: 1 }); }); }
       else if (f.t === 'cheminee') { const p = pions.get(f.h)!; M.fumee(p.g.position.clone().setY(0.5), 16, 0.3); await new Promise<void>((ok) => M.vie(0.45, (k) => p.o.scale.setScalar(K * (1 - k * 0.96)), ok)); p.ou.copy(lieu(f.a, SOL)); M.fumee(p.ou.clone().setY(0.5), 16, 0.3); await new Promise<void>((ok) => M.vie(0.45, (k) => p.o.scale.setScalar(K * (0.04 + k * 0.96)), ok)); p.o.scale.setScalar(K); }
-      else if (f.t === 'bruit') { for (const r of [1, 0.66, 0.33]) M.onde(lieu(f.c, 0.05), { c: [0.4, 1.1, 1.8], r: f.n * 3 * r, duree: 0.9 }); ecrit(lieu(f.c, 1.6), `Bruit ${f.n}`, 'bruit'); await attends(0.55); }
+      else if (f.t === 'bruit') { for (const r of [1, 0.66, 0.33]) M.onde(lieu(f.c, 0.05), { c: [0.4, 1.1, 1.8], r: f.n * ouie(E) * r, duree: 0.9 }); ecrit(lieu(f.c, 1.6), `Bruit ${f.n}`, 'bruit'); await attends(0.55); }
       else if (f.t === 'entre') { const e = E.ennemis.find((q) => q.n === f.n); if (!e || pions.has(f.n)) continue; const p = pion(f.n, e.t, f.c, ENNEMIS[e.t].pv); M.flaque(p.ou.clone().setY(0.03), { r: 0.6, duree: 1 }); p.a.joue(RECRUE.filter(([, q]) => !q?.va).map(([t, q, e2]) => [t, q, e2] as Cle), 1.1); await attends(0.12); }
       else if (f.t === 'trouve') { const p = pions.get(f.h)!; M.onde(p.g.position.clone().setY(0.04), { c: OR, r: 1, duree: 0.7 }); if (f.perso) M.seme(44, { ou: p.g.position.clone().setY(0.6), dans: 0.3, c: OR, taille: 0.022, vie: 1.3, vite: 0.6, poids: -0.5 }); ecrit(tete(p), f.perso ? 'Trouvaille !' : f.pieces.length ? 'Trouvé' : 'Sac plein', 'bien'); await attends(0.5); }
       else if (f.t === 'main') { const p = pions.get(f.h)!; arme3d(p, E); M.onde(p.g.position.clone().setY(0.04), { c: OR, r: 0.6, duree: 0.4 }); }
@@ -179,6 +180,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
       else if (f.t === 'phase') { await Promise.all([...pions.values()].map((p) => p.occupe)); dit(f.nom, true, true); await attends(0.55); }
       else if (f.t === 'dit') { dit(f.texte, !!f.fort, false); if (f.fort) await attends(0.5); }
       else if (f.t === 'vague') dit(`Vague en préparation : ${VAGUES[f.id].nom}`, false, false);
+      else if (f.t === 'evenement') { const v = EVENEMENTS[f.id]; if (f.quoi === 'annonce') continue; dit(f.quoi === 'debut' ? `${v.nom} : ${v.texte}` : `Fin de l’événement : ${v.nom}`, true, false); await attends(0.9); }
     }
     await Promise.all([...pions.values()].map((p) => p.occupe)); await attends(0.12);
   }
@@ -191,12 +193,12 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     dernier = E; const vus = new Set<string | number>(); for (const h of E.heros) { if (h.sorti) continue; vus.add(h.id); const p = pions.get(h.id) ?? pion(h.id, h.id, h.c, h.pv); p.ou.copy(lieu(h.c, SOL)); p.pv = h.pv; ecritVie(p); if (!!h.terre !== p.tombe) { p.tombe = !!h.terre; if (h.terre) p.a.joue(CHUTE_HEROS, 0.1, [], true); else p.a.repose(); } p.bande.emissiveIntensity = h.id === actif ? 2.4 : 0.1; p.el.classList.toggle('fini', h.joue); arme3d(p, E); }
     feux = E.feux.map((q) => q.c);
     for (const e of E.ennemis) { vus.add(e.n); const p = pions.get(e.n) ?? pion(e.n, e.t, e.c, e.pv); p.ou.copy(lieu(e.c, SOL)); p.pv = e.pv; ecritVie(p); } for (const p of [...pions.values()]) if (!vus.has(p.cle)) { pions.delete(p.cle); retire(p); }
-    E.lampes.forEach((a, i) => { etatLampes[i] = a; lampes[i].oui.visible = a; lampes[i].non.visible = !a; lampes[i].non.rotation.z = E.cassees[i] ? 0.4 : 0; panneaux[i].el.hidden = a; panneaux[i].el.textContent = E.cassees[i] ? 'cassée' : 'à rallumer'; panneaux[i].el.classList.toggle('cassee', E.cassees[i]); }); E.caches.forEach((o, i) => { const e = panneaux[LAMPES.length + i].el; e.hidden = o.vu && !o.p.length; e.textContent = o.vu ? `${o.p.length} objet${o.p.length > 1 ? 's' : ''}` : '?'; });
+    E.lampes.forEach((a, i) => { etatLampes[i] = a; lampes[i].oui.visible = a; lampes[i].non.visible = !a; lampes[i].non.rotation.z = E.cassees[i] ? 0.4 : 0; panneaux[i].el.hidden = a; panneaux[i].el.textContent = E.cassees[i] ? 'cassée' : 'à rallumer'; panneaux[i].el.classList.toggle('cassee', E.cassees[i]); }); E.caches.forEach((o, i) => { const e = panneaux[LAMPES.length + i].el; e.hidden = o.vu && !o.p.length; const b = E.cours.find((q) => q.cache === i && o.p.some((p) => q.pieces!.includes(p.n))); e.textContent = b ? `ballot, ${o.p.length} objet${o.p.length > 1 ? 's' : ''}` : o.vu ? `${o.p.length} objet${o.p.length > 1 ? 's' : ''}` : '?'; });
     E.decor.chutes.forEach((q) => { panneaux[q.i].el.hidden = true; }); void refait(E.decor); barres.forEach((q, i) => { const b = E.decor.barres.find((r) => r[0] === i); q.el.hidden = !b; if (b) q.el.textContent = `barricade ${b[1]}/6`; });
     for (const q of entrees) q.el.remove(); entrees = []; if (E.vague) { const n = new Map<number, number>(), bientot = E.vague.quand <= E.ronde; for (const q of E.vague.liste) n.set(q.par, (n.get(q.par) ?? 0) + 1); for (const [b, k] of n) for (const c of b < 0 ? CHEMINEES.filter((_, i) => !E.decor.bouchees.includes(i)) : [BOUCHES[b].c]) entrees.push({ el: etiquette(`vague-ici${bientot ? ' bientot' : ''}`, b < 0 ? 'par ici' : `${VAGUES[E.vague.id].nom} ×${k}`), ou: lieu(c, b < 0 ? 1.9 : 0.9) }); } peintCases(E);
   }
   /** Ce que ferait un bruit : la zone où il s'entend, et les Éteints qui répondront. */
-  const ecoute = (c: number, n: number, qui: Set<number>) => { zone = new Set(); if (n) { const d = onde(c); for (let k = 0; k < L * H; k++) if (d[k] <= n * 3) zone.add(k); uSol.on.value.set(X(c) + 0.5, Z(c) + 0.5); } for (const p of pions.values()) if (!p.heros) p.el.classList.toggle('alerte', qui.has(p.cle as number)); if (dernier) peintCases(dernier); };
+  const ecoute = (c: number, n: number, qui: Set<number>) => { zone = new Set(); if (n) { const d = onde(c); for (let k = 0; k < L * H; k++) if (d[k] <= n * (dernier ? ouie(dernier) : 3)) zone.add(k); uSol.on.value.set(X(c) + 0.5, Z(c) + 0.5); } for (const p of pions.values()) if (!p.heros) p.el.classList.toggle('alerte', qui.has(p.cle as number)); if (dernier) peintCases(dernier); };
   /** Les intentions : une étiquette sur chaque Éteint qui menace, et une sur chaque lampe en danger. */
   let signes: { p: Pion; el: HTMLElement }[] = [];
   const previens = (m: Map<number, Intention> | null) => {
