@@ -1,11 +1,11 @@
 // Mission d'essai des Éteints : un robot joue sur le petit et le grand plateau. npx tsx tests/horde-essai.test.ts [parties]
 import assert from 'node:assert/strict';
 import * as R from '../utils/horde/essai-mission/regles.ts';
-import { COMMUNS, estArme, PERSOS, RECETTES } from '../utils/horde/essai-mission/equipement.ts';
+import { COMMUNS, estArme, ouVa, PERSOS, RECETTES } from '../utils/horde/essai-mission/equipement.ts';
 import { VOIES } from '../utils/horde/essai-mission/voies.ts';
 import { PLATEAUX, type NomPlateau } from '../utils/horde/essai-mission/plateaux.ts';
 const N = +(process.argv[2] ?? 150);
-const sain = (E: R.Etat) => { const c = [...E.heros.filter((h) => !h.sorti).map((h) => h.c), ...E.ennemis.map((e) => e.c)]; assert.equal(new Set(c).size, c.length, 'deux figurines sur une case'); for (const q of c) assert(R.libreDecor(q), 'figurine dans le décor'); assert(R.LAMPES.length - E.decor.chutes.length >= R.P.but && E.decor.barres.every((b) => b[1] > 0 && b[1] <= 6), 'décor'); for (const h of E.heros) assert(h.pv >= 0 && h.pv <= R.HEROS[h.id].pv && h.actions >= 0 && h.sac.length <= R.HEROS[h.id].sac && [...h.sac, ...h.perso].every((p) => p.usure <= 3) && h.perso.every((p) => PERSOS[p.id].heros === h.id) && h.sac.every((p) => p.id in COMMUNS) && h.perso.length <= 3 && R.enMain(h)); assert(E.ennemis.length <= R.MAX); for (const e of E.ennemis) assert(e.pv > 0 && e.res.every((r) => Math.abs(r) <= 50)); };
+const sain = (E: R.Etat) => { const c = [...E.heros.filter((h) => !h.sorti).map((h) => h.c), ...E.ennemis.map((e) => e.c)]; assert.equal(new Set(c).size, c.length, 'deux figurines sur une case'); for (const q of c) assert(R.libreDecor(q), 'figurine dans le décor'); assert(R.LAMPES.length - E.decor.chutes.length >= R.P.but && E.decor.barres.every((b) => b[1] > 0 && b[1] <= 6), 'décor'); for (const h of E.heros) assert(h.pv >= 0 && h.pv <= R.HEROS[h.id].pv && h.actions >= 0 && R.reste(h) >= 0 && [...h.sac, ...h.perso].every((p) => p.usure <= 3) && h.perso.every((p) => PERSOS[p.id].heros === h.id) && h.sac.every((p) => p.id in COMMUNS) && h.perso.length <= 3 && R.enMain(h)); assert(E.ennemis.length <= R.MAX); for (const e of E.ennemis) assert(e.pv > 0 && e.res.every((r) => Math.abs(r) <= 50)); };
 export const ROBOT = { cherche: true, equipe: true, decor: true, voie: 0, xp: 0, appel: false, difficulte: 'nuit' as R.Difficulte };
 export function joue(mode: NomPlateau, ids: string[], graine: number, prepare?: (E: R.Etat) => void) {
   let E = R.nouvelle(mode, ids, graine, ROBOT.xp, ROBOT.difficulte), garde = 0; prepare?.(E); const fait = (F: R.Fait[]) => { sain(E); return F.length > 0 || !!E.jet; };
@@ -25,6 +25,7 @@ export function joue(mode: NomPlateau, ids: string[], graine: number, prepare?: 
     if (ROBOT.equipe) {
       const note = (p: { id: string; rang: number; usure: number }) => (COMMUNS[p.id]?.deg ?? R.HEROS[id].deg) + p.rang + 0.5 * (COMMUNS[p.id]?.por ?? R.HEROS[id].por) - (COMMUNS[p.id]?.bruit ?? 1) - (p.usure > 2 ? 1 : 0), best = [...h.perso, ...h.sac].filter((p) => estArme(p.id)).sort((a, b) => note(b) - note(a))[0];
       if (best.n !== h.main && !h.change) { fait(R.tient(E, id, best.n)); if (h.main === best.n) continue; }
+      if (!h.change && !h.gauche) { const g = [...h.perso, ...h.sac].find((p) => estArme(p.id) && !R.empeche(h, p.n, 'gauche')); if (g) fait(R.equipe(E, id, g.n, 'gauche')); }
       const cire = h.sac.find((p) => p.id === 'pain-cire'); if (cire && R.enMain(h).usure >= 3 && fait(R.objet(E, id, cire.n))) continue; if (!V.length) { const q = R.combinaisons(h)[0]; if (q && fait(R.combine(E, id, q.fait))) continue; }
       const huile = h.sac.find((p) => p.id === 'fiole-huile'), e = huile && E.ennemis.filter((q) => R.casesHuile(E, id).includes(q.c) && q.pv <= 2)[0]; if (e && fait(R.objet(E, id, huile!.n, e.c))) continue;
     }
@@ -63,7 +64,7 @@ for (const nom of Object.keys(PLATEAUX) as NomPlateau[]) {
 // ---------- équipement ----------
 /** Une partie prête à l'essai : deux héros côte à côte dans la cour, un Éteint juste devant le premier. */
 const banc = (id: string, t = 'mouche') => { const E = R.nouvelle('cour', [id, id === 'fournaud' ? 'odalie' : 'fournaud'], 5), h = E.heros[0]; E.vague = null; for (const q of E.heros) q.sac = []; h.c = R.cl(7, 7); E.heros[1].c = R.cl(6, 7); E.ennemis = [{ n: 900, t, c: R.cl(8, 7), pv: 99, armure: R.ENNEMIS[t].armure, res: [0, 0, 0, 0], repondu: false, par: [] }]; E.actif = id; return { E, h, e: E.ennemis[0] }; };
-let num = 5000; const met = (h: R.Heros, id: string, rang: 0 | 1 | 2 | 3 = 0) => { const p = { n: num++, id, el: 'neutre' as const, rang, usure: 0, ...(id === 'plastron-casseroles' ? { reste: 4 } : {}) }; if (id in PERSOS) { h.perso = h.perso.filter((q) => q.id !== id || q.n === h.main); const a = h.perso.find((q) => q.id === id); if (a) { a.rang = rang; h.main = a.n; return a; } h.perso.push(p); } else h.sac.push(p); if (estArme(id)) h.main = p.n; return p; };
+let num = 5000; const met = (h: R.Heros, id: string, rang: 0 | 1 | 2 | 3 = 0) => { const p = { n: num++, id, el: 'neutre' as const, rang, usure: 0, ...(id === 'plastron-casseroles' ? { reste: 4 } : {}) }; if (id in PERSOS) { h.perso = h.perso.filter((q) => q.id !== id || q.n === h.main); const a = h.perso.find((q) => q.id === id); if (a) { a.rang = rang; h.main = a.n; return a; } h.perso.push(p); } else h.sac.push(p); const ou = ouVa(id); if (ou) h[ou] = p.n; return p; };
 const touche = (E: R.Etat, id: string, n: number) => { for (let g = 0; g < 200; g++) { const C = JSON.parse(JSON.stringify(E)) as R.Etat; C.hasard = g * 7919; const F = R.attaque(C, id, n); if (F.some((f) => f.t === 'jet' && f.touche && f.e === n)) { Object.assign(E, C); return F; } } throw Error('aucune touche'); };
 // les six combinaisons, et rien d'autre
 for (const [a, b, fait] of RECETTES) { const { E, h } = banc('odalie'); met(h, a); met(h, b); assert.equal(R.combinaisons(h).length, 1); assert(R.combine(E, 'odalie', fait).length && h.sac.length === 1 && h.sac[0].id === fait && h.actions === 2); assert(!R.combine(E, 'odalie', fait).length); if (estArme(fait)) assert.equal(R.enMain(h).id, fait); }
@@ -84,7 +85,7 @@ for (const [a, b, fait] of RECETTES) { const { E, h } = banc('odalie'); met(h, a
 { const a = banc('aubeline'); met(a.h, 'voilette-cire', 1); const p = met(a.h, 'boite-grelots'), q = met(a.h, 'boite-grelots'); R.objet(a.E, 'aubeline', p.n, R.cl(7, 8)); assert(!R.essaimPerdu(a.E, a.h)); R.objet(a.E, 'aubeline', q.n, R.cl(7, 8)); assert(R.essaimPerdu(a.E, a.h)); }
 { const a = banc('grimaud'); met(a.h, 'herisson', 1); touche(a.E, 'grimaud', 900); const l = R.pasLibres(a.E, 'grimaud'), ac = a.E.heros[0].actions; assert(l.length && !l.includes(R.cl(8, 7)) && R.recule(a.E, 'grimaud', l[0]).length && a.E.heros[0].actions === ac && !R.pasLibres(a.E, 'grimaud').length); }
 { const a = banc('isaure'); met(a.h, 'coupe-verre', 1); touche(a.E, 'isaure', 900); assert.equal(a.E.ennemis[0].marque!.n, 1); }
-{ const a = banc('odalie'); a.h.c = R.cl(1, 1); assert.equal(R.lumiere(a.E, R.cl(1, 1)), -1); met(a.h, 'lanterne-poing'); assert.equal(R.lumiere(a.E, R.cl(1, 1)), 1); }
+{ const a = banc('aubeline'); a.h.c = R.cl(1, 1); assert.equal(R.lumiere(a.E, R.cl(1, 1)), -1); met(a.h, 'lanterne-poing'); assert.equal(R.lumiere(a.E, R.cl(1, 1)), 1); }
 // chaque arme et chaque rang jouent des parties entières sans casser l'état
 { const l = [...Object.keys(PERSOS), ...Object.keys(COMMUNS)]; for (const id of l) for (const rang of [1, 3] as const) { const qui = PERSOS[id]?.heros ?? 'odalie', eq = [...new Set([qui, 'fournaud', 'aubeline'])], O = R.nouvelle; joue('cour', eq, 77 + rang, (E) => { met(R.heros(E, qui), id, id in PERSOS ? rang : 0); }); void O; } }
 console.log('équipement : tout est vérifié');

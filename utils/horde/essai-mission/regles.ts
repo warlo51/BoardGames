@@ -2,7 +2,7 @@
 // L'état est un objet JSON, le hasard a une graine. Chaque action renvoie des « faits » que la scène anime. Le jeu en ligne n'utilise pas ce fichier.
 import { PLATEAUX, type NomPlateau } from './plateaux';
 import { PALIERS, VOIES } from './voies';
-import { COMMUNS, estArme, nomDe, PERSOS, RANGS, recette, type Piece } from './equipement';
+import { COMMUNS, DEGATS_GAUCHE, DEUX_MAINS, estArme, nomDe, ouVa, PERSOS, RANGS, recette, type Piece, type Place } from './equipement';
 import { decouvre, ecoute, type Lieu, peuple } from './interieurs';
 import { actif, EVENEMENTS, neufTirage, ouie, rayon, suieDeRonde, type EnCours, type Tirage } from './evenements';
 export type Element = 'neutre' | 'feu' | 'eau' | 'air' | 'terre';
@@ -85,7 +85,7 @@ export function voit(a: number, b: number): boolean {
 export const atteint = (a: number, b: number, portee: number) => (portee === 1 ? touche4(a, b) : ecart(a, b) <= portee && voit(a, b));
 
 // ---------- l'état ----------
-export interface Heros { id: string; c: number; pv: number; terre: number; sorti: boolean; joue: boolean; actions: number; pouvoir: number; bruit: number; sac: Piece[]; perso: Piece[]; main: number; change: boolean; sens: 1 | -1; dir: number; pas: { n: number; de: number; tout: boolean } | null; feutre: boolean; sorti2: boolean; xp: number; gains: string[]; englue: number; aveugle: number; fele: boolean; rempart: boolean; essaim: number; commence: boolean; voie: string | null; don: boolean; unique: boolean; bouclier: number; charge: boolean; sourdine: number; regen: number; defi: boolean }
+export interface Heros { id: string; c: number; pv: number; terre: number; sorti: boolean; joue: boolean; actions: number; pouvoir: number; bruit: number; sac: Piece[]; perso: Piece[]; main: number; gauche: number; corps: number; change: boolean; sens: 1 | -1; dir: number; pas: { n: number; de: number; tout: boolean } | null; feutre: boolean; sorti2: boolean; xp: number; gains: string[]; englue: number; aveugle: number; fele: boolean; rempart: boolean; essaim: number; commence: boolean; voie: string | null; don: boolean; unique: boolean; bouclier: number; charge: boolean; sourdine: number; regen: number; defi: boolean }
 export interface Ennemi { n: number; t: string; c: number; pv: number; armure: number; res: number[]; repondu: boolean; par: string[]; marque?: { h: string; n: number; r: number }; lent?: number; luciole?: number; rosace?: { h: string; n: number }; attire?: boolean; debut?: number; ebranle?: boolean }
 /** `arme` : une vraie attaque, dont les effets s'appliquent. Un rayon secondaire ou un pouvoir n'en a pas. */
 export interface Jet { faces?: number[]; il?: number; arme: boolean; h: string; e: number; deg: number; de: number; crit: boolean; touche: boolean; force: boolean; suite: [number, number][]; bruit: number }
@@ -123,7 +123,7 @@ export function nouvelle(plateau: NomPlateau, ids: string[], graine: number, xp 
   charge(plateau); const decor = neuf(); installe({ plateau, decor }); const D0 = DIFFICULTES[difficulte], g = { depart: P.reglage.depart + D0.suie, debut: P.reglage.debut + D0.debut }, E: Etat = { difficulte, derniere: '', plateau, graine, hasard: graine >>> 0, ronde: 0, suie: g.depart, haut: g.depart, heros: [], ennemis: [], suivant: 1, lampes: LAMPES.map((l) => l.allumee), cassees: LAMPES.map((l) => l.cassee), tenu: 0, caches: CACHES.map(() => ({ vu: false, p: [] })), pieces: 1, tient: [], vus: [], feux: [], decor, halos: [], actif: null, jet: null, lueurs: [], bruits: [], vague: null, tirage: neufTirage(graine), cours: [], lieux: [], fin: null, compte: { actions: 0, jets: 0, tues: 0, bruit: 0, forces: 0, repares: 0, combines: 0, persos: 0, fouilles: 0, barres: 0, trous: 0, chutes: 0 } };
   const pile = Object.entries(COMMUNS).flatMap(([id, o]) => Array<string>(!REGLES.usure && id === 'pain-cire' ? 0 : o.pile ?? 0).fill(id)); for (let i = pile.length - 1; i > 0; i--) { const j = de(E, i + 1); [pile[i], pile[j]] = [pile[j], pile[i]]; }
   for (let k = 0; k < REGLES.parLieu; k++) for (const q of E.caches) if (pile.length) q.p.push(piece(E, pile.pop()!));
-  const places = P.places.map(([x, z]) => cl(x, z)), nids = P.nids.map(([x, z]) => cl(x, z)); ids.forEach((id, i) => E.heros.push({ id, c: places[i], pv: HEROS[id].pv, terre: 0, sorti: false, joue: false, actions: 0, pouvoir: 1, bruit: 0, sac: [], perso: [], main: 0, change: false, sens: -1, dir: 3, pas: null, feutre: false, sorti2: false, xp, gains: [], englue: 0, aveugle: 0, fele: false, rempart: false, essaim: 0, commence: false, voie: null, don: false, unique: false, bouclier: 0, charge: false, sourdine: 0, regen: 0, defi: false }));
+  const places = P.places.map(([x, z]) => cl(x, z)), nids = P.nids.map(([x, z]) => cl(x, z)); ids.forEach((id, i) => E.heros.push({ id, c: places[i], pv: HEROS[id].pv, terre: 0, sorti: false, joue: false, actions: 0, pouvoir: 1, bruit: 0, sac: [], perso: [], main: 0, gauche: 0, corps: 0, change: false, sens: -1, dir: 3, pas: null, feutre: false, sorti2: false, xp, gains: [], englue: 0, aveugle: 0, fele: false, rempart: false, essaim: 0, commence: false, voie: null, don: false, unique: false, bouclier: 0, charge: false, sourdine: 0, regen: 0, defi: false }));
   for (const h of E.heros) { const p = piece(E, Object.keys(PERSOS).find((k) => PERSOS[k].heros === h.id && PERSOS[k].genre === 'depart')!); h.perso.push(p); h.main = p.n; }
   if (REGLES.outils) { const [a, b] = [...E.heros].sort((p, q) => HEROS[q.id].sac - HEROS[p.id].sac); a.sac.push(piece(E, 'planches-clous')); (b ?? a).sac.push(piece(E, 'barre-breche')); }
   for (let i = 0; i < Math.min(nids.length, ids.length + g.debut); i++) pose(E, i % 4 === 3 ? 'escarbille' : 'mouche', nids[i], []);
@@ -170,9 +170,43 @@ export const bruitPrevu = (h: Heros, n: number) => h.bruit + Math.max(0, n - h.s
 
 // ---------- l'équipement ----------
 export const enMain = (h: Heros): Piece => [...h.perso, ...h.sac].find((p) => p.n === h.main) ?? h.perso[0];
-export const porte = (h: Heros, id: string) => h.sac.some((p) => p.id === id);
-/** Rang actif d'un objet personnel : l'accessoire est toujours porté, une arme ne compte que tenue. */
-export const rangDe = (h: Heros, id: string): number => { const p = h.perso.find((q) => q.id === id); return !p || (estArme(id) && h.main !== p.n) ? 0 : p.rang; };
+/** Un objet n'agit que dans son emplacement. Dans le sac, il attend. */
+export const porte = (h: Heros, id: string) => h.sac.some((p) => p.id === id && equipee(h, p.n));
+export const equipee = (h: Heros, n: number) => h.main === n || h.gauche === n || h.corps === n;
+const tout = (h: Heros, n: number) => [...h.perso, ...h.sac].find((p) => p.n === n), porteeDe = (h: Heros, p: Piece) => COMMUNS[p.id]?.por ?? HEROS[h.id].por;
+/** Ce que le héros tient ou porte ne prend pas de place. Ce qui lui est réservé non plus. */
+export const auSac = (h: Heros) => h.sac.filter((p) => !equipee(h, p.n)).length;
+export const reste = (h: Heros) => HEROS[h.id].sac - auSac(h);
+/** Seconde arme de la main gauche, si le héros en tient deux. */
+export const seconde = (h: Heros) => { const p = h.gauche ? tout(h, h.gauche) : undefined; return p && estArme(p.id) ? p : undefined; };
+/** Pourquoi cet objet ne peut pas aller là, ou rien s'il le peut. Sans tenir compte de la place dans le sac. */
+function refuse(h: Heros, p: Piece, ou: Place): string {
+  if (ou === 'corps') return ouVa(p.id) === 'corps' ? '' : 'Ce n’est pas une protection';
+  if (ou === 'main') return estArme(p.id) ? '' : 'Ce n’est pas une arme'; if (p.n === h.main) return 'Déjà dans la main droite';
+  const m = enMain(h); if (DEUX_MAINS.has(m.id)) return `${nomDe(m.id)} prend les deux mains`; if (ouVa(p.id) === 'gauche') return ''; if (!estArme(p.id)) return 'Ne se tient pas en main'; if (DEUX_MAINS.has(p.id)) return 'Se tient à deux mains';
+  return porteeDe(h, p) === porteeDe(h, m) ? '' : 'Les deux armes n’ont pas la même portée';
+}
+/** Met l'objet en place, puis lâche ce qui ne va plus avec. Échange les deux mains si l'arme était à gauche. */
+function place(h: Heros, p: Piece, ou: Place) { if (ou === 'main') { const avant = h.main; h.main = p.n; if (h.gauche === p.n) h.gauche = avant; } else h[ou] = p.n; accorde(h); }
+function accorde(h: Heros) { if (!tout(h, h.main)) h.main = h.perso[0].n; const g = h.gauche ? tout(h, h.gauche) : undefined; if (!g || refuse(h, g, 'gauche')) h.gauche = 0; if (h.corps && !tout(h, h.corps)) h.corps = 0; }
+/** Un bouclier, une lanterne ou une protection trouvés se mettent seuls dans un emplacement libre. Une seconde arme, jamais : c'est un choix. */
+function enfile(h: Heros, p: Piece) { const ou = ouVa(p.id); if (!ou || ou === 'main' || h[ou] || refuse(h, p, ou)) return false; h[ou] = p.n; return true; }
+/** Range autant d'objets que possible, équipés d'abord s'ils ont leur emplacement libre. Renvoie ceux qui n'entrent pas. */
+function recoit(h: Heros, l: Piece[]) { const non: Piece[] = [], oui: Piece[] = []; for (const p of l) { h.sac.push(p); if (enfile(h, p) || reste(h) >= 0) oui.push(p); else { h.sac.pop(); non.push(p); } } return { oui, non }; }
+/** Essaie un changement sur une copie : vrai si le sac ne déborde pas ensuite. */
+const tientAuSac = (h: Heros, f: (c: Heros) => void) => { const c: Heros = { ...h, sac: [...h.sac], perso: [...h.perso] }, avant = reste(c); f(c); return reste(c) >= Math.min(0, avant); };
+/** Pourquoi ce changement est impossible maintenant, ou rien. */
+export function empeche(h: Heros, n: number, ou: Place | 'sac'): string {
+  const p = tout(h, n); if (!p) return 'Introuvable'; if (h.change) return 'Déjà changé ce tour'; if (ou === 'sac') { if (n === h.main || !equipee(h, n)) return 'Rien à ranger'; } else { if (h[ou] === n) return 'Déjà en place'; const r = refuse(h, p, ou); if (r) return r; }
+  return tientAuSac(h, (c) => (ou === 'sac' ? ote(c, n) : place(c, p, ou))) ? '' : 'Le sac est plein';
+}
+const ote = (h: Heros, n: number) => { if (h.gauche === n) h.gauche = 0; if (h.corps === n) h.corps = 0; };
+/** Changer ce qu'on tient ou ce qu'on porte : gratuit, une fois par tour. */
+export function equipe(E: Etat, id: string, n: number, ou: Place | 'sac'): Fait[] { const h = heros(E, id); if (!aLaMain(E, id) || empeche(h, n, ou)) return []; if (ou === 'sac') ote(h, n); else place(h, tout(h, n)!, ou); h.change = true; return [{ t: 'main', h: id }]; }
+/** Partie enregistrée avant les emplacements : chaque objet trouve le sien. */
+export function complete(E: Etat) { for (const h of E.heros) { h.gauche ??= 0; h.corps ??= 0; for (const p of [...h.perso, ...h.sac]) if (!equipee(h, p.n)) enfile(h, p); } return E; }
+/** Rang actif d'un objet personnel : l'accessoire est toujours porté, une arme ne compte que dans la main droite, le tablier que sur le corps. */
+export const rangDe = (h: Heros, id: string): number => { const p = h.perso.find((q) => q.id === id); return !p || (estArme(id) ? h.main !== p.n : ouVa(id) === 'corps' && h.corps !== p.n) ? 0 : p.rang; };
 /** L'arme tenue, bonus de rang compris. */
 // Nombre de dés, seuil en pénombre. La puissance de référence est celle de la fiche.
 // Le reste de la division (ex. pelle 5 = 2 × 2 + 1) ne compte qu'une fois.
@@ -190,23 +224,23 @@ export const PROFILS: Record<string, [number, number]> = {
 };
 export function arme(h: Heros) { const p = enMain(h), o = COMMUNS[p.id], f = HEROS[h.id];
   const [des, seuilBase] = PROFILS[p.id], parDe = Math.floor((o?.deg ?? f.deg) / des);
-  return { des, seuilBase, parDe, p, nom: nomDe(p.id), el: p.el, usure: p.usure, deg: (o?.deg ?? f.deg) + p.rang, por: o?.por ?? f.por + (p.id === 'lentille' && p.rang ? 1 : 0), bruit: Math.max(0, (o?.bruit ?? f.bruit) - (h.feutre ? 1 : 0)), crit5: !!o?.crit5, ligne: !!o?.ligne }; }
+  return { des, duo: seconde(h) ? 1 : 0, seuilBase, parDe, p, nom: nomDe(p.id), el: p.el, usure: p.usure, deg: (o?.deg ?? f.deg) + p.rang, por: o?.por ?? f.por + (p.id === 'lentille' && p.rang ? 1 : 0), bruit: Math.max(0, (o?.bruit ?? f.bruit) + (seconde(h) ? 1 : 0) - (h.feutre ? 1 : 0)), crit5: !!o?.crit5, ligne: !!o?.ligne }; }
 const charges = (p?: Piece) => (p ? (PERSOS[p.id].charges?.[p.rang - 1] ?? 0) - p.usure : 0), accessoire = (h: Heros, id: string) => h.perso.find((p) => p.id === id);
 const use = (h: Heros) => { if (REGLES.usure) { const p = enMain(h); p.usure = Math.min(3, p.usure + 1); } };
 export const forcable = (h: Heros) => !REGLES.usure || enMain(h).usure < 3;
 const aLaMain = (E: Etat, id: string) => !E.fin && !E.jet && E.actif === id;
-/** Changer d'arme : gratuit, une fois par tour. */
-export function tient(E: Etat, id: string, n: number): Fait[] { const h = heros(E, id), p = [...h.perso, ...h.sac].find((q) => q.n === n); if (!aLaMain(E, id) || h.change || !p || !estArme(p.id) || h.main === n) return []; h.main = n; h.change = true; return [{ t: 'main', h: id }]; }
-const retire = (h: Heros, n: number) => { const i = h.sac.findIndex((p) => p.n === n), [p] = h.sac.splice(i, 1); if (h.main === n) h.main = h.perso[0].n; return p; };
+/** Prendre une arme en main droite : gratuit, une fois par tour. */
+export function tient(E: Etat, id: string, n: number): Fait[] { const h = heros(E, id), p = [...h.perso, ...h.sac].find((q) => q.n === n); return p && estArme(p.id) ? equipe(E, id, n, 'main') : []; }
+const retire = (h: Heros, n: number) => { const i = h.sac.findIndex((p) => p.n === n), [p] = h.sac.splice(i, 1); accorde(h); return p; };
 /** Donner à un voisin : gratuit, butin commun seulement. */
-export const receveurs = (E: Etat, id: string) => E.heros.filter((a) => a.id !== id && debout(a) && touche4(heros(E, id).c, a.c) && a.sac.length < HEROS[a.id].sac);
-export function donne(E: Etat, id: string, n: number, vers: string): Fait[] { const h = heros(E, id), a = receveurs(E, id).find((q) => q.id === vers); if (!aLaMain(E, id) || !a || !h.sac.some((p) => p.n === n)) return []; const p = retire(h, n); a.sac.push(p); return [{ t: 'main', h: id }, { t: 'dit', texte: `${HEROS[id].nom} donne à ${HEROS[vers].nom} : ${nomDe(p.id).toLowerCase()}.` }]; }
+export const receveurs = (E: Etat, id: string) => E.heros.filter((a) => a.id !== id && debout(a) && touche4(heros(E, id).c, a.c) && reste(a) > 0);
+export function donne(E: Etat, id: string, n: number, vers: string): Fait[] { const h = heros(E, id), a = receveurs(E, id).find((q) => q.id === vers); if (!aLaMain(E, id) || !a || !h.sac.some((p) => p.n === n) || !tientAuSac(h, (c) => void retire(c, n))) return []; const p = retire(h, n); recoit(a, [p]); return [{ t: 'main', h: id }, { t: 'dit', texte: `${HEROS[id].nom} donne à ${HEROS[vers].nom} : ${nomDe(p.id).toLowerCase()}.` }]; }
 /** Laisser un objet : il reste dans la cachette voisine s'il y en a une, sinon il est perdu. */
-export function laisse(E: Etat, id: string, n: number): Fait[] { const h = heros(E, id); if (!aLaMain(E, id) || !h.sac.some((p) => p.n === n)) return []; const i = CACHES.findIndex((c, k) => E.caches[k].vu && touche4(h.c, c)), p = retire(h, n); if (i >= 0) E.caches[i].p.push(p); return [{ t: 'main', h: id }]; }
+export function laisse(E: Etat, id: string, n: number): Fait[] { const h = heros(E, id); if (!aLaMain(E, id) || !h.sac.some((p) => p.n === n) || !tientAuSac(h, (c) => void retire(c, n))) return []; const i = CACHES.findIndex((c, k) => E.caches[k].vu && touche4(h.c, c)), p = retire(h, n); if (i >= 0) E.caches[i].p.push(p); return [{ t: 'main', h: id }]; }
 /** Les combinaisons possibles avec ce qu'il a dans son sac. */
 export function combinaisons(h: Heros) { const r: { a: Piece; b: Piece; fait: string }[] = []; h.sac.forEach((a, i) => h.sac.slice(i + 1).forEach((b) => { const fait = recette(a.id, b.id); if (fait && !r.some((q) => q.fait === fait)) r.push({ a, b, fait }); })); return r; }
 export function combine(E: Etat, id: string, fait: string): Fait[] {
-  const h = heros(E, id), q = combinaisons(h).find((k) => k.fait === fait); if (!q || !paie(E, h)) return []; const tenue = h.main === q.a.n || h.main === q.b.n, base = estArme(q.a.id) ? q.a : q.b; retire(h, q.a.n); retire(h, q.b.n); const p: Piece = { n: E.pieces++, id: fait, el: COMMUNS[fait].el ?? base.el, rang: 0, usure: 0 }; h.sac.push(p); if (tenue && estArme(fait)) h.main = p.n; E.compte.combines++; return [{ t: 'main', h: id }, { t: 'dit', texte: `${HEROS[id].nom} fabrique : ${nomDe(fait).toLowerCase()}.`, fort: true }];
+  const h = heros(E, id), q = combinaisons(h).find((k) => k.fait === fait); if (!q || !paie(E, h)) return []; const tenue = h.main === q.a.n || h.main === q.b.n, base = estArme(q.a.id) ? q.a : q.b; retire(h, q.a.n); retire(h, q.b.n); const p: Piece = { n: E.pieces++, id: fait, el: COMMUNS[fait].el ?? base.el, rang: 0, usure: 0 }; h.sac.push(p); if (tenue && estArme(fait)) place(h, p, 'main'); else enfile(h, p); E.compte.combines++; return [{ t: 'main', h: id }, { t: 'dit', texte: `${HEROS[id].nom} fabrique : ${nomDe(fait).toLowerCase()}.`, fort: true }];
 }
 /** Fouet de mèches rare : attirer ou repousser. */
 export const inverse = (E: Etat, id: string): Fait[] => { const h = heros(E, id); if (aLaMain(E, id)) h.sens = h.sens > 0 ? -1 : 1; return []; };
@@ -296,7 +330,7 @@ export const enLigne = (E: Etat, id: string, e: Ennemi) => { const h = heros(E, 
 export const probabilite = (nombre: number, il: number) => Math.round(100 * (1 - ((il - 1) / 6) ** nombre));
 export function viseDes(h: Heros, mod: number, physique = true) {
   const a = arme(h);
-  const nombre = physique ? a.des : 1;
+  const nombre = physique ? a.des + a.duo : 1;
   const il = seuil(mod + (physique ? 4 - a.seuilBase : 0));
   return { nombre, il, chance: probabilite(nombre, il) };
 }
@@ -314,11 +348,14 @@ function lance(E: Etat, h: Heros, e: Ennemi, F: Fait[], physique: boolean, marqu
 // Une salve par cible. Les critiques doublent uniquement leurs propres dés.
 // Rang, voie et usure sont appliqués à une seule touche, critique en priorité.
 export function salve(h: Heros, e: Ennemi, deg: number, faces: number[], il: number) {
-  const a = arme(h), touches = faces.filter(d => d >= il);
-  if (!touches.length) return 0;
-  const critiques = touches.filter(d => d >= (a.crit5 ? 5 : 6)).length;
+  const a = arme(h), crit = a.crit5 ? 5 : 6, droite = a.duo ? faces.slice(0, a.des) : faces, gauche = faces.slice(droite.length).filter(d => d >= il);
+  const touches = droite.filter(d => d >= il);
+  if (!touches.length && !gauche.length) return 0;
+  const critiques = touches.filter(d => d >= crit).length, appoint = gauche.reduce((n, d) => n + DEGATS_GAUCHE * (d >= crit ? 2 : 1), 0);
+  // Main gauche seule : ni rang, ni voie, ni usure.
+  if (!touches.length) return apresDefense(h, e, appoint);
   const fixe = puissance(h, deg) - a.parDe * a.des;
-  return apresDefense(h, e, (touches.length + critiques) * a.parDe + fixe * (critiques ? 2 : 1));
+  return apresDefense(h, e, (touches.length + critiques) * a.parDe + fixe * (critiques ? 2 : 1) + appoint);
 }
 function applique(E: Etat, h: Heros, e: Ennemi, J: { d: number; touche: boolean; crit: boolean; faces?: number[]; il?: number }, deg: number, F: Fait[], pouvoir = false, arm = !pouvoir) {
   const n = !J.touche ? 0 : arm && J.faces ? salve(h, e, deg, J.faces, J.il!) : degats(h, e, deg, J.crit); e.pv = Math.round((e.pv - n) * 100) / 100; if (n && !e.par.includes(h.id)) e.par.push(h.id); const secoue = e.t === 'conduit' && n >= 4 && e.pv > 0 && !e.ebranle; if (secoue) e.ebranle = true; if (J.touche && e.t === 'cireux') { const fond = enMain(h).id === 'lame-feu' ? 9 : (enMain(h).el === 'feu' ? 1 : 0) + (rangDe(h, 'tisonnier-crochets') ? 1 : 0); e.armure = Math.max(0, e.armure - fond); }
@@ -387,9 +424,11 @@ export function allume(E: Etat, id: string): Fait[] {
 export const cachesProches = (E: Etat, id: string) => CACHES.map((_, i) => i).filter((i) => (!E.caches[i].vu || E.caches[i].p.length) && touche4(heros(E, id).c, CACHES[i]));
 /** Fouiller : le butin commun du lieu, 1 de suie en moins (chaque cachette garde un peu de lueur), et la première fois 25 % de chances d'un objet réservé à ce héros. Ce qui ne rentre pas dans le sac reste sur place. */
 export function fouille(E: Etat, id: string): Fait[] {
-  const h = heros(E, id), [i] = cachesProches(E, id), q = E.caches[i]; if (!q || (q.vu && h.sac.length >= HEROS[id].sac) || !paie(E, h)) return []; let perso: Piece | null = null; if (!q.vu) { q.vu = true; E.compte.fouilles++; E.suie = Math.max(0, E.suie - REGLES.lueur); if (de(E, 100) < REGLES.perso) perso = butin(E, h, q.p); }
-  const pieces = q.p.splice(0, HEROS[id].sac - h.sac.length); h.sac.push(...pieces); return [{ t: 'suie', n: E.suie }, { t: 'trouve', h: id, pieces, reste: q.p.length, perso }];
+  const h = heros(E, id), [i] = cachesProches(E, id), q = E.caches[i]; if (!q || (q.vu && !prenable(h, q.p)) || !paie(E, h)) return []; let perso: Piece | null = null; if (!q.vu) { q.vu = true; E.compte.fouilles++; E.suie = Math.max(0, E.suie - REGLES.lueur); if (de(E, 100) < REGLES.perso) perso = butin(E, h, q.p); }
+  const { oui: pieces, non } = recoit(h, q.p); q.p = non; if (perso) { const p = h.perso.find((x) => x.id === perso!.id)!; if (!equipee(h, p.n)) enfile(h, p); } return [{ t: 'suie', n: E.suie }, { t: 'trouve', h: id, pieces, reste: q.p.length, perso }];
 }
+/** Peut-il prendre au moins un de ces objets ? */
+export const prenable = (h: Heros, l: Piece[]) => recoit({ ...h, sac: [...h.sac] }, l).oui.length > 0;
 /** Rang d'abord (60, 32, 8 %), puis un des trois objets du héros qui peut encore progresser. Sinon, un bocal. */
 export function butin(E: Etat, h: Heros, lieu: Piece[]): Piece | null {
   const d = de(E, 100), rang = d < 60 ? 1 : d < 92 ? 2 : 3, l = Object.keys(PERSOS).filter((k) => PERSOS[k].heros === h.id && (h.perso.find((p) => p.id === k)?.rang ?? 0) < rang); if (!l.length) { lieu.push(piece(E, 'bocal-lueur')); return null; }
@@ -496,8 +535,8 @@ function blesse(E: Etat, e: Ennemi, vise: Heros, F: Fait[], defi = false) {
   if (saute) { four!.don = true; garde.push('Interception'); if (n && don(four!, 'fournee', 2)) { n = Math.max(0, n - 2); monte(E, 1, F); } }
   if (defi && n && don(h, 'suie', 2) && lumiere(E, h.c) < 1) { n = Math.max(0, n - 2); garde.push('Le manteau de suie retire 2 dégâts'); }
   if (n > 1 && (porte(h, 'bouclier-volet') || porte(h, 'volet-phare'))) { n--; garde.push('Le volet retire 1 dégât'); }
-  const T = E.heros.find((q) => q.id === 'fournaud' && debout(q)), ta = T && accessoire(T, 'tablier-fonte'); if (T && ta && charges(ta) > 0 && (n > 1 || n >= h.pv) && n && (h === T || (ta.rang > 2 && touche4(T.c, h.c)))) { n--; ta.usure++; garde.push('Le tablier retire 1 dégât'); }
-  const pl = h.sac.find((q) => q.id === 'plastron-casseroles'); if (n && pl) { const a = Math.min(n, pl.reste!); n -= a; pl.reste! -= a; garde.push(pl.reste ? `Le plastron absorbe ${a}` : 'Le plastron se brise'); if (!pl.reste) retire(h, pl.n); }
+  const T = E.heros.find((q) => q.id === 'fournaud' && debout(q)), ta = T && rangDe(T, 'tablier-fonte') ? accessoire(T, 'tablier-fonte') : undefined; if (T && ta && charges(ta) > 0 && (n > 1 || n >= h.pv) && n && (h === T || (ta.rang > 2 && touche4(T.c, h.c)))) { n--; ta.usure++; garde.push('Le tablier retire 1 dégât'); }
+  const pl = h.sac.find((q) => q.id === 'plastron-casseroles' && h.corps === q.n); if (n && pl) { const a = Math.min(n, pl.reste!); n -= a; pl.reste! -= a; garde.push(pl.reste ? `Le plastron absorbe ${a}` : 'Le plastron se brise'); if (!pl.reste) retire(h, pl.n); }
   if (n && h.bouclier) { const a = Math.min(n, h.bouclier); n -= a; h.bouclier -= a; garde.push(`Le bouclier absorbe ${a}`); }
   const O = E.heros.find((q) => q.id === 'odalie' && q !== h && debout(q) && don(q, 'lueur', 3) && !q.unique); if (n >= h.pv && O && lumiere(E, h.c) > 0) { n = h.pv - 1; O.unique = true; garde.push('Dernière braise : il reste debout'); }
   if (touche && don(h, 'brasier', 1)) h.charge = true;

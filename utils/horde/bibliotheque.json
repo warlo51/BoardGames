@@ -1402,5 +1402,149 @@
   "etat": "intact",
   "cases": "1 x 1",
   "texte": "Fanion orange sur socle de pierre avec lanterne. Marque la case de départ ou d'arrivée."
+ },
+ {
+  "id": "equip-masse-pave",
+  "nom": "Masse-pavé",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Un gros pavé de rue serré dans des bandes de fer, au bout d'un manche de bois ligoté."
+ },
+ {
+  "id": "equip-masse-grelots",
+  "nom": "Masse à grelots",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "La masse-pavé, avec cinq gros grelots de cuivre attachés par une lanière."
+ },
+ {
+  "id": "equip-croc-gouttiere",
+  "nom": "Croc de gouttière",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Un crochet de gouttière en acier, bagué de fer sur un manche court entouré de corde."
+ },
+ {
+  "id": "equip-grappin-toit",
+  "nom": "Grappin de toit",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Le croc de gouttière réuni au barreau pointu : un crochet et une pique sur le même manche."
+ },
+ {
+  "id": "equip-eclat-vitre",
+  "nom": "Éclat de vitre",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Un grand éclat de verre vert monté en lame sur une poignée de cuir et de ficelle."
+ },
+ {
+  "id": "equip-lame-feu",
+  "nom": "Lame de feu",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "L'éclat de vitre trempé dans l'huile : des flammes courent sur ses deux bords."
+ },
+ {
+  "id": "equip-barreau-grille",
+  "nom": "Barreau de grille",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Un barreau de grille torsadé, terminé par sa pointe de fer, avec une prise en toile."
+ },
+ {
+  "id": "equip-lance-tuiles",
+  "nom": "Lance-tuiles",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Une arbalète de bric et de broc, à ressorts, chargée d'une tuile ronde."
+ },
+ {
+  "id": "equip-lance-lueurs",
+  "nom": "Lance-lueurs",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "L'arbalète à ressorts, chargée d'un bocal de lueur qui éclaire là où il tombe."
+ },
+ {
+  "id": "equip-fronde-braises",
+  "nom": "Fronde à braises",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Une poche de cuir pleine de braises, pendue à deux lanières nouées autour du poing."
+ },
+ {
+  "id": "equip-soufflet-etincelles",
+  "nom": "Soufflet à étincelles",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Un soufflet de cheminée en bois et toile verte, dont la bouche de cuivre crache des étincelles."
+ },
+ {
+  "id": "equip-souffle-brasier",
+  "nom": "Souffle-brasier",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Le soufflet avec un réservoir d'huile au flanc : il souffle une longue flamme."
+ },
+ {
+  "id": "equip-bouclier-volet",
+  "nom": "Bouclier-volet",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Un volet bleu arraché à sa fenêtre, cerclé de fer, griffé, avec sa poignée."
+ },
+ {
+  "id": "equip-volet-phare",
+  "nom": "Volet-phare",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Le même volet, percé d'une lucarne où brûle une lanterne qui éclaire devant."
+ },
+ {
+  "id": "equip-lanterne-poing",
+  "nom": "Lanterne de poing",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Une petite lanterne de laiton pendue au poing par son anneau."
+ },
+ {
+  "id": "equip-plastron-casseroles",
+  "nom": "Plastron de casseroles",
+  "famille": "Équipement",
+  "lot": 4,
+  "etat": "intact",
+  "cases": "dans la main",
+  "texte": "Une plaque de cuir cousue de trois couvercles de casserole en cuivre, tenue par deux sangles."
  }
 ]

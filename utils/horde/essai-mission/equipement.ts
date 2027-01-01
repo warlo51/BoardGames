@@ -2,7 +2,7 @@
 import type { Element } from './regles';
 /** `usure` : marques d'une arme, ou utilisations déjà dépensées d'un accessoire. `reste` : ce que le plastron peut encore absorber, ou les planches qui restent. */
 export interface Piece { n: number; id: string; el: Element; rang: 0 | 1 | 2 | 3; usure: number; reste?: number }
-/** `arme` se tient en main, `porte` agit tant qu'il est dans le sac, `objet` s'utilise une fois, `outil` sert à changer le décor. */
+/** `arme` se tient en main, `porte` agit une fois équipé (voir `ouVa`), `objet` s'utilise une fois, `outil` sert à changer le décor. */
 export interface Commun { nom: string; genre: 'arme' | 'porte' | 'objet' | 'outil'; texte: string; deg?: number; por?: number; bruit?: number; el?: Element; crit5?: true; ligne?: true; pile?: number }
 export const COMMUNS: Record<string, Commun> = {
   'masse-pave': { nom: 'Masse-pavé', genre: 'arme', deg: 6, por: 1, bruit: 2, texte: 'Lourde et bruyante.', pile: 1 },
@@ -57,3 +57,14 @@ export const nomDe = (id: string) => COMMUNS[id]?.nom ?? PERSOS[id].nom;
 export const imageDe = (id: string) => (PERSOS[id] && PERSOS[id].genre !== 'accessoire' ? `armes/${id}` : `objets/${id}`);
 export const estArme = (id: string) => COMMUNS[id]?.genre === 'arme' || (!!PERSOS[id] && PERSOS[id].genre !== 'accessoire');
 export const recette = (a: string, b: string) => RECETTES.find(([p, q]) => (p === a && q === b) || (p === b && q === a))?.[2];
+
+// ---------- emplacements (tâche 47) ----------
+/** Main droite : l'arme qui attaque. Main gauche : bouclier, lanterne ou seconde arme. Corps : une protection. L'accessoire du héros est toujours porté. */
+export type Place = 'main' | 'gauche' | 'corps';
+/** Ces armes prennent les deux mains. Toutes les autres se tiennent d'une seule. */
+export const DEUX_MAINS = new Set(['perche', 'pelle', 'cloche', 'masse-pave', 'lance-tuiles', 'fronde-braises', 'soufflet-etincelles', 'masse-grelots', 'lance-lueurs', 'souffle-brasier']);
+const GAUCHE = new Set(['bouclier-volet', 'lanterne-poing', 'volet-phare']), CORPS = new Set(['plastron-casseroles', 'tablier-fonte']);
+/** L'emplacement propre de cet objet, s'il en a un. */
+export const ouVa = (id: string): Place | null => (estArme(id) ? 'main' : GAUCHE.has(id) ? 'gauche' : CORPS.has(id) ? 'corps' : null);
+/** Dégâts d'une touche du dé de la main gauche, critique non compté. */
+export const DEGATS_GAUCHE = 2;

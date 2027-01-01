@@ -1,0 +1,40 @@
+// Emplacements et double maniement (tâche 47).
+import assert from 'node:assert/strict';
+import * as R from '../utils/horde/essai-mission/regles';
+import { COMMUNS, DEUX_MAINS, PERSOS, estArme, ouVa } from '../utils/horde/essai-mission/equipement';
+let num = 5000;
+const banc = (id: string, c = 1) => { const E = R.nouvelle('cour', [id, id === 'fournaud' ? 'odalie' : 'fournaud'], 5), h = E.heros[0]; E.vague = null; for (const q of E.heros) { q.sac = []; q.gauche = q.corps = 0; } h.c = R.cl(7, 7); E.heros[1].c = R.cl(6, 7); E.ennemis = [{ n: 900, t: 'mouche', c: R.cl(7 + c, 7), pv: 99, armure: 0, res: [0, 0, 0, 0], repondu: false, par: [], debut: 99 }]; E.lampes = E.lampes.map(() => false); E.lueurs = [h.c]; R.choisit(E, id); h.actions = 99; return { E, h, e: E.ennemis[0] }; };
+const met = (h: R.Heros, id: string, rang: 0 | 1 | 2 | 3 = 0) => { const p = { n: num++, id, el: 'neutre' as const, rang, usure: 0, ...(id === 'plastron-casseroles' ? { reste: 4 } : {}) }; (id in PERSOS ? h.perso : h.sac).push(p); return p; };
+const pose = (E: R.Etat, id: string, n: number, ou: 'main' | 'gauche' | 'corps' | 'sac') => { R.heros(E, id).change = false; return R.equipe(E, id, n, ou).length > 0; };
+
+// chaque arme a une ou deux mains, et chaque objet au plus un emplacement
+for (const id of DEUX_MAINS) assert(estArme(id), id);
+for (const id of [...Object.keys(COMMUNS), ...Object.keys(PERSOS)]) assert.equal(ouVa(id) === 'main', estArme(id), id);
+// deux mains : ni bouclier ni seconde arme ; le bouclier attend dans le sac sans agir, et sort de la main si on prend une arme à deux mains
+{ const { E, h } = banc('odalie'); const b = met(h, 'bouclier-volet'), e = met(h, 'eclat-vitre'); assert(!pose(E, 'odalie', b.n, 'gauche') && !R.porte(h, 'bouclier-volet')); assert(/deux mains/.test(R.empeche(h, b.n, 'gauche'))); assert(pose(E, 'odalie', e.n, 'main') && pose(E, 'odalie', b.n, 'gauche') && R.porte(h, 'bouclier-volet') && R.auSac(h) === 0); assert(pose(E, 'odalie', h.perso[0].n, 'main') && h.gauche === 0 && R.auSac(h) === 2); }
+// une fois par tour, tous emplacements confondus
+{ const { E, h } = banc('grimaud'); const a = met(h, 'eclat-vitre'), p = met(h, 'plastron-casseroles'); assert(R.equipe(E, 'grimaud', a.n, 'gauche').length && !R.equipe(E, 'grimaud', p.n, 'corps').length); assert(!R.porte(h, 'plastron-casseroles')); }
+// paires : même portée, une seule main chacune
+{ const { E, h } = banc('grimaud'); const a = met(h, 'eclat-vitre'), c = met(h, 'croc-gouttiere'), m = met(h, 'masse-pave'); assert(!pose(E, 'grimaud', c.n, 'gauche') && !pose(E, 'grimaud', m.n, 'gauche') && !pose(E, 'grimaud', h.main, 'gauche')); assert(pose(E, 'grimaud', a.n, 'gauche')); assert.equal(R.arme(h).duo, 1); assert.equal(R.arme(h).bruit, 2); assert.equal(R.viseDes(h, 0).nombre, 3);
+  const avant = h.main; assert(pose(E, 'grimaud', a.n, 'main') && h.gauche === avant, 'les deux mains s\'échangent'); assert.equal(R.arme(h).bruit, 1); assert(pose(E, 'grimaud', avant, 'sac') && !h.gauche); }
+// le dé de gauche : 2 dégâts, 4 en critique, sans rang ni usure ; l'armure ne compte qu'une fois
+{ const { E, h, e } = banc('grimaud'); const a = met(h, 'eclat-vitre'); h.perso[0].rang = 3; pose(E, 'grimaud', a.n, 'gauche'); const d = R.arme(h).deg, S = (f: number[], armure = 0) => { e.armure = armure; return R.salve(h, e, d, f, 4); }; assert.equal(d, 7); assert.equal(S([1, 1, 4]), 2); assert.equal(S([1, 1, 6]), 4); assert.equal(S([4, 1, 1]), 5); assert.equal(S([4, 4, 4]), 9); assert.equal(S([6, 6, 6]), 18); assert.equal(S([4, 4, 4], 1), 8); assert.equal(S([1, 1, 1]), 0); }
+// la vraie attaque lance bien un dé de plus, le pouvoir non
+{ const { E, h } = banc('isaure'); met(h, 'coupe-verre', 1); pose(E, 'isaure', h.perso[1].n, 'gauche'); const de = R.attaque(E, 'isaure', 900).find((f) => f.t === 'de'); assert(de?.t === 'de' && de.faces.length === 2); E.jet = null; E.ennemis.length && (E.ennemis[0].pv = 99); const r = R.pouvoir(E, 'isaure', E.ennemis[0].c).find((f) => f.t === 'de'); assert(r?.t === 'de' && r.faces.length === 1); assert.equal(R.rangDe(h, 'coupe-verre'), 0, "l'effet de l'arme gauche dort"); }
+// une seule protection : tablier ou plastron
+{ const { E, h } = banc('fournaud'); const t = met(h, 'tablier-fonte', 2), p = met(h, 'plastron-casseroles'); R.complete(E); assert(h.corps === t.n && R.rangDe(h, 'tablier-fonte') === 2); assert(pose(E, 'fournaud', p.n, 'corps') && R.rangDe(h, 'tablier-fonte') === 0 && R.porte(h, 'plastron-casseroles')); }
+// Grimaud : deux places, ce qui est équipé n'en prend pas, et rien ne déborde
+{ const { E, h } = banc('grimaud'); const a = met(h, 'eclat-vitre'); pose(E, 'grimaud', a.n, 'main'); met(h, 'pain-cire'); met(h, 'fiole-huile'); assert.equal(R.reste(h), 0); assert(!pose(E, 'grimaud', h.perso[0].n, 'main'), 'sac plein : la lame ne peut pas y retourner'); assert.equal(R.empeche(h, h.perso[0].n, 'main'), 'Le sac est plein'); assert(pose(E, 'grimaud', h.perso[0].n, 'gauche'));
+  h.c = R.voisines(R.CACHES[3]).find(R.libreDecor)!; h.change = false; const i = 3; E.caches[i] = { vu: true, p: [{ n: num++, id: 'bocal-lueur', el: 'neutre', rang: 0, usure: 0 }] }; assert(!R.fouille(E, 'grimaud').length, 'plein'); E.caches[i].p.push({ n: num++, id: 'plastron-casseroles', el: 'neutre', rang: 0, usure: 0, reste: 4 }); const f = R.fouille(E, 'grimaud').find((q) => q.t === 'trouve'); assert(f?.t === 'trouve' && f.pieces[0].id === 'plastron-casseroles' && f.reste === 1 && h.corps && R.auSac(h) === 2); }
+// donner ce qu'on tient : la main se libère, la paire se défait
+{ const { E, h } = banc('grimaud'); const a = met(h, 'eclat-vitre'); pose(E, 'grimaud', a.n, 'gauche'); assert(R.donne(E, 'grimaud', a.n, 'fournaud').length && !h.gauche && E.heros[1].sac[0].n === a.n && E.heros[1].gauche === 0); }
+// combiner bouclier et lanterne : le volet-phare prend la main gauche
+{ const { E, h } = banc('grimaud'); met(h, 'bouclier-volet'); met(h, 'lanterne-poing'); R.complete(E); assert(h.gauche); assert(R.combine(E, 'grimaud', 'volet-phare').length && R.porte(h, 'volet-phare')); }
+// une partie enregistrée avant les emplacements reprend
+{ const { E, h } = banc('aubeline'); met(h, 'lanterne-poing'); met(h, 'plastron-casseroles'); const V = JSON.parse(JSON.stringify(E)); for (const q of V.heros) { delete q.gauche; delete q.corps; } R.complete(V); assert(R.porte(V.heros[0], 'lanterne-poing') && R.porte(V.heros[0], 'plastron-casseroles')); }
+// au hasard : jamais de sac qui déborde, de main double ni d'objet fantôme
+{ let n = 0; for (let g = 0; g < 400; g++) { const ids = Object.keys(R.HEROS), id = ids[g % 6], { E, h } = banc(id); let r = g * 7 + 1; const al = (k: number) => (r = (r * 48271) % 2147483647) % k; const l = Object.keys(COMMUNS);
+  for (const k of Object.keys(PERSOS).filter((k) => PERSOS[k].heros === id && PERSOS[k].genre !== 'depart')) if (al(2)) met(h, k, 1);
+  for (let k = 0; k < 40; k++) { if (al(3) === 0) { const i = E.caches.findIndex((q) => q); h.c = R.voisines(R.CACHES[i]).find(R.libreDecor)!; E.caches[i] = { vu: true, p: [met({ sac: [], perso: [] } as unknown as R.Heros, l[al(l.length)])] }; R.fouille(E, id); h.c = R.cl(7, 7); } const t = [...h.perso, ...h.sac], p = t[al(t.length)]; h.change = false; h.actions = 99; const q = al(7); if (q < 4) R.equipe(E, id, p.n, (['main', 'gauche', 'corps', 'sac'] as const)[q]); else if (q === 4) R.laisse(E, id, p.n); else if (q === 5) { E.heros[1].sac = []; E.heros[1].gauche = E.heros[1].corps = 0; R.donne(E, id, p.n, E.heros[1].id); } else { const c = R.combinaisons(h)[0]; if (c) R.combine(E, id, c.fait); }
+    const u = [...h.perso, ...h.sac], ou = (x: number) => u.find((y) => y.n === x); assert(R.reste(h) >= 0, 'sac qui déborde'); assert(ou(h.main) && estArme(ou(h.main)!.id)); assert(h.main !== h.gauche); if (h.gauche) assert(ou(h.gauche) && !DEUX_MAINS.has(ou(h.main)!.id) && !DEUX_MAINS.has(ou(h.gauche)!.id)); if (h.corps) assert(ouVa(ou(h.corps)!.id) === 'corps'); n++; } } console.log(`${n} gestes au hasard, emplacements toujours justes`); }
+console.log('Emplacements et double maniement : tout est bon');

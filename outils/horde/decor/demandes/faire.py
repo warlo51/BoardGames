@@ -2,7 +2,7 @@
 import sys, os, json
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from biblio import *
-import biblio2, biblio3
+import biblio2, biblio3, biblio4
 choix, fiches = sys.argv[1:], []
 for i, (nom, q) in enumerate(OBJETS.items()):
     if not choix or nom in choix or f"lot{q['lot']}" in choix:
