@@ -243,11 +243,17 @@ export function engagement(E: Etat, h: Heros) {
   return { proches, couvert, pression, cout, pas, seuil };
 }
 
+/** Pas d'un héros vers chaque case. Passer par-dessus un allié ne coûte aucun pas : un pion ne bouche jamais une porte à son équipe. */
+function trajets(E: Etat, h: Heros) {
+  const d = new Int16Array(L * H).fill(999), avant = new Map<number, number>(), mur = barre(E), allies = new Set(E.heros.filter((a) => a !== h && !a.sorti).map((a) => a.c)), files: number[][] = [[h.c]]; d[h.c] = 0;
+  for (let n = 0; n < files.length; n++) for (const c of files[n]) { if (d[c] !== n) continue; for (const v of voisines(c)) { const m = n + +!allies.has(v); if (!libreDecor(v) || mur.has(v) || m >= d[v]) continue; d[v] = m; avant.set(v, c); (files[m] ??= []).push(v); } }
+  return { d, chemin: (c: number) => { const r = [c]; while (r[0] !== h.c) r.unshift(avant.get(r[0])!); return r; } };
+}
 /** Cases où le héros peut finir une avance, avec leur distance. */
 export function atteignables(E: Etat, id: string) { const h = heros(E, id), m = new Map<number, number>(); if (!peut(E, id)) return m;
   const { cout, pas } = engagement(E, h);
   if (restantes(E, h) < cout) return m;
-  const d = marche(h.c, barre(E)), o = pris(E); for (let c = 0; c < L * H; c++) if (d[c] > 0 && d[c] <= pas && !o.has(c)) m.set(c, d[c]); return m; }
+  const { d } = trajets(E, h), o = pris(E); for (let c = 0; c < L * H; c++) if (d[c] > 0 && d[c] <= pas && !o.has(c)) m.set(c, d[c]); return m; }
 export function avance(E: Etat, id: string, c: number): Fait[] {
   const h = heros(E, id);
   if (!atteignables(E, id).has(c)) return [];
@@ -260,7 +266,7 @@ export function avance(E: Etat, id: string, c: number): Fait[] {
     if (!reussi) return F;
   }
   if (cout === 2) paie(E, h);
-  const ch = chemin(marche(h.c, barre(E)), c);
+  const ch = trajets(E, h).chemin(c);
   quitte(E, h, ch);
   h.pas = null;
   F.push({ t: 'va', q: id, chemin: ch });
