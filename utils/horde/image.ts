@@ -1,7 +1,8 @@
+import type { Labo } from './labo';
 // Image finale du style « figurine peinte » : ombres de contact, halo des lumières, couleurs. Partagée par la cour et la bibliothèque.
 import * as THREE from 'three';
 
-export function imageFinale(rendu: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+export function imageFinale(rendu: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, labo?:Labo) {
   const cible = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: rendu.getPixelRatio() > 1.4 ? 2 : 4, generateMipmaps: true, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter }); cible.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const occ = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }), doux = occ.clone(), lueur = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), ecran = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), orth = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sv = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }'; ecran.frustumCulled = false;
   const u = { c: { value: cible.texture }, z: { value: cible.depthTexture }, o: { value: occ.texture as THREE.Texture }, l: { value: lueur.texture }, taille: { value: new THREE.Vector2() }, inv: { value: new THREE.Matrix4() }, proj: { value: new THREE.Matrix4() } }, passe = (fragmentShader: string) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: sv, fragmentShader: `varying vec2 v; uniform sampler2D c, z, o, l; uniform vec2 taille; uniform mat4 inv, proj; vec3 lieu(vec2 q){ vec4 p = inv * vec4(vec3(q, texture2D(z, q).r) * 2. - 1., 1.); return p.xyz / p.w; }\nvec3 sain(vec3 x){ return dot(x, vec3(1.)) < 1e4 && dot(x, vec3(1.)) >= 0. ? min(x, vec3(40.)) : vec3(0.); } // un pixel mal calculé ne doit jamais s'étaler dans le halo\n${fragmentShader}`, depthTest: false, depthWrite: false });
@@ -14,12 +15,47 @@ export function imageFinale(rendu: THREE.WebGLRenderer, scene: THREE.Scene, came
   const pFin = passe(`vec3 aces(vec3 x){ return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
     void main(){ vec3 k = sain(texture2D(c, v).rgb); float a = texture2D(o, v).r; k *= mix(vec3(.10, .09, .13), vec3(1.), pow(a, 1.6)); k += texture2D(l, v).rgb * .26;
       k = aces(k * 1.2); float l = dot(k, vec3(.3, .59, .11)); k = mix(vec3(l), k, .93); k = mix(k, k * vec3(.86, 1.02, 1.12), (1. - smoothstep(0., .45, l)) * .6); vec2 q = v - .5; k *= 1. - dot(q, q) * 1.05; gl_FragColor = vec4(pow(k, vec3(1. / 2.2)), 1.); }`);
+  // Un seul tampon HDR et une seule caméra pour les deux côtés du comparateur.
+  const essai = labo ? passe(`
+    uniform vec4 effets;
+    uniform float seuil, exposition;
+    vec3 aces(vec3 x){ return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+    void main(){
+      bool test = v.x >= seuil;
+      vec4 f = test ? effets : vec4(1.);
+      vec3 k = sain(texture2D(c,v).rgb);
+      float a = texture2D(o,v).r;
+      if(f.x>.5) k *= mix(vec3(.10,.09,.13),vec3(1.),pow(a,1.6));
+      if(f.y>.5) k += texture2D(l,v).rgb*.26;
+      k = aces(k * (test ? exposition : 1.2));
+      if(f.z>.5){
+        float lum=dot(k,vec3(.3,.59,.11));
+        k=mix(vec3(lum),k,.93);
+        k=mix(k,k*vec3(.86,1.02,1.12),(1.-smoothstep(0.,.45,lum))*.6);
+      }
+      vec2 q=v-.5;
+      if(f.w>.5) k*=1.-dot(q,q)*1.05;
+      gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);
+    }`) : null;
+  const poids=new THREE.Vector4();
+  if(essai)essai.uniforms={...u,effets:{value:poids},seuil:{value:.5},exposition:{value:1.2}};
   const tire = (m: THREE.Material, c: THREE.WebGLRenderTarget | null) => { ecran.material = m; rendu.setRenderTarget(c); rendu.render(ecran, orth); };
   return {
     /** Taille du calcul de l'image : elle peut être plus petite que la toile, le résultat est alors agrandi. */
     taille(W: number, H: number) { lueur.setSize(Math.ceil(W / 4), Math.ceil(H / 4)); cible.setSize(W, H); occ.setSize(W >> 1, H >> 1); doux.setSize(W >> 1, H >> 1); u.taille.value.set(W >> 1, H >> 1); },
-    rend() { rendu.setRenderTarget(cible); rendu.render(scene, camera); u.inv.value.copy(camera.projectionMatrixInverse); u.proj.value.copy(camera.projectionMatrix); u.o.value = doux.texture; tire(pOcc, occ); u.o.value = occ.texture; tire(pDoux, doux); tire(pLueur, lueur); u.o.value = doux.texture; tire(pFin, null); },
-    detruire() { for (const c of [cible, occ, doux, lueur]) c.dispose(); },
+    rend() { rendu.setRenderTarget(cible); rendu.render(scene, camera); u.inv.value.copy(camera.projectionMatrixInverse); u.proj.value.copy(camera.projectionMatrix); u.o.value = doux.texture;
+      if(labo?.mode!=='B'||labo.effets.ombres){tire(pOcc,occ);u.o.value=occ.texture;tire(pDoux,doux);}
+      if(labo?.mode!=='B'||labo.effets.halo)tire(pLueur,lueur);
+      u.o.value=doux.texture;
+      if(essai&&labo){
+        const e=labo.effets;
+        poids.set(+e.ombres,+e.halo,+e.couleurs,+e.vignette);
+        essai.uniforms.seuil.value=labo.mode==='AB'?labo.separation:labo.mode==='A'?2:-1;
+        essai.uniforms.exposition.value=e.exposition;
+      }
+      tire(essai??pFin,null);
+    },
+    detruire() { essai?.dispose(); for (const c of [cible, occ, doux, lueur]) c.dispose(); },
   };
 }
 
