@@ -28,7 +28,7 @@
           </select>
         </label>
       </section>
-      <div><button v-for="[k, t] in GROUPES" :key="k" :aria-pressed="vue === k" @click="va(k)">{{ t }}</button><template v-if="perso"><button :aria-pressed="rival" @click="face">Adversaire</button><button v-if="!rival" :aria-pressed="tourne" @click="bascule">Rotation</button></template></div>
+      <div><button v-for="[k, t] in GROUPES" :key="k" :aria-pressed="vue === k" @click="va(k)">{{ t }}</button><template v-if="perso"><button :aria-pressed="rival" @click="face">Adversaire</button><button :aria-pressed="neuf" @click="compare">{{ neuf ? 'Effets : nouveaux' : 'Effets : anciens' }}</button><button v-if="!rival" :aria-pressed="tourne" @click="bascule">Rotation</button></template></div>
       <div><button v-for="p in PERSONNAGES" :key="p.id" :aria-pressed="vue === p.id" @click="va(p.id)">{{ p.nom }}</button></div>
     </nav>
   </main>
@@ -54,16 +54,20 @@ function equipe(patch:Partial<Equipement>) {
   if(e.alternative&&!e.rang)e.rang=1;
   choix[id]=e;
   q?.equipe?.(id,e);
+  if (patch.element && patch.element !== 'Neutre') joue('attaque');
 }
 const gestes = computed((): [Geste, string, string?][] => { const n = perso.value && noms.value?.(perso.value.id); return [['attaque', 'Attaque', tenue.value?.alternative ? armeBis.value?.nom : n?.attaque], ['pouvoir', 'Pouvoir', n?.pouvoir], ['avance', 'Avancer'], ['touche', 'Encaisser'], ['chute', 'Tomber']]; });
 let enchaine: ReturnType<typeof setTimeout>[] = [];
 const arrete = () => { enchaine.forEach(clearTimeout); enchaine = []; };
-const joue = (g: Geste) => { arrete(); q?.geste(g); };
+const joue = (g: Geste) => { arrete(); if (g === 'attaque' || g === 'pouvoir') dernier = g; q?.geste(g); };
 // en arrivant sur un personnage, il montre une fois son attaque puis son pouvoir
 const va = (k: string) => { arrete(); vue.value = k;
   if(EXCLUSIFS[k])choix[k]??={alternative:false,rang:0,element:'Neutre'};
   q?.montre(k); if (perso.value) enchaine = [setTimeout(() => q?.geste('attaque'), 900), setTimeout(() => q?.geste('pouvoir'), 3100)]; };
 const face = () => { arrete(); rival.value = !rival.value; q?.adversaire(rival.value, vue.value); };
+const neuf = ref(true); let dernier: Geste = 'attaque';
+/** Passe des anciens effets aux nouveaux et rejoue le même geste. */
+const compare = () => { arrete(); neuf.value = !neuf.value; q?.effets(neuf.value); q?.geste(dernier); };
 const bascule = () => { tourne.value = !tourne.value; q?.tourne(tourne.value); };
 onMounted(async () => {
   try {

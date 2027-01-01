@@ -1,5 +1,6 @@
 // Effets de lumière, de suie et de verre des Éteints. Tout est dessiné par le calcul, sans image : une réserve de grains partagée, des rayons, des ondes, des traînées.
 import * as THREE from 'three';
+import { creerElements } from './elements';
 
 type V3 = THREE.Vector3;
 type C = [number, number, number];
@@ -98,14 +99,15 @@ export function creerMagie(scene: THREE.Scene) {
   const flammes = (duree: number, parSeconde: number, ou: () => V3, c: C = FEU, vers: V3 = haut, vite = 0.9, taille = 0.13, ouvre = 0.35) => { jet(duree, parSeconde, () => ({ ou: ou(), dans: taille * 0.35, vers, ouvre, vite, c, taille, grossit: 0.35, vie: 0.42, frein: 1.4, poids: -1.6, force: 0.42, forme: VOLUTE })); jet(duree, parSeconde * 0.35, () => ({ ou: ou(), vers, ouvre: 0.5, vite: vite * 1.5, c, taille: 0.012, vie: 0.7, poids: -1.2, frein: 0.6 })); };
   const bris = (ou: V3, n = 10, c: C = [0.2, 0.14, 0.1], vers?: V3, vite = 2.2) => seme(n, { ou, sombre: true, forme: ECLAT, c, vers: vers ?? haut, ouvre: 0.6, vite, poids: 7, vie: 0.8, taille: 0.035, grossit: 0.8 });
 
-  return { vie, apres, seme, jet, onde, flaque, sceau, ruban, dome, trainee, flash, impact, suie, fumee, flammes, bris,
+  const el = creerElements(scene, { vie, apres, seme, jet, flash, fumee, onde, temps: () => horloge });
+  return { el, vie, apres, seme, jet, onde, flaque, sceau, ruban, dome, trainee, flash, impact, suie, fumee, flammes, bris,
     maj(dt: number) {
       horloge += dt; for (let i = attente.length - 1; i >= 0; i--) if ((attente[i].t -= dt) <= 0) { const [a] = attente.splice(i, 1); a.f(); }
       for (const v of [...vivants]) { v.t += dt; const k = Math.min(1, v.t / v.duree); v.pas(k, dt); if (k >= 1) { vivants.delete(v); v.fin(); } }
       eclair.intensity = feu; feu = Math.max(0, feu - feu * dt * eteint * 2.2 - dt * eteint); clair.maj(dt); noir.maj(dt);
     },
     /** Retire tout ce qui est en cours, au changement de personnage. */
-    vide() { attente.length = 0; for (const v of vivants) v.fin(); vivants.clear(); clair.L.length = noir.L.length = 0; feu = 0; },
-    detruire() { this.vide(); for (const r of [clair, noir]) r.m.dispose(); for (const g of [carre, sol, bande, boule]) g.dispose(); } };
+    vide() { attente.length = 0; for (const v of vivants) v.fin(); vivants.clear(); el.vide(); clair.L.length = noir.L.length = 0; feu = 0; },
+    detruire() { this.vide(); el.detruire(); for (const r of [clair, noir]) r.m.dispose(); for (const g of [carre, sol, bande, boule]) g.dispose(); } };
 }
 export type Magie = ReturnType<typeof creerMagie>;
