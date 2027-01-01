@@ -31,6 +31,7 @@ export function finit(E: R.Etat, suit?: (F: R.Fait[], E: R.Etat) => void) {
     const id = E.actif!, h = R.heros(E, id), ok = R.peut(E, id); if (!ok) { fait(R.termine(E)); continue; }
     const P = R.ciblesPouvoir(E, id), V = R.visables(E, id);
     if (R.aRelever(E, id).length && fait(R.releve(E, id))) continue;
+    if (E.mission?.id === 3 && R.actionsCivil(E).includes('Escorter') && fait(R.aiderCivil(E, 'Escorter'))) continue;
     if (R.lampesProches(E, id).length) { if (fait(R.allume(E, id))) continue; if (h.commence) { fait(R.termine(E)); continue; } }
     { const g = gestes(E).find((q) => !q.raison && !(E.mission!.id === 4 && q.s.veut && E.ronde < 30 && E.heros.some((a) => R.debout(a) && R.Z(a.c) < 8 && !R.NIVEAU[a.c] && a !== h && !a.joue))); if (g && fait(interagis(E, g.i))) continue; }
     if (id === 'odalie' && P.cases.length && fait(R.pouvoir(E, id, P.cases[0]))) continue;

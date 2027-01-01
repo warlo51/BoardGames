@@ -30,5 +30,5 @@ b { display: block; font-size: 16px; line-height: 1.15; } em { display: block; f
 p { margin: 3px 0 0; font-size: 14px; line-height: 1.2; color: #e9dcc2; }
 @keyframes pose { from { opacity: 0; transform: translateX(-24px); } }
 @media (prefers-reduced-motion: reduce) { li { animation: none; } }
-@media (max-width: 720px) { .evenements { left: 90px; top: 128px; width: min(230px, calc(100% - 100px)); } p { display: none; } }
+@media (max-width: 720px) { .evenements { left: 90px; top: 184px; width: 112px; } img, p { display: none; } b { font-size: 13px; } em { font-size: 11px; } li { padding: 5px 7px; } }
 </style>
