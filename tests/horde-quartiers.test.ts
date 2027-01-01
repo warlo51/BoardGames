@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import * as R from '../utils/horde/essai-mission/regles.ts';
 import { QUARTIERS } from '../utils/horde/essai-mission/quartiers.ts';
+import { decouvre } from '../utils/horde/essai-mission/interieurs.ts';
 import { accorde, biomeDe, BIOMES, type Biome, type Decor } from '../utils/horde/essai-mission/biomes.ts';
 import { auHasard, reprises, surCarte, TAILLES, type Taille } from '../utils/horde/essai-mission/plateaux.ts';
 const noms = Object.keys(QUARTIERS), plans: string[] = [...noms.map((n) => `quartiers:${n}`), ...noms.slice(0, 6).flatMap((a) => noms.slice(0, 6).filter((b) => b !== a).map((b) => `quartiers:${a}+${b}`)), ...noms.flatMap((n) => Array.from({ length: 12 }, (_, g) => `quartiers:${n}~${g * 97 + 1}`))];
@@ -23,3 +24,9 @@ for (const nom of new Set(plans)) {
 console.log(`quartiers : ${new Set(plans).size} plateaux, tout est accessible`);
 // un quartier repris l'est pour de bon : suie en baisse, équipe debout, lampes à l'abri
 { const E = R.nouvelle(surCarte('deux', 'normale', 'normale', 5), ['odalie', 'fournaud'], 3), q = R.P.quartiers![0]; E.ennemis = []; q.lampes.forEach((l, i) => { E.lampes[l] = i > 0; E.cassees[l] = false; }); E.suie = 9; E.heros[1].pv = 0; E.heros[1].terre = 1; const h = E.heros[0], l = R.LAMPES[q.lampes[0]].c; h.c = R.voisines(l)[0] ?? [1, -1, R.L, -R.L].map((d) => l + d).find((c) => R.libreDecor(c))!; E.actif = h.id; const F = R.allume(E, h.id); assert(F.some((f) => f.t === 'repris')); assert.deepEqual(E.repris, [0]); assert.equal(E.suie, 5); assert.equal(E.heros[1].terre, 0); assert(E.heros[1].pv > 0); }
+// le voile : il ne se lève que dans un sens, ne change rien au hasard de la partie, et une ancienne sauvegarde le reçoit en s'ouvrant
+{ const E = R.nouvelle(surCarte('quatre', 'normale', 'normale', 9), ['odalie', 'fournaud', 'isaure'], 3), n = () => [...E.explore!].filter((c) => c === '1').length; assert.equal(E.explore, undefined); const h0 = E.hasard; assert(R.leveVoile(E)); const a = n(); assert(a > 30 && a < R.L * R.H * 0.7, `${a} cases vues au départ`); assert.equal(E.hasard, h0); assert(!R.leveVoile(E)); for (const h of E.heros) assert(R.explore(E, h.c));
+  const avant = E.explore!, loin = R.P.quartiers![3].lampes[0], c = R.LAMPES[loin].c; E.heros[0].c = [1, -1, R.L, -R.L].map((d) => c + d).find((k) => R.libreDecor(k))!; assert(R.leveVoile(E)); assert(n() > a); assert([...avant].every((x, i) => x === '0' || E.explore![i] === '1')); assert(R.explore(E, c)); }
+// en pleine nature, des Éteints sortent au premier pas dans un nouveau lieu, une seule fois
+{ const E = R.nouvelle('quartiers:menhirs~3+clairiere~5?deux.normale.normale', ['odalie', 'fournaud'], 3), h = E.heros[0], n = E.ennemis.length, F: R.Fait[] = []; decouvre(E, h, F); assert(!F.some((f) => f.t === 'contree')); const [x, z] = R.P.quartiers![1].ou; h.c = R.cl(x + 4, z + 4); decouvre(E, h, F); assert(F.some((f) => f.t === 'contree' && f.n > 1)); const m = E.ennemis.length; assert(m > n); decouvre(E, h, F); assert.equal(E.ennemis.length, m); }
+console.log('voile et embuscades : ok');

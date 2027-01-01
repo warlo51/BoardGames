@@ -129,9 +129,9 @@ type Semis = [id: string, poids: number, pose: 'O' | 'o' | '.'][];
 const SEMIS: Record<Biome, { part: number; l: Semis; eau?: Semis }> = {
   ville: { part: 0.5, l: [] },
   foret: { part: 0.72, l: [['sapin', 6, 'O'], ['sapin-fin', 5, 'O'], ['sapin-jeune', 3, 'o'], ['bouleau', 3, 'o'], ['sapin-mort', 1, 'o'], ['souche-geante', 1, 'o'], ['rocher-mousse', 2, 'o'], ['buisson-baies', 2, 'o'], ['champignons-geants', 1, 'o'], ['fougeres', 6, '.'], ['champignons', 2, '.']] },
-  lac: { part: 0.5, l: [['bouleau', 3, 'o'], ['roseaux', 5, 'o'], ['galets', 5, '.'], ['fougeres', 2, '.'], ['rocher-mousse', 2, 'o'], ['arbre', 2, 'O'], ['buisson-baies', 1, 'o']], eau: [['nenuphars', 6, '.'], ['roseaux', 3, '.'], ['rocher-eau', 2, '.'], ['bouee', 1, '.'], ['barque-coulee', 1, '.']] },
+  lac: { part: 0.5, l: [['bouleau', 3, 'o'], ['roseaux', 5, 'o'], ['galets', 2, '.'], ['fougeres', 4, '.'], ['rocher-mousse', 2, 'o'], ['arbre', 2, 'O'], ['buisson-baies', 1, 'o']], eau: [['nenuphars', 6, '.'], ['roseaux', 3, '.'], ['rocher-eau', 2, '.'], ['bouee', 1, '.'], ['barque-coulee', 1, '.']] },
   campagne: { part: 0.45, l: [['botte-foin', 3, 'o'], ['pommier', 3, 'O'], ['arbre', 2, 'O'], ['buisson-baies', 2, 'o'], ['ruches', 1, 'o'], ['epouvantail', 1, 'o'], ['charrue', 1, 'o'], ['tournesols', 2, 'o'], ['souche', 1, '.'], ['fougeres', 2, '.']] },
-  carriere: { part: 0.5, l: [['eboulis', 4, 'O'], ['pin-tordu', 3, 'o'], ['stalagmites', 1, 'o'], ['cristaux', 1, 'o'], ['brouette', 1, 'o'], ['etai', 1, 'o'], ['galets', 5, '.'], ['rocher-mousse', 1, 'o']] },
+  carriere: { part: 0.5, l: [['eboulis', 4, 'O'], ['pin-tordu', 3, 'o'], ['stalagmites', 1, 'o'], ['cristaux', 1, 'o'], ['brouette', 1, 'o'], ['etai', 1, 'o'], ['tas-gravats', 3, '.'], ['galets', 1, '.'], ['fougeres', 1, '.'], ['rocher-mousse', 2, 'o']] },
   ruines: { part: 0.5, l: [['cypres', 4, 'O'], ['arbre-mort', 2, 'o'], ['tombe-penchee', 1, 'o'], ['colonne-ruine', 2, 'o'], ['haie-ronces', 2, 'o'], ['feuilles-mortes', 6, '.'], ['fougeres', 2, '.'], ['rocher-mousse', 1, 'o']] },
 };
 /** Gros sujets, un ou deux par lieu quand la place s'y prête : longueur et profondeur en cases, tournés vers le joueur. */
@@ -142,7 +142,7 @@ const GROS: Partial<Record<Biome, [id: string, l: number, h: number, pose: 'O' |
 /** Le tour du plateau selon le milieu : au fond, sur les côtés, devant (bas, pour ne rien cacher). */
 export const TOUR: Partial<Record<Biome, [fond: string[], cote: string[], devant: string[]]>> = {
   foret: [['sapin', 'sapin-fin', 'sapin', 'bouleau'], ['sapin-fin', 'sapin', 'sapin-jeune'], ['fougeres', 'buisson-baies', 'sapin-jeune']], lac: [['sapin-fin', 'bouleau', 'arbre'], ['roseaux', 'bouleau', 'roseaux'], ['roseaux', 'galets', 'fougeres']],
-  campagne: [['cloture', 'cloture', 'cloture', 'cloture-rompue'], ['cloture', 'cloture-rompue', 'cloture'], ['cloture', 'cloture', 'cloture-rompue']], carriere: [['falaise'], ['falaise', 'falaise', 'eboulis'], ['galets', 'eboulis', 'galets']], ruines: [['mur-abime', 'cypres', 'mur-plein', 'mur-abime'], ['cypres', 'colonne-ruine', 'haie-ronces'], ['haie-ronces', 'feuilles-mortes', 'tombe-penchee']],
+  campagne: [['cloture', 'cloture', 'cloture', 'cloture-rompue'], ['cloture', 'cloture-rompue', 'cloture'], ['cloture', 'cloture', 'cloture-rompue']], carriere: [['falaise'], ['falaise', 'falaise', 'eboulis'], ['tas-gravats', 'eboulis', 'rocher-mousse']], ruines: [['mur-abime', 'cypres', 'mur-plein', 'mur-abime'], ['cypres', 'colonne-ruine', 'haie-ronces'], ['haie-ronces', 'feuilles-mortes', 'tombe-penchee']],
 };
 const des = (graine: number) => { let s = (graine * 7919 + 13) >>> 0; return (n: number) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) % n; }; };
 const pioche = <T extends [string, number, ...unknown[]]>(l: T[], t: (n: number) => number) => { let k = t(l.reduce((a, q) => a + q[1], 0)); return l.find((q) => (k -= q[1]) < 0)!; };
@@ -209,7 +209,7 @@ export function carte(cols: number, rangs: number, decor: Decor, t: (n: number) 
     while (l.length < k) { const suite = (Object.keys(BIOMES) as Biome[]).filter((q) => !l.includes(q) && l.some((p) => accorde(p, q))); l.push(suite[t(suite.length)]); }
     // l'équipe part du premier quartier : son milieu l'entoure, les autres grandissent à partir de points tirés au loin
     b[0] = l[0]; for (const q of l.slice(1)) { const vides = b.flatMap((v, i) => (v ? [] : [i])); b[vides[t(vides.length)]] = q; }
-    for (let garde = 0; b.includes(undefined) && garde < 400; garde++) { const q = l[t(l.length)], bord = b.flatMap((v, i) => (!v && voisins(i).some((j) => b[j] === q) ? [i] : [])); if (bord.length) b[bord[t(bord.length)]] = q; }
+    for (let garde = 0; b.includes(undefined) && garde < 400; garde++) { const part = (q: Biome) => b.filter((v) => v === q).length * (q === 'ville' ? 0.7 : 1), bords = (q: Biome) => b.flatMap((v, i) => (!v && voisins(i).some((j) => b[j] === q) ? [i] : [])), q = l.filter((k) => bords(k).length).sort((u, v) => part(u) - part(v))[0], bord = bords(q); b[bord[t(bord.length)]] = q; } // la plus petite région avance, pour que toutes comptent
     if (b.every((v, i) => v && voisins(i).every((j) => b[j] && accorde(v, b[j]!)))) { B = b as Biome[]; break; }
   }
   const pris: string[] = [], sacs = new Map<Biome, string[]>();

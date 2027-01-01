@@ -1,7 +1,7 @@
 // Les intérieurs à découvrir (tâche 46) : qui s'y cache, ce qu'on entend du dehors, et ce qui se passe quand un héros y entre.
 // Le contenu est fixé au début par la graine, sur un hasard à part : l'indice dit donc toujours vrai. Un intérieur se découvre une seule fois,
 // quelle que soit l'entrée : porte, mur percé ou cheminée. Refermer puis rouvrir ne change rien.
-import { dedans, debout, ENNEMIS, gain, interieur, libre, lumiere, MAX, onde, P, pose, type Etat, type Fait, type Heros } from './regles';
+import { ecart, quartierDe, dedans, debout, ENNEMIS, gain, interieur, L, libre, lumiere, MAX, onde, P, pose, type Etat, type Fait, type Heros } from './regles';
 /** `connu` : un héros s'est assez approché pour entendre. `liste` : les Éteints cachés, vidée à la découverte. */
 export interface Lieu { vu: boolean; connu: boolean; liste: string[] }
 export const INDICES = ['silence', 'ça remue', 'ça grouille'];
@@ -32,5 +32,15 @@ export function decouvre(E: Etat, h: Heros, F: Fait[], ouverte = h.c) {
     for (const t of q.liste) { const c = surgir(E, i)[0]; if (c === undefined || E.ennemis.length >= MAX) break; pose(E, t, c, sortis).repondu = true; }
     q.liste = []; F.push({ t: 'lieu', i, h: h.id, n: sortis.length }, ...sortis);
   }
-  ecoute(E);
+  const k = quartierDe(h.c); if (k >= 0) contree(E, k, h, F); ecoute(E);
 }
+/** En pleine nature il y a peu de maisons à fouiller : ce sont les bois, les champs ou les galeries eux-mêmes qui cachent des Éteints, au premier pas dans un nouveau lieu. */
+const MEUTES: Record<string, string[]> = { foret: ['cireux', 'mouche', 'escarbille', 'mouche'], lac: ['mouche', 'cireux', 'mouche', 'escarbille'], campagne: ['escarbille', 'mouche', 'escarbille', 'cireux'], carriere: ['cireux', 'escarbille', 'cireux', 'mouche'], ruines: ['cireux', 'mouche', 'cireux', 'escarbille'] };
+function contree(E: Etat, k: number, h: Heros, F: Fait[]) {
+  E.contrees ??= [quartierDe(E.heros.find((q) => q !== h)?.c ?? h.c)]; if (E.contrees.includes(k)) return; E.contrees.push(k); const q = P.quartiers![k], M = MEUTES[q.biome ?? ''] ?? (P.noires.some(([a, b]) => quartierDe(b * L + a) === k) ? undefined : MEUTES.lac); if (!M || !P.reprend) return;
+  const d = onde(...E.heros.filter((x) => !x.sorti).map((x) => x.c)), l = Array.from(d, (_, c) => c).filter((c) => quartierDe(c) === k && !dedans(c) && libre(E, c) && d[c] > 3 && d[c] < 999 && lumiere(E, c) < 1).sort((a, b) => d[a] - d[b] || a - b), sortis: Fait[] = [], pris: number[] = [];
+  let points = Math.round(E.heros.length * MEUTE * Math.min(1, 6 / P.quartiers!.length) ** 1.2 + { veilleuse: -2, nuit: 0, 'nuit-noire': 2 }[E.difficulte ?? 'nuit']); for (let i = 0; points > 0 && E.ennemis.length < MAX; i++) { let t = M[(i + k) % 4]; if (ENNEMIS[t].val > points) t = 'mouche'; const c = l.find((x) => libre(E, x) && pris.every((p) => ecart(p, x) > 1)); if (c === undefined) break; points -= ENNEMIS[t].val; pris.push(c); pose(E, t, c, sortis); }
+  gain(h, 'lieu'); F.push({ t: 'contree', i: k, h: h.id, n: sortis.length }, ...sortis);
+}
+/** Danger caché dans un lieu de nature, par héros, moins sur les très grandes cartes où ces lieux sont nombreux (réglé au robot). */
+export const MEUTE = 3;
