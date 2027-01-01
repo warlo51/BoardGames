@@ -1,27 +1,30 @@
 <template>
-  <aside class="objectifs" aria-label="Objectifs">
-    <button class="titre" :aria-expanded="ouvert" @click="ouvert = !ouvert"><small>{{ M ? `Mission ${M.id}` : 'Partie libre' }}</small>{{ M?.titre ?? plan(v.plateau).nom }}</button>
-    <template v-if="ouvert">
+  <aside class="objectifs" :class="{ replie: !ouvert }" aria-label="Objectifs">
+    <button class="titre" :aria-expanded="ouvert" :title="ouvert ? 'Replier la carte' : 'Déplier la carte'" @click="ouvert = !ouvert"><small>{{ M ? `Mission ${M.id}` : 'Partie libre' }}</small>{{ M?.titre ?? plan(v.plateau).nom }}</button>
+    <div v-if="ouvert" class="dedans">
       <p v-if="M" class="but">{{ M.but }}</p>
-      <ul><li v-for="b in buts" :key="b.texte" :class="{ fait: b.n >= b.sur }"><span>{{ b.texte }}</span><b>{{ b.n >= b.sur ? '✓' : `${b.n}/${b.sur}` }}</b></li></ul>
-      <p v-if="M" class="conseil2">{{ M.conseil }}</p>
+      <ul><li v-for="b in buts" :key="b.texte" :class="{ fait: b.n >= b.sur }"><span>{{ b.texte }}</span><Avancee :n="b.n" :sur="b.sur" /></li></ul>
       <section v-if="civil">
-        <h3>{{ CIVILS[civil.profil].nom }} <span>{{ '♥'.repeat(civil.pv) }}</span></h3>
+        <h3>{{ CIVILS[civil.profil].nom }} <span class="coeurs">{{ '♥'.repeat(civil.pv) }}</span></h3>
         <p>{{ civil.avec ? `Suit ${HEROS[civil.avec].nom}. Rejoignez la croix verte.` : civil.soigne ? "Placez un héros à côté, puis « Escorter »." : "Blessé : soignez-le d'abord." }}{{ civil.garde ? ' À couvert pour cette ronde.' : '' }}</p>
         <button v-for="o in ordres" :key="o" :class="{ fort: o !== 'Protéger' }" :disabled="occupe" @click="$emit('agir', (x) => aiderCivil(x, o))">{{ o }}<small>1 action</small></button>
       </section>
-      <section v-if="suivi" class="bonus">
-        <small>Facultatif</small><h3>{{ suivi.fiche.titre }} <span>{{ v.bonus!.verse ? '✓' : `${suivi.nombre}/${suivi.total}` }}</span></h3>
+      <section v-if="suivi" class="bonus" :class="{ fait: v.bonus!.verse }">
+        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.200 7.200 7.800.8-5.900 5.200 1.700 7.800L12 18l-6.800 4 1.700-7.800L1 9l7.800-.8z" /></svg>{{ suivi.fiche.titre }}<small>facultatif</small></h3>
         <p v-if="v.bonus!.verse">Obtenu : {{ v.bonus!.bilan }}</p>
-        <template v-else><p>{{ suivi.fiche.texte }}</p><p class="gain">Gain : {{ suivi.recompense }}</p><button v-for="s in suivi.sites.filter((q) => !q.fait && ici(q.c))" :key="s.i" :disabled="occupe || !!s.raison" @click="$emit('agir', (x) => interagitBonus(x, s.i))"><b>{{ s.marque }}</b> {{ s.raison || s.verbe }}<small v-if="!s.raison">1 action</small></button></template>
+        <template v-else><p>{{ suivi.fiche.texte }}</p><Avancee :n="suivi.nombre" :sur="suivi.total" /><p class="gain">Gain : {{ suivi.recompense }}</p><button v-for="s in suivi.sites.filter((q) => !q.fait && ici(q.c))" :key="s.i" :disabled="occupe || !!s.raison" @click="$emit('agir', (x) => interagitBonus(x, s.i))"><b>{{ s.marque }}</b> {{ s.raison || s.verbe }}<small v-if="!s.raison">1 action</small></button></template>
       </section>
-    </template>
+      <details v-if="M" class="conseil2"><summary>Conseil</summary>{{ M.conseil }}</details>
+    </div>
+    <i class="bord" :style="{ borderImageSource: `url(${lien('cadres/dos-carte')})` }" />
   </aside>
 </template>
 
 <script setup lang="ts">
 // Le panneau des objectifs : la mission, le civil à protéger et le défi facultatif.
 import { computed, ref } from 'vue';
+import Avancee from '~/components/Horde/Avancee.vue';
+import { lien } from '~/utils/horde/eteints';
 import { mission } from '~/utils/horde/essai-mission/missions';
 import { plan } from '~/utils/horde/essai-mission/plateaux';
 import { actionsCivil, aiderCivil, allumees, CIVILS, ecart, HEROS, interagitBonus, suiviBonus, type Etat, type Fait } from '~/utils/horde/essai-mission/regles';
@@ -32,9 +35,14 @@ const civil = computed(() => (props.v.escorte?.etat === 'attente' ? props.v.esco
 </script>
 
 <style scoped>
-.objectifs { position: absolute; z-index: 2; right: 14px; top: 84px; width: min(264px, 28vw); max-height: calc(100% - 300px); overflow: auto; padding: 10px 12px; display: grid; gap: 7px; background: #0f1a23ee; border: 1px solid #ac925c; border-radius: 8px; font-size: 15px; }
-p, h3, ul { margin: 0; padding: 0; } ul { list-style: none; display: grid; gap: 4px; } small { display: block; font-size: 13px; color: #d8c8a8; font-weight: 400; }
+.objectifs { position: absolute; z-index: 2; right: 14px; top: 74px; width: min(270px, 28vw); max-height: calc(100% - 300px); display: flex; flex-direction: column; padding: 15px 15px 16px; border-radius: 12px; background: radial-gradient(ellipse at 50% 0, #1c5367, #0f2c3a 58%, #0b1d28); box-shadow: 0 6px 18px #000b; font-size: 15px; }
+.bord { position: absolute; inset: 0; border: 15px solid transparent; border-image: none 78 / 15px stretch; pointer-events: none; }
+.dedans { display: grid; gap: 9px; min-height: 0; padding: 9px 4px 2px; overflow: auto; scrollbar-width: thin; scrollbar-color: #bc8040 transparent; }
+p, h3, ul { margin: 0; padding: 0; } p { line-height: 1.28; } ul { list-style: none; display: grid; gap: 8px; } small { display: block; font-size: 13px; color: #e0cfa8; font-weight: 400; }
 button { width: 100%; min-height: 42px; margin-top: 4px; padding: 5px 10px; border: 1px solid #bc9053; border-radius: 4px; background: #16222d; color: inherit; font: 600 15px/1.2 Saira, sans-serif; cursor: pointer; text-align: left; } button:disabled { opacity: .55; cursor: default; } button:focus-visible { outline: 3px solid #56e3da; } .fort { background: #ffbc37; border-color: #ffbc37; color: #101923; } .fort small { color: #3c2c0c; }
-.titre { margin: 0; padding: 0; min-height: 0; border: 0; background: none; font-size: 20px; color: #ffcf6a; } li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 8px; border-radius: 4px; background: #1d2b36; } li.fait { color: #9fe3b8; } .conseil2 { color: #c9bfa9; font-size: 14px; } section { border-top: 1px solid #3f4e5a; padding-top: 7px; } h3 { font-size: 17px; line-height: 1.2; } h3 span { float: right; color: #ffcf6a; } .gain { color: #9fe3b8; }
-@media (max-width: 720px) { .objectifs { top: 184px; width: 176px; right: 6px; padding: 7px; font-size: 13px; max-height: 34vh; } .conseil2 { display: none; } .titre { font-size: 16px; } }
+.titre { flex: none; margin: 0; min-height: 0; padding: 5px 8px 7px; border: 0; border-bottom: 2px solid #b9773a; border-radius: 3px 3px 0 0; background: linear-gradient(#3b2413, #25160c); font-size: 20px; font-family: inherit; line-height: 1.1; color: #ffcf6a; text-align: center; } .replie .titre { border-bottom: 0; border-radius: 3px; }
+.but { text-align: center; } li { display: grid; gap: 5px; justify-items: center; } li > span:first-child { font-weight: 600; } li.fait, .bonus.fait { color: #9fe3b8; }
+section { display: grid; gap: 6px; padding-top: 9px; border-top: 2px solid #8a5526; text-align: center; } h3 { font-size: 17px; line-height: 1.15; color: #ffe2a8; } h3 svg { width: 15px; height: 15px; margin-right: 5px; vertical-align: -1px; fill: #ffc94d; } h3 .coeurs { color: #ff7b62; } h3 small { margin-top: 1px; } .gain { color: #9fe3b8; font-size: 14px; }
+.conseil2 { font-size: 14px; line-height: 1.28; color: #dccfb4; } summary { width: max-content; margin: 0 auto; padding: 2px 12px; border: 1px solid #8a5526; border-radius: 12px; color: #e0cfa8; cursor: pointer; } .conseil2[open] summary { margin-bottom: 5px; }
+@media (max-width: 720px) { .objectifs { top: 184px; width: 180px; right: 6px; padding: 10px; font-size: 13px; max-height: 34vh; } .bord { border-width: 10px; border-image-width: 10px; } .conseil2 { display: none; } .titre { font-size: 16px; } .dedans { padding: 6px 2px 0; } }
 </style>
