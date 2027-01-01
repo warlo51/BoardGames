@@ -4,7 +4,8 @@ Demandé le 01/01/2027. Le solo et le jeu à plusieurs sur un même écran ne ch
 
 ## Ce que voit le joueur
 
-- L'hôte crée un salon : un code, un lien `/horde#CODE`, un QR code. Jusqu'à six joueurs, de deux à quatre héros en tout, plusieurs héros par joueur si besoin.
+- L'hôte crée un salon : un code, un lien `/horde#CODE`, un QR code. Jusqu'à six joueurs, de deux à quatre héros en tout, et pas plus par joueur que les places divisées par les présents (`utils/horde/partage.ts`) : 4 seul, 2 à deux, 2 à trois avec une place gardée pour chacun, 1 à quatre. Quand quelqu'un arrive, les héros en trop sont rendus.
+- « Voir sa fiche » ouvre la fiche complète d'un héros, en ligne et en solo (`FicheHeros.vue`, conseils dans `essai-mission/profils.ts`).
 - Partie libre, ou campagne de l'hôte (nouvelle, mission au choix, ou mission en cours). Seule la sauvegarde de l'hôte avance. Celles des invités ne sont jamais touchées.
 - Les règles ne changent pas : un seul héros agit à la fois. Chacun sélectionne et vise de son côté ; le premier geste prend la main jusqu'à la fin du tour de ce héros.
 - Recharger la page ramène dans la partie, hôte compris. Un joueur absent : l'hôte confie ses héros à quelqu'un (Menu, Joueurs), ou un autre les reprend. Hôte absent : la partie attend son retour.

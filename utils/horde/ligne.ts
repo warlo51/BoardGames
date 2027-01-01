@@ -2,6 +2,7 @@
 // Aucun serveur : les messages passent par les relais chiffrés de utils/salon.ts. Ici, ni règle ni 3D.
 import { computed, ref, shallowRef } from 'vue';
 import { codeValide, nouveauCode, nouvelId, ouvrirSalon, type Salon } from '~/utils/salon';
+import { equilibre, prend } from './partage';
 import type { Coup, Ordre } from './essai-mission/ordres';
 import type { Difficulte } from './essai-mission/regles';
 import type { Duree, Foule } from './essai-mission/plateaux';
@@ -9,7 +10,7 @@ import type { Decor } from './essai-mission/biomes';
 
 /** À augmenter quand l'état ou les gestes changent : deux versions différentes ne jouent pas ensemble. */
 export const VERSION = 1;
-export const MAX_JOUEURS = 6, MAX_HEROS = 4;
+export const MAX_JOUEURS = 6;
 export const TEINTES_JOUEURS = ['#ffbc37', '#56e3da', '#ff8d7a', '#b58bf5', '#8fdc7a', '#7ab6ff'];
 export interface Joueur { id: string; nom: string; coul: number; la: boolean }
 export interface Choix { mode: 'libre' | 'mission' | 'reprise'; mission: number; carte: string; duree: Duree; foule: Foule; decor: Decor; niveau: number; difficulte: Difficulte }
@@ -55,7 +56,7 @@ export function useLigne(B: Branchement) {
   /** À chaque connexion, l'hôte redit où on en est. */
   const annonce = () => { publie(); if (salle.value?.phase === 'jeu' && dernier) enOrdre(() => diffuse('etat', dernier!)); };
   /** Change le salon et le dit à tous. */
-  const regle = (f: (s: Salle) => void) => { if (!hote.value || !salle.value) return; const s: Salle = JSON.parse(JSON.stringify(salle.value)); f(s); salle.value = s; sauve(); publie(); };
+  const regle = (f: (s: Salle) => void) => { if (!hote.value || !salle.value) return; const s: Salle = JSON.parse(JSON.stringify(salle.value)); f(s); if (s.phase === 'salon') equilibre(s); salle.value = s; sauve(); publie(); };
   const presence = () => { if (!salle.value) return; const la = (j: Joueur) => j.id === moi.value || Date.now() - (vus.get(j.id)?.t ?? 0) < (vus.get(j.id)?.cache ? 90000 : 16000); if (salle.value.joueurs.some((j) => la(j) !== j.la)) regle((s) => { for (const j of s.joueurs) j.la = la(j); }); };
   const diffuse = async (t: 'coup' | 'etat', c: Coup) => { const s = salle.value!, z = await serre(t === 'etat' ? { ...c, F: [] } : c); void S?.envoyer({ t, s, n: s.n, g: s.g, z }); };
   /** Les envois gardent leur ordre, même si la compression d'un coup prend plus longtemps. */
@@ -87,7 +88,7 @@ export function useLigne(B: Branchement) {
   function prendHeros(h: string, id: string, force = false) {
     if (!hote.value) return void S?.envoyer({ t: 'heros', id: moi.value, h }); const s = salle.value!; if (typeof h !== 'string' || !/^[a-z]+$/.test(h)) return; const a = s.qui[h], absent = !!a && !s.joueurs.find((j) => j.id === a)?.la;
     if (s.phase === 'jeu') { if (a !== id && (force || absent || !a)) regle((q) => { q.qui[h] = id; }); return; }
-    if (a === id) regle((q) => { delete q.qui[h]; }); else if ((!a || absent || force) && (a || Object.keys(s.qui).length < MAX_HEROS) && (!s.equipe || s.equipe.includes(h))) regle((q) => { q.qui[h] = id; });
+    if (a === id) regle((q) => { delete q.qui[h]; }); else regle((q) => { prend(q, h, id); });
   }
 
   // ---------- l'invité ----------

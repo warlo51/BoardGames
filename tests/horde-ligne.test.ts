@@ -18,3 +18,11 @@ for (let g = 1; g <= 20; g++) { const ids = ['odalie', 'fournaud', 'isaure', 'au
     const c = arbitre(H, o, h.id, () => true); assert.ok(c, `${g} ${o}`); R.installe(L); const F = execute(L, o); R.leveVoile(L, F); H = c.E; assert.deepEqual(copie(H), copie(L), `graine ${g}, geste ${k} ${o}`); assert.deepEqual(copie(c.F), copie(F)); gestes++; poids = Math.max(poids, JSON.stringify(c).length);
   } }
 console.log(`en ligne : ${gestes} gestes identiques, message le plus lourd ${Math.round(poids / 1024)} Ko avant compression`);
+// partage des héros selon les joueurs présents
+import { equilibre, limite, prend, siens, type Partage } from '../utils/horde/partage.ts';
+{ const H = ['odalie', 'fournaud', 'isaure', 'grimaud', 'aubeline', 'ambroise'], s: Partage = { joueurs: [{ id: 'a', la: true }], qui: {}, equipe: null }, compte = () => s.joueurs.map((j) => siens(s, j.id).length), arrive = (id: string) => { s.joueurs.push({ id, la: true }); equilibre(s); };
+  assert.deepEqual(H.map((h) => prend(s, h, 'a')), [true, true, true, true, false, false]); arrive('b'); assert.deepEqual(compte(), [2, 0]); assert.deepEqual(Object.keys(s.qui), ['odalie', 'fournaud'], 'les premiers choisis restent');
+  assert.ok(!prend(s, 'isaure', 'a')); assert.ok(!prend(s, 'odalie', 'b')); assert.ok(prend(s, 'isaure', 'b') && prend(s, 'grimaud', 'b')); arrive('c'); assert.deepEqual(compte().sort(), [0, 1, 2]); assert.ok(prend(s, 'ambroise', 'c')); assert.ok(!prend(s, 'aubeline', 'c'));
+  arrive('d'); assert.equal(limite(s), 1); assert.deepEqual(compte(), [1, 1, 1, 0]); assert.ok(prend(s, 'aubeline', 'd')); arrive('e'); assert.ok(!prend(s, 'grimaud', 'e')); assert.deepEqual(compte(), [1, 1, 1, 1, 0]);
+  s.joueurs[0].la = false; assert.ok(prend(s, 'grimaud', 'e'), 'la place d’un absent se reprend'); assert.equal(Object.keys(s.qui).length, 4);
+  const t: Partage = { joueurs: [{ id: 'a', la: true }, { id: 'b', la: true }], qui: {}, equipe: ['odalie', 'fournaud'] }; assert.ok(prend(t, 'odalie', 'a') && !prend(t, 'fournaud', 'a') && !prend(t, 'isaure', 'b') && prend(t, 'fournaud', 'b')); console.log('partage des héros : ok'); }
