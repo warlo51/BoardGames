@@ -12,7 +12,7 @@
         <div class="suie" :title="`Suie : ${V.suie} sur ${SUIE_MAX}`"><span>Suie <b>{{ V.suie }}</b>/{{ SUIE_MAX }}</span><div><i :style="{ width: `${Math.min(100, 5 * V.suie)}%` }" /><em v-for="q in [25, 50, 75]" :key="q" :style="{ left: `${q}%` }" :class="{ passe: V.haut >= q / 5 }" /></div><small>{{ V.vague ? SUIE_DIT[Math.min(3, Math.floor(V.haut / 5))] : `Prochaine vague à ${(V.haut >> 1) * 2 + 2}` }}</small></div>
         <div v-if="V.vague" class="prochaine" :class="{ bientot: V.vague.quand <= V.ronde }" :title="VAGUES[V.vague.id].texte"><p><b>{{ VAGUES[V.vague.id].nom }}</b><small>{{ V.vague.quand <= V.ronde ? 'En fin de ronde' : 'À la ronde suivante' }}, {{ parOu }}</small></p><span v-for="q in troupe(V.vague)" :key="q.t" :title="`${q.n} × ${ENNEMIS[q.t].nom}`"><img :src="lien(`ennemis/${q.t}-visage`)" :alt="ENNEMIS[q.t].nom"><b>{{ q.n }}</b></span></div>
         <p class="ronde">Ronde <b>{{ V.ronde }}</b><small>{{ duree }}</small></p>
-        <button class="menu" :aria-expanded="menu" aria-controls="outils" @click="menu = !menu">Menu</button><div v-show="menu" id="outils" class="outils" @click="menu = false"><button @click="scene?.recentre(h?.c ?? V.heros.find(debout)?.c)">Recentrer</button><button v-if="V.plateau !== 'cour'" @click="scene?.recentre(undefined, true)">Voir tout</button><button v-if="plan(V.plateau).etages?.length" @click="tourneCoupe">Étages : {{ COUPES[coupe] }}</button><button :aria-pressed="grille" @click="regleGrille(!grille)">Quadrillage</button><button :aria-pressed="rapide" @click="rapide = !rapide; scene?.vitesse(rapide ? 1.9 : 1)">Rapide</button><button @click="aide = true">Règles</button><button @click="quitte">Quitter</button></div>
+        <button class="menu" :aria-expanded="menu" aria-controls="outils" @click="menu = !menu">Menu</button><div v-show="menu" id="outils" class="outils" @click="menu = false"><button @click="scene?.recentre(h?.c ?? V.heros.find(debout)?.c)">Recentrer</button><button v-if="V.plateau !== 'cour'" @click="scene?.recentre(undefined, true)">Voir tout</button><button v-if="plan(V.plateau).etages?.length" @click="tourneCoupe">Étages : {{ COUPES[coupe] }}</button><button :aria-pressed="grille" @click="regleGrille(!grille)">Quadrillage</button><button :aria-pressed="hybride" @click="regleMarche">Longs trajets</button><button :aria-pressed="rapide" @click="rapide = !rapide; scene?.vitesse(rapide ? 1.9 : 1)">Rapide</button><button @click="aide = true">Règles</button><button @click="quitte">Quitter</button></div>
       </header>
 
       <EvenementsVague v-show="!sac" :partie="V" :lien="lien" />
@@ -37,7 +37,13 @@
         <div><button autofocus @click="confirmationTir?.close()">Annuler</button><button class="fort" @click="executeTir">Tirer quand même</button></div>
       </dialog>
       <dialog ref="sortie" class="sortie" aria-labelledby="titre-sortie" @close="destination = null">
-        <template v-if="contact && h && destination !== null">
+        <template v-if="route && h && destination !== null && !contact?.proches">
+          <small>{{ HEROS[h.id].nom }} · {{ route.cases.length - 1 }} cases</small>
+          <h2 id="titre-sortie">Faire tout ce trajet ?</h2>
+          <p>Il coûte {{ route.cout }} actions. Il en restera {{ restantes(V, h) - route.cout }}.<template v-if="route.arret === 'menace'"> Il finit devant un danger.</template><template v-if="route.arret === 'interieur'"> Il finit à l’entrée d’un lieu inexploré.</template></p>
+          <div><button autofocus @click="sortie?.close()">Annuler</button><button class="fort" @click="confirmeSortie">Avancer · {{ route.cout }} actions</button></div>
+        </template>
+        <template v-else-if="contact && h && destination !== null">
           <small>{{ HEROS[h.id].nom }} · {{ contact.proches }} Éteints au contact</small>
           <h2 id="titre-sortie">{{ contact.seuil ? 'Tenter une percée ?' : 'Se désengager ?' }}</h2>
           <p v-if="contact.couvert">Rempart neutralise une menace.</p>
@@ -93,7 +99,7 @@
         <p v-if="guide && !V.jet && !sac" class="conseil guide" role="status"><b>{{ guide.n }}/{{ GUIDE.length }}</b><span>{{ guide.texte }}</span><button @click="finGuide">Passer</button></p>
         <p v-else-if="conseil && !V.jet && !cible && !sac" class="conseil"><span>{{ conseil }}</span><button @click="ferme">Compris</button></p>
         <div v-if="h" class="plaque">
-          <p class="etat"><b>{{ HEROS[h.id].nom }}</b> <span class="jetons" role="img" :aria-label="`${restantes(V, h)} actions`"><i v-for="n in ACTIONS" :key="n" :class="{ plein: n <= restantes(V, h) }" /></span><span class="puce" :class="`l${lumiere(V, h.c) + 1}`" :title="`Avec cette arme, ${viseDes(h, lumiere(V, h.c)).chance} % de toucher avant bonus sur une case pareille, on te touche à ${chance(-lumiere(V, h.c))} %`">{{ LUM[(caseVue ?? 0) + 1] }} : arme {{ viseDes(h, caseVue ?? 0).chance }} %, on te touche à {{ chance(-(caseVue ?? 0)) }} %</span><span class="puce" :class="{ ouie: ecoute.n }">{{ occupe ? (h.bruit ? `Bruit ${h.bruit}` : 'Aucun bruit') : phraseBruit(ecoute.n) }}</span><span v-if="objetPorte(V, h.id)" class="puce bon">Porte : {{ objetPorte(V, h.id)!.nom }}, −1 pas</span><span v-if="h.charge" class="puce bon">Prochaine touche +2</span><span v-if="h.bouclier" class="puce bon">Bouclier {{ h.bouclier }}</span><span v-if="h.sourdine" class="puce bon">Fumée : -{{ h.sourdine }} bruit</span><span v-if="h.regen" class="puce bon">+1 cœur, encore {{ h.regen }} ronde{{ h.regen > 1 ? 's' : '' }}</span><span v-if="h.englue" class="puce mal">Englué</span><span v-if="h.aveugle" class="puce mal">Aveuglé</span><span v-if="h.fele" class="puce mal">Bras fêlé</span><span v-if="essaimPerdu(V, h)" class="puce mal">Essaim dispersé</span></p>
+          <p class="etat"><b>{{ HEROS[h.id].nom }}</b> <span class="jetons" role="img" :aria-label="`${restantes(V, h)} actions`"><i v-for="n in ACTIONS" :key="n" :class="{ plein: n <= restantes(V, h) }" /></span><span v-if="marche && !contact?.proches" class="puce" :class="{ bon: marche.exploration && !route, mal: route?.arret }">{{ route ? `${route.cases.length - 1} case${route.cases.length > 2 ? 's' : ''}, ${route.cout} action${route.cout > 1 ? 's' : ''}${route.arret ? `, ${ARRETS[route.arret]}` : ''}` : marche.exploration ? `Voie libre : ${marche.portee} pas` : `${marche.portee} pas` }}</span><span class="puce" :class="`l${lumiere(V, h.c) + 1}`" :title="`Avec cette arme, ${viseDes(h, lumiere(V, h.c)).chance} % de toucher avant bonus sur une case pareille, on te touche à ${chance(-lumiere(V, h.c))} %`">{{ LUM[(caseVue ?? 0) + 1] }} : arme {{ viseDes(h, caseVue ?? 0).chance }} %, on te touche à {{ chance(-(caseVue ?? 0)) }} %</span><span class="puce" :class="{ ouie: ecoute.n }">{{ occupe ? (h.bruit ? `Bruit ${h.bruit}` : 'Aucun bruit') : phraseBruit(ecoute.n) }}</span><span v-if="objetPorte(V, h.id)" class="puce bon">Porte : {{ objetPorte(V, h.id)!.nom }}, −1 pas</span><span v-if="h.charge" class="puce bon">Prochaine touche +2</span><span v-if="h.bouclier" class="puce bon">Bouclier {{ h.bouclier }}</span><span v-if="h.sourdine" class="puce bon">Fumée : -{{ h.sourdine }} bruit</span><span v-if="h.regen" class="puce bon">+1 cœur, encore {{ h.regen }} ronde{{ h.regen > 1 ? 's' : '' }}</span><span v-if="h.englue" class="puce mal">Englué</span><span v-if="h.aveugle" class="puce mal">Aveuglé</span><span v-if="h.fele" class="puce mal">Bras fêlé</span><span v-if="essaimPerdu(V, h)" class="puce mal">Essaim dispersé</span></p>
           <p v-if="contact?.proches && !occupe && !vise && !V.jet" class="pression" role="status">
             <b>{{ contact.seuil ? 'Encerclé' : contact.pression ? 'Engagé' : 'Protégé' }}</b>
             · {{ contact.proches }} au contact{{ contact.couvert ? ' − 1 (Rempart)' : '' }}
@@ -155,7 +161,7 @@ import EvenementsVague from '~/components/Horde/EvenementsVague.vue';
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
 import { COMMUNS, DEGATS_GAUCHE, DEUX_MAINS, estArme, imageDe, nomDe, ouVa, PERSOS, RANGS, RECETTES, type Piece, type Place } from '~/utils/horde/essai-mission/equipement';
 import { auHasard, PLATEAUX, plan, type NomPlateau } from '~/utils/horde/essai-mission/plateaux';
-import { pvMax, placesSac, exposition, auSac, complete, empeche, engagement, equipe as garnit, equipee, prenable, viseDes, probabilite, salve, DIFFICULTES, type Difficulte, type Vague, intentions, type Intention, aChoisir, bonus, bruitPrevu, geleePrete, niveau, prendVoie, COUTS, installe, travaille, travaux, type Travail, arme, casesHuile, combinaisons, combine, donne, enLigne, enMain, inverse, laisse, pasLibres, rangDe, recule, receveurs, tient, ACTIONS, allume, allumees, aRelever, attaque, atteignables, avance, BOUCHES, cachesProches, chance, charge, choisit, ciblesPouvoir, coutLampe, degats, debout, ELEMENTS, ENNEMIS, entendent, essaimPerdu, force, fouille, HEROS, LAMPES, lampesProches, libreDecor, lumiere, modifie, nouvelle, objet, peut, pouvoir, releve, restantes, SUIE_MAX, termine, VAGUES, visables, voisines, ecart, type Etat, type Fait, type Heros } from '~/utils/horde/essai-mission/regles';
+import { navigation, voyage, pvMax, placesSac, exposition, auSac, complete, empeche, engagement, equipe as garnit, equipee, prenable, viseDes, probabilite, salve, DIFFICULTES, type Difficulte, type Vague, intentions, type Intention, aChoisir, bonus, bruitPrevu, geleePrete, niveau, prendVoie, COUTS, installe, travaille, travaux, type Travail, arme, casesHuile, combinaisons, combine, donne, enLigne, enMain, inverse, laisse, pasLibres, rangDe, recule, receveurs, tient, ACTIONS, allume, allumees, aRelever, attaque, atteignables, avance, BOUCHES, cachesProches, chance, charge, choisit, ciblesPouvoir, coutLampe, degats, debout, ELEMENTS, ENNEMIS, entendent, essaimPerdu, force, fouille, HEROS, LAMPES, lampesProches, libreDecor, lumiere, modifie, nouvelle, objet, peut, pouvoir, releve, restantes, SUIE_MAX, termine, VAGUES, visables, voisines, ecart, type Etat, type Fait, type Heros } from '~/utils/horde/essai-mission/regles';
 useHead({ title: 'Horde, les Éteints', meta: [{ name: 'description', content: 'Un jeu de plateau coopératif en 3D : rallumez Saint-Loup, lampe après lampe.' }] });
 type Scene = Awaited<ReturnType<typeof import('~/utils/horde/essai-mission/scene').creerScene>>;
 const lien = (p: string) => `/horde/eteints/${p}.webp`, fr = (n: number) => String(Math.round(n * 100) / 100).replace('.', ','), temps = (s: number) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -165,6 +171,12 @@ const toile = ref<HTMLCanvasElement>(), calque = ref<HTMLElement>(), chargement 
 const V = shallowRef<Etat | null>(null), scene = shallowRef<Scene>(), vise = ref<null | 'pouvoir' | 'gelee' | Travail['quoi'] | number>(null), sac = ref(false), trouve = shallowRef<Extract<Fait, { t: 'trouve' }> | null>(null), cibleN = ref<number | null>(null); let E: Etat | null = null, parti = false, horloge: ReturnType<typeof setInterval> | undefined, efface: ReturnType<typeof setTimeout> | undefined;
 const h = computed(() => V.value?.actif ? V.value.heros.find((q) => q.id === V.value!.actif)! : null), cible = computed(() => V.value?.ennemis.find((e) => e.n === cibleN.value) ?? null), P = computed(() => h.value ? ciblesPouvoir(V.value!, h.value.id) : null);
 const sortie = ref<HTMLDialogElement>(), destination = ref<number | null>(null);
+/** Déplacement hybride : les trajets possibles, et celui que la souris montre. Le classique reste au choix dans le menu. */
+const hybride = ref(true), bouge = (S: Etat, k: number) => (hybride.value ? voyage(S, S.actif!, k) : avance(S, S.actif!, k));
+const marche = computed(() => { const S = V.value, q = h.value; return hybride.value && S && q && !occupe.value && !S.jet && !S.fin ? navigation(S, q.id) : null; });
+const route = computed(() => { const c = destination.value ?? caseSous.value; return !marche.value || vise.value !== null || sac.value || glisse.value || c < 0 || pasLibres(V.value!, h.value!.id).includes(c) ? null : marche.value.routes.get(c) ?? null; });
+const ARRETS = { '': '', menace: 'arrêt devant un danger', interieur: 'arrêt à l’entrée' };
+function regleMarche() { hybride.value = !hybride.value; try { localStorage.setItem('horde-deplacement', hybride.value ? '' : 'classique'); } catch { /* stockage refusé */ } propose(); }
 const contact = computed(() => {
   const s = V.value, q = h.value;
   if (!s || !q) return null;
@@ -175,7 +187,7 @@ function confirmeSortie() {
   const k = destination.value;
   sortie.value?.close();
   destination.value = null;
-  if (k !== null) agir(s => avance(s, s.actif!, k));
+  if (k !== null) agir(s => bouge(s, k));
 }
 const libre = computed(() => !!h.value && peut(V.value!, h.value.id)), bruitDe = (n: number) => (n ? `bruit ${n}` : 'sans bruit');
 /** L'objet du sac que le joueur est en train de viser. */
@@ -295,6 +307,7 @@ const loupe = shallowRef<{ k: Carte; x: number; y: number } | null>(null);
 function montreCarte(k: Carte, ev: Event) { const b = (ev.currentTarget as HTMLElement).getBoundingClientRect(); loupe.value = { k, x: Math.max(innerWidth > 720 ? 272 : 150, Math.min(innerWidth - 150, b.left + b.width / 2)), y: innerHeight - b.top + 12 }; survolBruit.value = k.gris || k.cle === 'p' + objetVise.value ? 0 : k.bruit ?? 0; }
 const cacheCarte = () => { loupe.value = null; survolBruit.value = 0; };
 const phraseBruit = (n: number) => { if (!n) return 'Aucun bruit'; const q = n === ecoute.value.n ? ecoute.value.qui.length : entendent(V.value!, h.value!.c, n).length; return `Bruit ${n} : ${q ? `${q} Éteint${q > 1 ? 's' : ''} ${q > 1 ? 'vont' : 'va'} répondre` : 'personne ne répond'}`; };
+watch(route, (t) => scene.value?.itineraire(t));
 const caseVue = computed(() => { const S = V.value; if (!S) return null; const c = caseSous.value >= 0 ? caseSous.value : cible.value?.c ?? h.value?.c; return c === undefined ? null : lumiere(S, c); });
 /** Conseils montrés une seule fois, au moment où ils servent. */
 const CONSEILS: Record<string, string> = { intention: 'Chaque Éteint affiche ce qu’il fera en fin de ronde. Clique sur lui pour voir son chemin et la façon de le battre.', porte: 'Une porte est tout près, et ce héros a des planches. Une barricade arrête les Éteints pendant quelques coups.', chute: "Ce réverbère peut tomber sur les Éteints. Il fait 4 dégâts sur trois cases et bloque la rue, mais la lampe est perdue.", sac: 'Une arme trouvée ? Clique sur sa carte pour la prendre en main. Changer est gratuit, une fois par tour.', paire: 'Deux armes à une main de même portée vont ensemble. Glisse la seconde sur ton héros : un dé de plus, un bruit de plus.', cache: 'Une cachette est tout près. La fouiller donne deux objets, retire 1 de suie, et parfois une arme réservée à ce héros.', combi: 'Deux objets de ce sac se combinent. Cela prend une action et donne un objet plus fort.', lampe: "Une lampe éteinte est tout près. Mets ce héros à côté d'elle, puis appuie sur Rallumer.", cassee: 'Cette lampe est cassée. La réparer prend deux actions et fait 1 bruit.', bruit: "La zone bleue montre qui entend ce bruit. Les Éteints marqués « ! » viendront à la fin du tour de ce héros.", lieu: 'Un bâtiment inexploré est tout près. Écoute ce qui s’y passe avant d’entrer : ceux qui s’y cachent surgiront à la première visite.', noir: 'Ce héros est dans le noir : on le touche à 67 %. Finis plutôt son tour dans la lumière.', appat: "La boîte à grelots attire les Éteints à l'endroit où tu la lances. Elle éloigne la horde d'un allié." };
@@ -332,7 +345,7 @@ const garde = () => { if (!E) return; if (E.mission) { if (camp.value && !E.fin)
 function propose() {
   const m = glisse.value ? glisse.value.k.vers!.cases() : new Map<number, number>(), S = V.value, q = h.value; if (!glisse.value && S && q && !occupe.value && !S.jet) {
     if (vise.value === 'pouvoir') for (const k of P.value!.cases) m.set(k, P.value!.type === 'ennemi' ? 2 : 4); else if (vise.value === 'gelee') for (const a of blesses.value) m.set(a.c, 4); else if (vises.value.length) for (const t of vises.value) for (const k of t.cases) m.set(k, t.quoi === 'chute' ? 3 : 4); else if (objetVise.value === 'fiole-huile') for (const k of casesHuile(S, q.id)) m.set(k, 2); else if (objetVise.value === 'boite-grelots') { for (let k = 0; k < PLATEAUX[S.plateau].l * PLATEAUX[S.plateau].h; k++) if (libreDecor(k) && ecart(k, q.c) <= 5) m.set(k, 4); } else if (objetVise.value === 'bocal-lueur') { for (const a of S.heros) if (debout(a) && (a === q || voisines(q.c).includes(a.c)) && (a.pv < pvMax(a) || a.fele)) m.set(a.c, 4); }
-    else { for (const k of atteignables(S, q.id).keys()) m.set(k, 1); if (libre.value) for (const e of visables(S, q.id)) m.set(e.c, 2); for (const k of pasLibres(S, q.id)) m.set(k, 4); } }
+    else { if (marche.value) for (const [k, t] of marche.value.routes) m.set(k, t.arret ? 8 : contact.value?.proches ? 1 : 4 + t.cout); else for (const k of atteignables(S, q.id).keys()) m.set(k, 1); if (libre.value) for (const e of visables(S, q.id)) m.set(e.c, 2); for (const k of pasLibres(S, q.id)) m.set(k, 4); } }
   scene.value?.propose(m, glisse.value ? undefined : ligneDe(tir.value)); return m;
 }
 /** La trajectoire d'un tir : ses cases en orange, les alliés exposés en rouge. */
@@ -362,13 +375,13 @@ function clic(k: number) {
   const S = V.value; if (!S || !E || occupe.value || S.jet || ecran.value !== 'jeu') return; const m = propose(), e = S.ennemis.find((q) => q.c === k), a = S.heros.find((q) => q.c === k && !q.sorti);
   if (vise.value !== null) { const v = vise.value, soin = objetVise.value === 'bocal-lueur'; if (!m.has(k)) { vise.value = null; propose(); return; } const t = vises.value.find((q) => q.cases.includes(k)); if (t) return void agir((x) => travaille(x, x.actif!, t.quoi, t.c)); if (v === 'gelee') return void agir((x) => pouvoir(x, x.actif!, k, true)); if (typeof v === 'string' && v !== 'pouvoir') return; return void agir((x) => v === 'pouvoir' ? pouvoir(x, x.actif!, k) : objet(x, x.actif!, v, soin ? a!.id : k)); }
   const lieuIci = lieuxIci.value.find((g) => g.s.c === k); if (lieuIci && !e) { if (!lieuIci.raison) return void agir((x) => interagis(x, lieuIci.i)); }
-  if (e) { if (cibleN.value === e.n && coup.value && libre.value) return frappe(); cibleN.value = e.n; return; } if (a) return prend(a.id); if (m.get(k) === 4) { cibleN.value = null; return void agir((x) => recule(x, x.actif!, k)); } if (m.get(k) === 1) { cibleN.value = null;
-    if (contact.value?.cout === 2) {
+  if (e) { if (cibleN.value === e.n && coup.value && libre.value) return frappe(); cibleN.value = e.n; return; } if (a) return prend(a.id); if (m.get(k) === 4) { cibleN.value = null; return void agir((x) => recule(x, x.actif!, k)); } if (m.get(k) === 1 || m.get(k)! > 4) { cibleN.value = null;
+    if (contact.value?.cout === 2 || (marche.value?.routes.get(k)?.cout ?? 1) > 1) {
       destination.value = k;
       sortie.value!.showModal();
       return;
     }
-    return void agir((x) => avance(x, x.actif!, k)); } cibleN.value = null;
+    return void agir((x) => bouge(x, k)); } cibleN.value = null;
 }
 /** Le plateau se cadre entre les portraits, la barre du haut et la main. */
 const cadre = () => scene.value?.marges(innerWidth > 720 ? { g: 120, d: innerWidth > 1100 ? 286 : 120, h: 66, b: 160 } : { g: 0, d: 0, h: 90, b: 150 });
@@ -390,7 +403,7 @@ const commence = async (nom: NomPlateau, graine: number) => { const S = E ?? V.v
 const reprend = () => { const r = reprise.value!; reprise.value = null; void lance(r.E, r.s); };
 const quitte = () => { clearInterval(horloge); garde(); if (E && !E.fin && !E.mission) reprise.value = { E: JSON.parse(JSON.stringify(E)), s: secondes.value }; if (E?.mission) entree.value = 'refuge'; E = null; occupe.value = false; annonce.value = null; arrivee.value = null; ecran.value = 'debut'; };
 onMounted(async () => {
-  try { grille.value = localStorage.getItem('horde-quadrillage') === '1'; if (localStorage.getItem('horde-guide')) pasGuide.value = -1; } catch { /* stockage refusé */ }
+  try { grille.value = localStorage.getItem('horde-quadrillage') === '1'; hybride.value = localStorage.getItem('horde-deplacement') !== 'classique'; if (localStorage.getItem('horde-guide')) pasGuide.value = -1; } catch { /* stockage refusé */ }
   try { camp.value = relit(localStorage.getItem(CLE_CAMPAGNE)); if (camp.value) range3(camp.value); } catch { /* aucune campagne */ }
   try { const r = JSON.parse(localStorage.getItem(CLE) ?? 'null'); if (r?.E?.heros && /^(cour|place|quartiers:)/.test(r.E.plateau) && !r.E.fin && !r.E.mission && r.E.lieux) { complete(r.E); reprise.value = r; } } catch { /* rien à reprendre */ }
   try { vus.value = JSON.parse(localStorage.getItem('horde-essai-conseils') ?? '[]'); } catch { /* aucun conseil lu */ }

@@ -334,6 +334,40 @@ export function avance(E: Etat, id: string, c: number): Fait[] {
   if(!E.fin) decouvre(E, h, F);
   return F;
 }
+// ---------- déplacement hybride (tâche 44 bis) ----------
+/** Un trajet proposé : ses cases, découpées en une étape par action. `arret` : il finit là où un danger commence. */
+export interface Trajet { cases: number[]; etapes: number[][]; cout: number; arret: '' | 'menace' | 'interieur' }
+/** Les Éteints qui menacent chaque case : à deux pas de marche, ou à portée de tir et en vue. Un mur coupe les deux. */
+export function menaces(E: Etat) {
+  const m = new Map<number, Set<number>>(), ajoute = (c: number, n: number) => { if (!m.has(c)) m.set(c, new Set()); m.get(c)!.add(n); };
+  for (const e of E.ennemis) { const por = ENNEMIS[e.t].por, v = voisines(e.c).filter(libreDecor); for (const c of new Set([...v, ...v.flatMap(voisines)])) ajoute(c, e.n); if (por > 1) for (let c = 0; c < L * H; c++) if (libreDecor(c) && atteint(e.c, c, por)) ajoute(c, e.n); }
+  return m;
+}
+/** Tous les trajets possibles. Loin de tout danger, la portée double. Au-delà d'une avance normale, le trajet s'arrête au premier danger nouveau. Une avance normale n'est jamais réduite. */
+export function navigation(E: Etat, id: string) {
+  const h = heros(E, id), { proches, cout, pas } = engagement(E, h), routes = new Map<number, Trajet>(), danger = menaces(E), la = danger.get(h.c), mene = civil(E)?.avec === id, exploration = !proches && !la && !mene, portee = pas * (exploration ? 2 : 1), plan = { routes, exploration, portee }, normal = atteignables(E, id);
+  if (!normal.size && (!peut(E, id) || restantes(E, h) < cout)) return plan; const court = trajets(E, h);
+  for (const c of normal.keys()) { const cases = court.chemin(c); routes.set(c, { cases, etapes: [cases], cout, arret: '' }); }
+  if (proches || mene) return plan; // au contact ou avec un civil : une avance à la fois
+  const d = new Int16Array(L * H).fill(999), avant = new Map<number, number>(), bute = new Map<number, Trajet['arret']>(), mur = barre(E), suivi = civil(E), allies = new Set([...E.heros.filter((a) => a !== h && !a.sorti).map((a) => a.c), ...(suivi ? [suivi.c] : [])]), files: number[][] = [[h.c]], limite = portee * restantes(E, h); d[h.c] = 0; if (suivi) mur.delete(suivi.c);
+  const arret = (c: number): Trajet['arret'] => { const i = interieur(c); return i >= 0 && !E.lieux[i]?.vu && i !== interieur(h.c) ? 'interieur' : [...(danger.get(c) ?? [])].some((n) => !la?.has(n)) ? 'menace' : ''; };
+  // passer par-dessus un allié est gratuit, même à la limite du danger : la case libre qui suit devient l'arrêt
+  for (let n = 0; n < files.length && n <= limite; n++) for (const c of files[n]) { if (d[c] !== n || (bute.get(c) && !allies.has(c))) continue; for (const v of voisines(c)) { const m = n + +!allies.has(v); if (!libreDecor(v) || mur.has(v) || m >= d[v] || m > limite) continue; d[v] = m; avant.set(v, c); bute.set(v, arret(v) || (allies.has(c) ? bute.get(c) ?? '' : '')); (files[m] ??= []).push(v); } }
+  for (let c = 0; c < L * H; c++) {
+    if (!d[c] || d[c] > limite || allies.has(c) || routes.has(c)) continue; const cases = [c]; while (cases[0] !== h.c) cases.unshift(avant.get(cases[0])!);
+    const etapes: number[][] = []; for (let a = 0; a < cases.length - 1;) { let b = a + 1; for (let k = b; k < cases.length && d[cases[k]] <= (etapes.length + 1) * portee; k++) if (!allies.has(cases[k])) b = k; etapes.push(cases.slice(a, b + 1)); a = b; }
+    routes.set(c, { cases, etapes, cout: etapes.length, arret: bute.get(c) ?? '' });
+  }
+  return plan;
+}
+/** Suit un trajet, une action par étape. Il s'interrompt si une étape fait surgir quelque chose. */
+export function voyage(E: Etat, id: string, c: number): Fait[] {
+  const t = navigation(E, id).routes.get(c); if (!t) return []; if (atteignables(E, id).has(c)) return avance(E, id, c);
+  const h = heros(E, id), F: Fait[] = [];
+  for (const ch of t.etapes) { const avant = E.ennemis.length; if (!paie(E, h)) break; quitte(E, h, ch); h.pas = null; F.push({ t: 'va', q: id, chemin: ch }); decouvre(E, h, F); if (E.ennemis.length > avant) break; }
+  return F;
+}
+
 /** Change de case : garde la direction, et la broche de veille laisse sa lueur. */
 function quitte(E: Etat, h: Heros, ch: number[]) { const r = rangDe(h, 'broche-veille'), a = h.c; if (r && lumiere(E, a) > 0) { const l = r > 1 && ch.length > 2 ? [a, ch[1]] : [a], b = accessoire(h, 'broche-veille'); for (const c of l) if (!E.lueurs.includes(c)) E.lueurs.push(c); if (charges(b) > 0 && E.haut >= 10) { b!.usure++; E.tient.push(...l); } } h.dir = Math.max(0, DIRS().indexOf(ch[ch.length - 1] - ch[ch.length - 2])); h.c = ch[ch.length - 1]; for (const q of E.halos) if (q.h === h.id && q.pas > 0) { q.pas--; q.c = h.c; } }
 /** Le pas gratuit de Grimaud, après une touche au hérisson. */
@@ -819,7 +853,9 @@ function evacue(E:Etat,F:Fait[]){
   const p=civil(E);
   if(!p?.avec) return;
   const h=heros(E,p.avec);
-  if(!debout(h)||(h.c!==p.sortie&&p.c!==p.sortie)||!voisines(h.c).includes(p.c)) return;
+  // un allié posé sur l'arrivée ne la bouche pas : arriver à côté de lui suffit
+  const tenue=E.heros.some(a=>a!==h&&!a.sorti&&a.c===p.sortie)&&[h.c,p.c].some(c=>voisines(c).includes(p.sortie));
+  if(!debout(h)||(h.c!==p.sortie&&p.c!==p.sortie&&!tenue)||!voisines(h.c).includes(p.c)) return;
   p.etat='sauve'; p.avec=null;
   F.push({t:'dit',texte:CIVILS[p.profil].nom+' est au refuge !',fort:true});
   if(p.objectif==='principal'){E.fin='gagne';F.push({t:'fin'});}

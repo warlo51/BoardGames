@@ -6,7 +6,7 @@ import { VOIES } from '../utils/horde/essai-mission/voies.ts';
 import { commenceMission, gestes, interagis, sitesVus } from '../utils/horde/essai-mission/missions.ts';
 import { PLATEAUX, type NomPlateau } from '../utils/horde/essai-mission/plateaux.ts';
 export const sain = (E: R.Etat) => { const c = [...E.heros.filter((h) => !h.sorti).map((h) => h.c), ...E.ennemis.map((e) => e.c)]; assert.equal(new Set(c).size, c.length, 'deux figurines sur une case'); for (const q of c) assert(R.libreDecor(q), 'figurine dans le décor'); assert((E.mission || R.LAMPES.length - E.decor.chutes.length >= R.P.but) && E.decor.barres.every((b) => b[1] > 0 && b[1] <= 6), 'décor'); for (const h of E.heros) assert(h.pv >= 0 && h.pv <= R.pvMax(h) && h.actions >= 0 && R.reste(h) >= 0 && [...h.sac, ...h.perso].every((p) => p.usure <= 3) && h.perso.every((p) => PERSOS[p.id].heros === h.id) && h.sac.every((p) => p.id in COMMUNS) && h.perso.length <= 3 && R.enMain(h)); assert(E.ennemis.length <= R.MAX); for (const e of E.ennemis) assert(e.pv > 0 && e.res.every((r) => Math.abs(r) <= 50)); };
-export const ROBOT = { cherche: true, equipe: true, decor: true, voie: 0, xp: 0, appel: false, difficulte: 'nuit' as R.Difficulte };
+export const ROBOT = { cherche: true, equipe: true, decor: true, voie: 0, xp: 0, appel: false, hybride: true, difficulte: 'nuit' as R.Difficulte };
 /** Où le robot va quand la partie suit une mission. */
 function cap(E: R.Etat, h: R.Heros): number | undefined {
   const M = E.mission; if (!M) return; const d = R.marche(h.c), loin = (c: number) => (R.libreDecor(c) ? d[c] : Math.min(...R.voisines(c).map((v) => d[v]), 999)), tri = (l: number[]) => l.sort((a, b) => loin(a) - loin(b)), V = sitesVus(E), chef = E.ennemis.find((e) => R.ENNEMIS[e.t].boss), rang = E.heros.indexOf(h);
@@ -55,10 +55,10 @@ export function finit(E: R.Etat, suit?: (F: R.Fait[], E: R.Etat) => void) {
     if (id === 'fournaud' && P.cases.length && h.actions === 1 && E.ennemis.filter((e) => R.ecart(e.c, h.c) <= 3).length > 2 && E.suie < 15 && fait(R.pouvoir(E, id))) continue;
     if (V.length && fait(R.attaque(E, id, V.map((e) => ({ e, x: R.exposition(E, id, e.n).allies.length })).sort((a, b) => a.x - b.x || a.e.pv - b.e.pv)[0].e.n))) continue;
     if (R.cachesProches(E, id).some((i) => !E.caches[i].vu) && fait(R.fouille(E, id))) continue;
-    const L = R.LAMPES.map((l, i) => ({ c: l.c, i })).filter((l) => !E.lampes[l.i] && !R.tombee(E, l.i) && R.allumees(E) < R.P.but), rang = E.heros.indexOf(h), T = E.heros.find((q) => q.terre && !q.sorti && R.ecart(q.c, h.c) < 7), A = R.atteignables(E, id);
+    const L = R.LAMPES.map((l, i) => ({ c: l.c, i })).filter((l) => !E.lampes[l.i] && !R.tombee(E, l.i) && R.allumees(E) < R.P.but), rang = E.heros.indexOf(h), T = E.heros.find((q) => q.terre && !q.sorti && R.ecart(q.c, h.c) < 7), A = ROBOT.hybride ? new Map([...R.navigation(E, id).routes].filter(([, t]) => t.cout === 1 || R.engagement(E, h).proches).map(([c, t]) => [c, t.cout])) : R.atteignables(E, id);
     const K = ROBOT.cherche && h.sac.length < 3 ? R.CACHES.map((c, i) => ({ c, i })).filter((q) => !E.caches[q.i].vu && R.ecart(q.c, h.c) <= 5).sort((a, b) => R.ecart(a.c, h.c) - R.ecart(b.c, h.c))[0] : undefined;
     const but = cap(E, h) ?? T?.c ?? K?.c ?? L.sort((a, b) => R.ecart(a.c, h.c) - R.ecart(b.c, h.c))[E.heros.length > 2 ? rang % Math.min(E.plateau === 'place' && E.heros.length > 3 ? 2 : 2, L.length) : 0]?.c ?? R.LAMPES[0].c, ds = (E.mission && R.libreDecor(but) ? [but] : R.voisines(but).filter(R.libreDecor)).map((v) => R.marche(v)), d = (c: number) => Math.min(...ds.map((m) => m[c])), [c] = [...A.keys()].sort((a, b) => d(a) - d(b));
-    if (c !== undefined && d(c) < d(h.c)) { fait(R.avance(E, id, c)); continue; } fait(R.termine(E));
+    if (c !== undefined && d(c) < d(h.c)) { fait(ROBOT.hybride ? R.voyage(E, id, c) : R.avance(E, id, c)); continue; } fait(R.termine(E));
   }
   assert(E.fin, 'partie sans fin'); return E;
 }
