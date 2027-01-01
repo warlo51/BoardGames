@@ -1,3 +1,4 @@
+import {ambiances,type Ambiance} from '../labo'
 import type { Labo } from '../labo';
 // Scène 3D de la mission d'essai : la cour, les figurines, et l'animation des faits renvoyés par regles.ts. Aucune règle ici.
 import * as THREE from 'three';
@@ -243,6 +244,12 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   /** Fait glisser la caméra vers une case si elle sort du milieu de l'image. */
   const suis = (c: number, fort = false) => { if (petit) return; v0.set(X(c) + 0.5, 0.4, Z(c) + 0.5).project(camera); const l = toile.clientWidth, o = toile.clientHeight, e = utile(); v0.x = (v0.x - (bords.g - bords.d) / l) * l / e.w; v0.y = (v0.y - (bords.b - bords.h) / o) * o / e.h; if (!fort && Math.abs(v0.x) < 0.62 && v0.y < 0.62 && v0.y > -0.7) return; const [x, z] = borne(c); but.set(x, 0, z); suit = true; }, v0 = new THREE.Vector3();
   cam.addEventListener('start', () => { suit = false; });
+  function eclaire(nom:Ambiance, ibl:number){
+    const a=ambiances[nom];
+    scene.environmentIntensity=ibl;
+    ciel.color.set(a.ciel);ciel.groundColor.set(a.sol);ciel.intensity=a.force;
+    face.color.set(a.face);face.intensity=a.intensite;
+  }
   if(labo) rendu.info.autoReset=false;
   const final = imageFinale(rendu, scene, camera,labo), taille = () => { const w = toile.clientWidth, h = toile.clientHeight; if (!w || !h) return; const r = Math.min(2, devicePixelRatio); rendu.setPixelRatio(r); rendu.setSize(w, h, false); final.taille(Math.round(w * r * mesure.part), Math.round(h * r * mesure.part)); camera.aspect = w / h; camera.fov = 2 * Math.atan(Math.tan(Math.PI * 16 / 180) * h / utile().h) * 180 / Math.PI; camera.setViewOffset(w, h, (bords.d - bords.g) / 2, (bords.b - bords.h) / 2, w, h); }, veille = new ResizeObserver(taille); veille.observe(toile); taille(); recentre(); const regle = nettete((p) => { mesure.part = p; taille(); });
   lune.shadow.autoUpdate = false; let id = 0, avant = 0, images = 0, depuis = 0, paire = false; const v = new THREE.Vector3(), secoue = new THREE.Vector3();
@@ -256,7 +263,14 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     for (const f of flottants) { f.t += dt; pose(f.el, f.ou, -34 * f.t); f.el.style.opacity = String(Math.min(1, (1.5 - f.t) * 3)); if (f.t > 1.5) { f.el.remove(); flottants.delete(f); } } for (const q of signes) pose(q.el, v.copy(q.p.g.position).setY(q.p.haut + 0.16), q.el.classList.contains('deux') ? -34 : -15); for (const p of panneaux) if (!p.el.hidden) pose(p.el, p.ou); for (const q of entrees) pose(q.el, q.ou);
     if (feux.length && (braise -= dt) <= 0) { braise = 0.05; for (const c of feux) M.seme(5, { ou: lieu(c, 0.06), dans: 0.36, c: FEU, taille: 0.075, vie: 0.6, vite: 0.35, poids: -1.6 }); } D.maj(dt); M.maj(dt); if (suit) { depuisCam.copy(but).sub(cam.target).setY(0); if (depuisCam.length() < 0.05) suit = false; depuisCam.multiplyScalar(1 - Math.exp(-dt * 4.5)); cam.target.add(depuisCam); camera.position.add(depuisCam); } cam.update(); paire = !paire; lune.shadow.needsUpdate = paire; secoue.set(Math.sin(t * 0.071) * choc, Math.sin(t * 0.083 + 1) * choc, 0); camera.position.add(secoue); camera.updateMatrixWorld();
     if(labo)rendu.info.reset();
-    final.rend();
+    if(labo){
+      const {ambiance,ibl}=labo.effets;
+      const double=labo.mode==='AB' && (ambiance!=='cour'||ibl!==ambiances.cour.ibl);
+      if(labo.mode!=='B')eclaire('cour',ambiances.cour.ibl);
+      if(double)final.rend('A');
+      if(double||labo.mode==='B')eclaire(ambiance,ibl);
+      final.rend(double?'B':undefined);
+    }else final.rend();
     if(labo){
       const {render,memory}=rendu.info;
       labo.trame({temps:t,largeur:toile.width,hauteur:toile.height,appels:render.calls,triangles:render.triangles,textures:memory.textures,camera:[...camera.position.toArray(),...cam.target.toArray(),camera.fov]});

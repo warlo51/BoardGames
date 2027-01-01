@@ -13,3 +13,14 @@ assert.equal(resume(serie).p95,19)
 assert.equal(serie[0],20)
 for (const x of [[],[NaN],[Infinity],[0],[-1]]) assert.throws(()=>resume(x))
 console.log('Horde 53 — réglages, ordre ABBA, cadence, p95 et valeurs invalides OK')
+
+import {ambiances,proposition} from '../utils/horde/labo'
+assert.deepEqual(proposition(),{...reference(),courbe:'agx'})
+assert.equal(reference().ibl,ambiances.cour.ibl)
+assert.equal(reference().srgb,false)
+assert.equal(reference().ambiance,'cour')
+for (const a of Object.values(ambiances)){
+  assert.ok(a.ibl>=0 && a.ibl<=1.6)
+  for(const couleur of [a.sol,a.ciel,a.face])assert.match(couleur,/^#[a-f0-9]{6}$/i)
+}
+console.log('Horde 54 — référence stable, AgX isolé, profils lumière OK')

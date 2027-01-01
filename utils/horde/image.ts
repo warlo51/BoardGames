@@ -15,8 +15,10 @@ export function imageFinale(rendu: THREE.WebGLRenderer, scene: THREE.Scene, came
   const pFin = passe(`vec3 aces(vec3 x){ return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
     void main(){ vec3 k = sain(texture2D(c, v).rgb); float a = texture2D(o, v).r; k *= mix(vec3(.10, .09, .13), vec3(1.), pow(a, 1.6)); k += texture2D(l, v).rgb * .26;
       k = aces(k * 1.2); float l = dot(k, vec3(.3, .59, .11)); k = mix(vec3(l), k, .93); k = mix(k, k * vec3(.86, 1.02, 1.12), (1. - smoothstep(0., .45, l)) * .6); vec2 q = v - .5; k *= 1. - dot(q, q) * 1.05; gl_FragColor = vec4(pow(k, vec3(1. / 2.2)), 1.); }`);
-  // Un seul tampon HDR et une seule caméra pour les deux côtés du comparateur.
+  // AgX de Three.js en linéaire. Exposition du renderer fixée à 1, réglage par pixel.
   const essai = labo ? passe(`
+    #include <tonemapping_pars_fragment>
+    uniform bool agx, srgb;
     uniform vec4 effets;
     uniform float seuil, exposition;
     vec3 aces(vec3 x){ return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
@@ -27,7 +29,8 @@ export function imageFinale(rendu: THREE.WebGLRenderer, scene: THREE.Scene, came
       float a = texture2D(o,v).r;
       if(f.x>.5) k *= mix(vec3(.10,.09,.13),vec3(1.),pow(a,1.6));
       if(f.y>.5) k += texture2D(l,v).rgb*.26;
-      k = aces(k * (test ? exposition : 1.2));
+      k *= test ? exposition : 1.2;
+      k = test && agx ? AgXToneMapping(k) : aces(k);
       if(f.z>.5){
         float lum=dot(k,vec3(.3,.59,.11));
         k=mix(vec3(lum),k,.93);
@@ -35,25 +38,36 @@ export function imageFinale(rendu: THREE.WebGLRenderer, scene: THREE.Scene, came
       }
       vec2 q=v-.5;
       if(f.w>.5) k*=1.-dot(q,q)*1.05;
-      gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);
+      gl_FragColor=test && srgb ? sRGBTransferOETF(vec4(k,1.)) : vec4(pow(k,vec3(1./2.2)),1.);
     }`) : null;
   const poids=new THREE.Vector4();
-  if(essai)essai.uniforms={...u,effets:{value:poids},seuil:{value:.5},exposition:{value:1.2}};
+  if(essai)essai.uniforms={...u,agx:{value:false},srgb:{value:false},effets:{value:poids},seuil:{value:.5},exposition:{value:1.2}};
   const tire = (m: THREE.Material, c: THREE.WebGLRenderTarget | null) => { ecran.material = m; rendu.setRenderTarget(c); rendu.render(ecran, orth); };
   return {
     /** Taille du calcul de l'image : elle peut être plus petite que la toile, le résultat est alors agrandi. */
     taille(W: number, H: number) { lueur.setSize(Math.ceil(W / 4), Math.ceil(H / 4)); cible.setSize(W, H); occ.setSize(W >> 1, H >> 1); doux.setSize(W >> 1, H >> 1); u.taille.value.set(W >> 1, H >> 1); },
-    rend() { rendu.setRenderTarget(cible); rendu.render(scene, camera); u.inv.value.copy(camera.projectionMatrixInverse); u.proj.value.copy(camera.projectionMatrix); u.o.value = doux.texture;
+    rend(cote?: "A"|"B") { rendu.setRenderTarget(cible); rendu.render(scene, camera); u.inv.value.copy(camera.projectionMatrixInverse); u.proj.value.copy(camera.projectionMatrix); u.o.value = doux.texture;
       if(labo?.mode!=='B'||labo.effets.ombres){tire(pOcc,occ);u.o.value=occ.texture;tire(pDoux,doux);}
       if(labo?.mode!=='B'||labo.effets.halo)tire(pLueur,lueur);
       u.o.value=doux.texture;
       if(essai&&labo){
         const e=labo.effets;
         poids.set(+e.ombres,+e.halo,+e.couleurs,+e.vignette);
+        essai.uniforms.agx.value=e.courbe==='agx';
+        essai.uniforms.srgb.value=e.srgb;
         essai.uniforms.seuil.value=labo.mode==='AB'?labo.separation:labo.mode==='A'?2:-1;
         essai.uniforms.exposition.value=e.exposition;
       }
-      tire(essai??pFin,null);
+      if(cote && labo && essai){
+        // Recadrer uniquement la sortie afin que le halo et l’occlusion restent continus.
+        rendu.setRenderTarget(null);
+        const ratio=rendu.getPixelRatio(), w=rendu.domElement.width, h=rendu.domElement.height;
+        const x=Math.round(w*labo.separation);
+        rendu.setScissor((cote==='A'?0:x)/ratio,0,(cote==='A'?x:w-x)/ratio,h/ratio);
+        rendu.setScissorTest(true);
+        ecran.material=essai;
+        try{rendu.render(ecran,orth)}finally{rendu.setScissorTest(false)}
+      }else tire(essai??pFin,null);
     },
     detruire() { essai?.dispose(); for (const c of [cible, occ, doux, lueur]) c.dispose(); },
   };
