@@ -18,7 +18,7 @@ export const HEROS: Record<string, FicheHeros> = {
   aubeline: { nom: 'Aubeline', role: 'Heal', pv: 8, pas: 4, deg: 4, por: 2, bruit: 1, sac: 4, arme: 'Enfumoir', pouvoir: 'Lucioles', effet: 'À 4 cases : rend 3 cœurs, ou éclaire une case pour la ronde.', faiblesse: "Si elle entend une action à 2 de bruit ou plus, elle perd son essaim jusqu'à la fin de la ronde suivante." },
   ambroise: { nom: 'Ambroise', role: 'Soutien', pv: 10, pas: 4, deg: 4, por: 1, bruit: 2, sac: 4, arme: 'Cloche', pouvoir: 'Appel', effet: "Attire de 3 cases les Éteints proches d'une case choisie, sans qu'ils frappent. Bruit 2.", faiblesse: "Perd 1 cœur s'il finit son tour en pleine lumière." },
 };
-interface FicheEnnemi { nom: string; pv: number; armure: number; pas: number; deg: number; por: number; val: number; texte: string; parade: string; res: [number, number, number, number]; boss?: boolean }
+export interface FicheEnnemi { nom: string; pv: number; armure: number; pas: number; deg: number; por: number; val: number; texte: string; parade: string; res: [number, number, number, number]; boss?: boolean }
 export const ENNEMIS: Record<string, FicheEnnemi> = {
   mouche: { nom: 'Le Mouché', pv: 3, armure: 0, pas: 2, deg: 1, por: 1, val: 1, texte: "Lent. À côté d'un autre Mouché, il fait 1 dégât de plus.", parade: "Sépare-les : pousse-les, attire-les ou vaincs-en un.", res: [-20, 15, -30, 10] },
   escarbille: { nom: "L'Escarbille", pv: 4, armure: 0, pas: 5, deg: 2, por: 1, val: 2, texte: "Rapide. Vise le héros le plus isolé.", parade: "Reste à côté d'un allié : elle ne fait plus que 1 dégât. Elle craint l'eau.", res: [40, -45, 15, -15] },

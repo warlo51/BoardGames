@@ -7,6 +7,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { cadre, type CadreId } from '~/utils/horde/eteints';
 const props = defineProps<{ id: CadreId }>();
 const c = computed(() => cadre(props.id));

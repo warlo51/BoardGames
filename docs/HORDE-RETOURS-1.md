@@ -4,3 +4,7 @@
 - Lecture : une seule couleur pour se déplacer (turquoise), le coût s'écrit au bout du chemin survolé. Héros qui joue : nom, anneau et rai de lumière ; les socles des autres sont ternis.
 - Mission 1 : quatre rondes à tenir au lieu de trois. À trois et quatre héros, la troisième lampe attire un Éteigneur, avec une Escarbille à quatre.
 - Robot, Nuit, victoires à 2 / 3 / 4 héros : 67 / 92 / 94 % avant, 65 / 72 / 68 % après ; rondes à quatre : 4,8 avant, 7,1 après. Veilleuse : environ 95 %.
+- Barre d'état du centre supprimée, fiche du héros en bas à droite, à déplier (support 161).
+- Plateau presque sans texte : des symboles, le nom au survol, et « Noms sur le plateau » dans le menu pour les remettre. L'intention d'un ennemi = épée, dégâts, portrait du héros visé.
+- Survoler un ennemi avec une carte choisie, ou y glisser la carte : chance de toucher, dégâts mini et maxi, chance de l'achever, vie restante, bruit. Calcul exact sur toutes les faces des dés (`apercu()` dans la page).
+- Supports dessinés par l'utilisateur : ennemi 162 et boss 163 (`CarteMonstre`), équipement 164 (`CarteEquipement`), vague 165 (annonce).

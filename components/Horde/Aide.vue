@@ -10,6 +10,7 @@
           <li><b>La lumière aide.</b> Sur une case éclairée, tu touches mieux et on te touche moins. Dans le noir, c'est l'inverse.</li>
           <li><b>Le bruit attire.</b> À la fin du tour d'un héros, tous les Éteints qui l'ont entendu viennent vers lui. La zone bleue les montre avant.</li>
           <li><b>La suie monte.</b> Elle gagne 1 point par ronde et appelle des vagues, annoncées une ronde à l'avance. Rallumer, fouiller et agir pour la mission la font baisser.</li>
+          <li><b>Passe la souris.</b> Le plateau n'affiche que des symboles : survole-les pour lire leur nom, ou un Éteint à portée pour voir tes chances et tes dégâts. Le menu peut afficher les noms en permanence.</li>
           <li><b>Lis leurs intentions.</b> Chaque Éteint affiche ce qu'il fera en fin de ronde. Bouge, bloque ou frappe pour changer la suite.</li></ol>
         <p>Pour la caméra : glisse avec le bouton gauche pour te déplacer, avec le bouton droit pour tourner, et la molette pour zoomer.</p>
       </div>
@@ -29,7 +30,7 @@
           <li><b>Chaque vague a sa manière :</b> <template v-for="q in VAGUES" :key="q.nom">{{ q.nom }} : {{ q.texte }} </template></li>
           <li><b>Événements :</b> chaque vague annoncée apporte une carte, bonne ou mauvaise, affichée en haut à gauche avec son effet. Elle commence la ronde après l'arrivée de la vague et s'arrête toute seule. Les douze cartes passent toutes avant qu'une revienne.</li>
           <li><b>Bâtiments :</b> un intérieur inexploré cache peut-être des Éteints. À 3 pas, tes héros entendent : silence, ça remue ou ça grouille. Le premier qui entre, ou qui perce un mur, le découvre et gagne 10 points d'expérience. Les Éteints cachés surgissent alors, jamais à côté d'un héros, et n'agissent qu'en fin de ronde. Un intérieur se découvre une seule fois. Certaines maisons ont un étage : on y monte par l'échelle, et on peut viser la rue depuis une fenêtre brisée. Sur la maison, une étiquette montre ou retire l'étage.</li></ul></details>
-        <details><summary>L'équipement</summary><ul><li><b>Fouille :</b> une cachette « ? » prend une action. Elle donne deux objets au hasard et retire 1 de suie. Une fois sur quatre, elle cache aussi un objet réservé au héros qui fouille : ouvragé, rare ou légendaire.</li>
+        <details><summary>L'équipement</summary><ul><li><b>Fouille :</b> une cachette qui scintille prend une action. Elle donne deux objets au hasard et retire 1 de suie. Une fois sur quatre, elle cache aussi un objet réservé au héros qui fouille : ouvragé, rare ou légendaire.</li>
           <li><b>Sac :</b> quatre places, deux pour Grimaud. Les objets réservés n'en prennent pas. On donne librement à un voisin, sauf les objets réservés.</li>
           <li><b>Deux mains, une protection :</b> une arme à deux mains occupe tout. Avec une arme à une main, la main gauche peut tenir un bouclier, une lanterne ou une seconde arme de même portée. Cette paire ajoute un dé, qui fait 2 dégâts s'il touche, et 1 de bruit. L'arme de droite garde son élément et son effet. Une protection et un accessoire à la fois. Ce qui est tenu ou porté ne prend pas de place dans le sac, et rien n'agit depuis le sac.</li>
           <li><b>Combiner :</b> six paires d'objets en donnent un plus fort. Le sac prévient quand c'est possible.</li>
