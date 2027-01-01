@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EXCLUSIFS } from './eteints';
+import { FICHES } from './sorts';
 import { FEU, AZUR, GOUTTE, ECLAT, VOLUTE, type Magie } from './magie';
 
 type V = [number, number, number];
@@ -83,6 +84,21 @@ export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magi
   });
   const cristal=new T.Mesh(new T.OctahedronGeometry(.026),new T.MeshBasicMaterial());
   cristal.position.set(0,.098,rayon);pivot.add(cristal);
+  // l'élément habille l'arme tenue : une seconde peau sur ses formes, et ce qui vit autour d'elle
+  const CLES={Feu:'feu',Eau:'eau',Air:'air',Terre:'terre'} as const, pointe=new T.Vector3();
+  main.updateWorldMatrix(true,true);const portee=(()=>{const v=new T.Vector3(),i=origine.geometry.getIndex()!,p=origine.geometry.getAttribute('position'),n=corps.skeleton.bones.indexOf(main as T.Bone),m=new T.Matrix4().compose(pivot.position,pivot.quaternion,pivot.scale).invert().multiply(corps.skeleton.boneInverses[n]!).multiply(corps.bindMatrix);let d=.1;const L:T.Vector3[]=[];for(let k=0;k<i.count;k+=3){L.push(v.fromBufferAttribute(p,i.getX(k)).applyMatrix4(m).clone());d=Math.max(d,v.length());}
+    // la pointe : le milieu de ce qui est le plus loin de la main, du côté qui frappe
+    const cap=pivot.worldToLocal(main.localToWorld(new T.Vector3(...FICHES[id]!.bout.r as V))).normalize();let n2=0;for(const q of L){const a=q.dot(cap);if(a>0&&q.length()>d*.7){pointe.add(q);n2++;}}if(n2)pointe.divideScalar(n2);else pointe.copy(cap).multiplyScalar(d*.9);return d;})();
+  let aura:ReturnType<Magie['el']['aura']>|undefined,quel='',peaux:T.Object3D[]=[];
+  function habille(e:Equipement){
+    for(const o of peaux)o.removeFromParent();peaux=[];
+    const k=e.element==='Neutre'?'':CLES[e.element];
+    if(k!==quel){aura?.detruire();aura=k?M.el.aura(k):undefined;quel=k;}
+    if(!aura)return;
+    const pose=(m:T.Mesh,o:T.Object3D)=>{m.frustumCulled=false;m.renderOrder=15;o.add(m);peaux.push(m);};
+    if(origine.visible){const m=new T.SkinnedMesh(origine.geometry,aura.peau);m.bind(corps.skeleton,corps.bindMatrix);pose(m,corps);}
+    else{const formes:T.Mesh[]=[];(commun??alt).traverse(o=>{if(o instanceof T.Mesh)formes.push(o);});for(const o of formes)pose(new T.Mesh(o.geometry,aura.peau),o);}
+  }
   let etat:Equipement={alternative:false,rang:0,element:'Neutre'};
   function equipe(e:Equipement){
     etat={...e};
@@ -94,6 +110,7 @@ export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magi
     metal.emissive.copy(metal.color).multiplyScalar(.58);
     cristal.visible=e.element!=='Neutre'||e.rang===3;
     cristal.material.color.setRGB(...couleurs[e.element]);
+    habille(e);
   }
   equipe(etat);
   let delai=0;
@@ -102,6 +119,9 @@ export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magi
     anime(dt:number,actif:boolean){
       origine.material=corps.material;
       cristal.rotation.y+=dt*2;
+      const neuf=!!aura&&actif&&M.el.actif;
+      aura?.montre(neuf);for(const o of peaux)o.visible=neuf;
+      if(neuf){aura!.maj(dt,pivot.getWorldPosition(new T.Vector3()),origine.visible?pivot.localToWorld(pointe.clone()):bout(.96),pivot,origine.visible?portee:commun?commun.userData.haut:sommet);return;}
       if(!actif || (!cristal.visible))return;
       delai-=dt;if(delai>0)return;
       delai=.09;
@@ -111,6 +131,7 @@ export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magi
         taille:e==='Air'?.065:.021,vie:.43,vite:.12,poids:e==='Feu'?-.9:e==='Eau'?1.1:-.3});
     },
     detruire(){
+      for(const o of peaux)o.removeFromParent();aura?.detruire();
       alt.traverse(o=>{if(o instanceof T.Mesh){o.material.map?.dispose();o.material.dispose();o.geometry.dispose();}});
       for(const m of anneaux)m.geometry.dispose();
       metal.dispose();cristal.material.dispose();cristal.geometry.dispose();origine.geometry.dispose();
