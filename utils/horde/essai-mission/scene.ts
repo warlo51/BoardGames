@@ -8,7 +8,7 @@ import { imageFinale, nettete } from '../image';
 import { creerMagie, AZUR, FEU, OR, VIOLET } from '../magie';
 import { cielReflets } from '../matieres';
 import { enEssaim, peau, peinture, profondeur, reglagePeau, sculpte } from '../sculpture';
-import { CHUTE_ESSAIM, CHUTE_ETEINT, CHUTE_HEROS, FICHES, RECRUE, TOUCHE, TOUCHE_ESSAIM, type Scene3 } from '../sorts';
+import { CHUTE_CHAUDIERE, CHUTE_ESSAIM, CHUTE_ETEINT, CHUTE_HEROS, FICHES, RECRUE, TOUCHE, TOUCHE_ESSAIM, type Scene3 } from '../sorts';
 import { creerDes, type Lancer } from './des';
 import type { Pose } from './plateaux';
 import { arsenal, priseGauche, type ElementArme } from '../arsenal';
@@ -17,9 +17,10 @@ import { PERSOS } from './equipement';
 import { creerAttirail } from './attirail';
 import { SOLS, plancher, solDalles, solPave } from './sol';
 import { HAUTEUR } from './quartiers';
-import { suiviBonus, CIVILS, arme, enMain, onde, voisines, PAROIS, PORTES, type Bord, BOUCHES, CACHES, CHEMINEES, ENNEMIS, H, HEROS, L, LAMPES, LG, NIVEAU, P, REEL, VAGUES, X, Z, caseReelle, cl, etageDe, interieur, libreDecor, lumiere, type Etat, type Fait, type Intention } from './regles';
+import { suiviBonus, pvMax, CIVILS, arme, enMain, onde, voisines, PAROIS, PORTES, type Bord, BOUCHES, CACHES, CHEMINEES, ENNEMIS, H, HEROS, L, LAMPES, LG, NIVEAU, P, REEL, VAGUES, X, Z, caseReelle, cl, etageDe, interieur, libreDecor, lumiere, type Etat, type Fait, type Intention } from './regles';
 import { EVENEMENTS, ouie } from './evenements';
 import { INDICES, niveauLieu } from './interieurs';
+import { objetPorte, sitesVus } from './missions';
 
 type V3 = THREE.Vector3; type C3 = [number, number, number];
 const K = 0.74, SOL = 0.005, DESSUS = 0.107, TEINTE: Record<string, C3> = { neutre: OR, feu: FEU, eau: AZUR, air: [1.25, 2.4, 2.2], terre: [0.78, 1.35, 0.24] };
@@ -47,12 +48,12 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     g.add(...plancher(e.r, y, mat, fin)); for (const [id, l] of lot) { const o = new THREE.InstancedMesh(await moule(id), mat, l.length); l.forEach(([x, z, t], i) => { m0.position.set(x, y, z); m0.rotation.y = t * Math.PI / 180; m0.updateMatrix(); o.setMatrixAt(i, m0.matrix); }); o.computeBoundingSphere(); o.castShadow = o.receiveShadow = true; g.add(o); }
     const t = new THREE.Mesh(trappe!, mat), k = new THREE.Mesh(echelle!, mat), sous = etageDe(e.marche[1]); t.position.copy(lieu(e.marche[0])); k.position.copy(lieu(e.marche[1])); for (const o of [t, k]) o.castShadow = o.receiveShadow = true; g.add(t); (sous < 0 ? scene : hauts[sous].g).add(k);
   };
-  const tous = [...Object.keys(HEROS), ...Object.keys(ENNEMIS)], sur = lots.size + 3 + tous.length + LAMPES.length + CACHES.length + hauts.length; let faits = 0; const compte = <T>(p: Promise<T>) => p.then((v) => { avance(++faits, sur); return v; });
-  const poseesPar = new Map<string, { o: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }>(), coin = (x: number, z: number) => `${x.toFixed(2)},${z.toFixed(2)}`;
+  const tous = [...Object.keys(HEROS), ...Object.keys(ENNEMIS).filter((t) => !ENNEMIS[t].boss || P.boss?.includes(t))], sur = lots.size + 3 + tous.length + LAMPES.length + CACHES.length + hauts.length; let faits = 0; const compte = <T>(p: Promise<T>) => p.then((v) => { avance(++faits, sur); return v; });
+  const poseesPar = new Map<string, { o: THREE.InstancedMesh; i: number; m: THREE.Matrix4; pont: boolean }>(), coin = (x: number, z: number) => `${x.toFixed(2)},${z.toFixed(2)}`;
   const lampes: { oui: THREE.Mesh; non: THREE.Mesh; l: THREE.PointLight; force: number }[] = [], caches: THREE.Mesh[] = [];
   const poses = [...lots.values()].flat(), ancien: THREE.Object3D[] = solPave(P, poses, mat, fin), dalles = solDalles(P, poses, mat, fin); scene.add(...ancien, ...dalles);
   await Promise.all([
-    ...[...lots].map(([id, ou]) => compte(moule(id).then((g) => { const o = new THREE.InstancedMesh(g, mat, ou.length); ou.forEach(([, x, z, tour = 0, y = 0], i) => { m0.position.set(x, y, z); m0.rotation.y = tour * Math.PI / 180; m0.updateMatrix(); o.setMatrixAt(i, m0.matrix); if (id.startsWith('mur-')) poseesPar.set(coin(x, z), { o, i, m: m0.matrix.clone() }); }); o.computeBoundingSphere(); if (SOLS[id]) ancien.push(o); o.castShadow = !id.startsWith('sol-'); o.receiveShadow = true; const p = new THREE.InstancedMesh(g, fin, ou.length); p.instanceMatrix = o.instanceMatrix; p.boundingSphere = o.boundingSphere; p.renderOrder = -1; if (SOLS[id]) ancien.push(p); scene.add(o, p); }))),
+    ...[...lots].map(([id, ou]) => compte(moule(id).then((g) => { const o = new THREE.InstancedMesh(g, mat, ou.length); ou.forEach(([, x, z, tour = 0, y = 0], i) => { m0.position.set(x, y, z); m0.rotation.y = tour * Math.PI / 180; m0.updateMatrix(); o.setMatrixAt(i, m0.matrix); if (id.startsWith('mur-') || id === 'pont-pierre') poseesPar.set(coin(x, z), { o, i, m: m0.matrix.clone(), pont: id === 'pont-pierre' }); }); o.computeBoundingSphere(); if (SOLS[id]) ancien.push(o); o.castShadow = !id.startsWith('sol-'); o.receiveShadow = true; const p = new THREE.InstancedMesh(g, fin, ou.length); p.instanceMatrix = o.instanceMatrix; p.boundingSphere = o.boundingSphere; p.renderOrder = -1; if (SOLS[id]) ancien.push(p); scene.add(o, p); }))),
     ...['mur-porte-barricadee', 'mur-perce', 'reverbere-tombe'].map((id) => compte(moule(id))),
     ...tous.map((id) => compte(ch.loadAsync(`/horde/3d/eteints/${id}.glb`).then((g) => { modeles.set(id, g.scene); }))),
     ...LAMPES.map((q, i) => compte(Promise.all((P.lampes[i].modele === 'socle' ? ['lampe-socle-allumee', 'lampe-socle'] : ['reverbere-crosse', 'reverbere-crosse-eteint']).map((m) => seul(m, q.c, P.lampes[i].tour))).then(([oui, non]) => { const l = new THREE.PointLight('#ffbf80', 0, 6.5, 1.6); l.position.set(X(q.c) + 0.5, 1.75, Z(q.c) + 0.5); scene.add(l); lampes[i] = { oui, non, l, force: 0 }; }))),
@@ -70,6 +71,9 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     for (const [i] of D.barres) bord(PORTES[i], 'mur-porte-barricadee', `b${i}`); for (const i of D.trous) bord(PAROIS[i], 'mur-perce', `t${i}`);
     for (const { i, cases } of D.chutes) veut.set(`l${i}`, async () => { const dx = X(cases[0]) - X(LAMPES[i].c), dz = Z(cases[0]) - Z(LAMPES[i].c); return pose1(await moule('reverbere-tombe'), X(LAMPES[i].c) + 0.5 + dx * 1.45, Z(LAMPES[i].c) + 0.5 + dz * 1.45, Math.atan2(-dz, dx), 0.12); });
     for (const i of D.bouchees) veut.set(`c${i}`, async () => { const c = CHEMINEES[i], v = voisines(c).sort((a, b) => Math.abs(X(a) - X(c)) - Math.abs(X(b) - X(c))).find((q) => libreDecor(q))!, dx = X(v) - X(c), dz = Z(v) - Z(c); return pose1(planches, X(c) + 0.5 + dx * 0.4, Z(c) + 0.5 + dz * 0.4, Math.atan2(dx, dz)); });
+    // un pont qui a sauté laisse sa ruine, une péniche à la dérive ouvre sa passerelle
+    for (const [k, q] of poseesPar) { const [x, z] = k.split(',').map(Number); if (q.pont && D.bloques?.includes(cl(Math.floor(x), Math.floor(z)))) { cache.add(k); veut.set(`p${k}`, async () => pose1(await moule('pont-rompu'), x, z, 0)); } }
+    if (D.ouvertes?.length) { const c = D.ouvertes[0]; veut.set('passerelle', async () => pose1(await moule('ponton'), X(c) + 0.5, Z(c) + 1, 0, 0.12)); }
     for (const [k, o] of refaits) if (!veut.has(k)) { scene.remove(o); refaits.delete(k); } const nul = new THREE.Matrix4().makeScale(0, 0, 0); for (const [k, q] of poseesPar) { q.o.setMatrixAt(q.i, cache.has(k) ? nul : q.m); q.o.instanceMatrix.needsUpdate = true; }
     for (const [k, f] of veut) if (!refaits.has(k)) { const o = await f(); if (refaits.has(k)) scene.remove(o); else refaits.set(k, o); }
     LAMPES.forEach((_, i) => { if (D.chutes.some((q) => q.i === i)) { lampes[i].oui.visible = lampes[i].non.visible = false; } });
@@ -134,7 +138,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     p.a.joue(cles, act.duree, act.faits.map(([t, h]) => [t, () => h(s)]), false, () => { p.socle.visible = true; }); await attends(act.duree * 0.78); coup(); await attends(act.duree * 0.16);
   }
   function encaisse(p: Pion, n: number, crit: boolean, de: V3, c: C3) { const v = p.g.position.clone().sub(de).setY(0).normalize(); p.u.coup.value.set(c[0], c[1], c[2], 0.34); M.impact(p.g.position.clone().setY(p.ou.y + p.haut * 0.55), c, crit ? 0.8 : 0.45, v); p.pv = Math.max(0, p.pv - n); ecritVie(p); ecrit(tete(p), `${crit ? 'Critique ! ' : ''}-${nombre(n)}`, p.heros ? 'mal' : 'bien'); if (!p.tombe) { p.recul.addScaledVector(v, 0.1); p.a.joue(p.id === 'nuee' ? TOUCHE_ESSAIM : TOUCHE, 0.7); } if (crit) choc = Math.max(choc, 0.04); }
-  function meurt(p: Pion) { pions.delete(p.cle); morts.add(p); p.tombe = true; p.el.remove(); p.a.joue(p.id === 'nuee' ? CHUTE_ESSAIM : CHUTE_ETEINT, 1.7, [[0.3, () => M.flaque(p.g.position.clone(), { r: 0.7, duree: 1.8 })], [0.4, () => { M.suie(p.g.position.clone().setY(p.ou.y + 0.5), 22, 0.26, 1); M.jet(0.9, 50, () => ({ ou: p.a.lieu('spine_01'), dans: p.haut * 0.24, c: VIOLET, taille: 0.016, vie: 1.2, vite: 0.4, poids: -0.8 })); }]], true); void attends(1.9).then(() => retire(p)); }
+  function meurt(p: Pion) { pions.delete(p.cle); morts.add(p); p.tombe = true; p.el.remove(); p.a.joue(p.id === 'nuee' ? CHUTE_ESSAIM : p.id === 'chaudiere' ? CHUTE_CHAUDIERE : CHUTE_ETEINT, 1.7, [[0.3, () => M.flaque(p.g.position.clone(), { r: 0.7, duree: 1.8 })], [0.4, () => { M.suie(p.g.position.clone().setY(p.ou.y + 0.5), 22, 0.26, 1); M.jet(0.9, 50, () => ({ ou: p.a.lieu('spine_01'), dans: p.haut * 0.24, c: VIOLET, taille: 0.016, vie: 1.2, vite: 0.4, poids: -0.8 })); }]], true); void attends(1.9).then(() => retire(p)); }
 
   let choc = 0, dit: (t: string, fort: boolean, phase: boolean) => void = () => {};
   /** Dans une phase de la ville : les Éteints avancent, lancent leurs dés d'une seule poignée, puis frappent un par un. */
@@ -193,8 +197,8 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
       else if (f.t === 'brule') { const p = pions.get(f.e); if (!p) continue; await p.occupe; encaisse(p, f.degats, false, p.g.position.clone().add(new THREE.Vector3(0, 0, 0.5)), FEU); if (f.mort) meurt(p); await attends(0.35); }
       else if (f.t === 'feu') { const p = pions.get(f.h)!, ou = lieu(f.c, 0.1); regarde(p, ou); M.flash(ou, FEU, 18, 0.5); M.onde(ou, { c: FEU, r: 0.8, duree: 0.5 }); feux = [...feux, f.c]; peintCases(E); await attends(0.5); }
       else if (f.t === 'decor') {
-        const b = f.quoi === 'bouche' ? null : f.quoi === 'perce' ? PAROIS[f.i] : PORTES[f.i], [x, z] = b ? lieuBord(b) : [X(CHEMINEES[f.i]) + 0.5, Z(CHEMINEES[f.i]) + 0.5], ou = new THREE.Vector3(x, 0.8, z), p = f.h ? pions.get(f.h) : undefined; suis(cl(Math.min(L - 1, Math.floor(x)), Math.min(H - 1, Math.floor(z))));
-        const effet = () => { void refait(E.decor); M.bris(ou, f.quoi === 'perce' ? 40 : 16, f.quoi === 'perce' ? [0.3, 0.28, 0.25] : [0.3, 0.18, 0.08]); M.fumee(ou.clone().setY(0.3), f.quoi === 'perce' ? 16 : 6, 0.26); if (f.quoi === 'perce' || f.quoi === 'cede') choc = Math.max(choc, 0.08); ecrit(ou.clone().setY(1.9), { barre: 'Barricadée', ote: 'Dégagée', cede: 'La barricade cède', perce: 'Mur percé', bouche: 'Cheminée bouchée' }[f.quoi], f.quoi === 'cede' ? 'mal' : 'bien'); };
+        const b = f.quoi === 'bouche' ? null : f.quoi === 'perce' ? PAROIS[f.i] : PORTES[f.i], [x, z] = b ? lieuBord(b) : [X(CHEMINEES[f.i]) + 0.5, Z(CHEMINEES[f.i]) + 0.5], ou = new THREE.Vector3(x, 0.8, z), p = f.h ? pions.get(f.h) : f.e !== undefined ? pions.get(f.e) : undefined; if (p) await p.occupe; suis(cl(Math.min(L - 1, Math.floor(x)), Math.min(H - 1, Math.floor(z))));
+        const effet = () => { void refait(E.decor); M.bris(ou, f.quoi === 'perce' ? 40 : 16, f.quoi === 'perce' ? [0.3, 0.28, 0.25] : [0.3, 0.18, 0.08]); M.fumee(ou.clone().setY(0.3), f.quoi === 'perce' ? 16 : 6, 0.26); if (f.quoi === 'perce' || f.quoi === 'cede') choc = Math.max(choc, 0.08); ecrit(ou.clone().setY(1.9), { barre: 'Barricadée', ote: 'Dégagée', cede: 'La barricade cède', perce: 'Mur percé', bouche: 'Cheminée bouchée' }[f.quoi], f.quoi === 'cede' || f.e !== undefined ? 'mal' : 'bien'); };
         if (p && f.quoi === 'perce') await agit(p, 'attaque', null, ou, effet); else { if (p) regarde(p, ou); await attends(0.2); effet(); } await attends(0.6);
       }
       else if (f.t === 'cogne') { const p = pions.get(f.e); if (!p) continue; await p.occupe; const [x, z] = lieuBord(PORTES[f.i]), ou = new THREE.Vector3(x, 0.8, z); suis(p.c); await agit(p, 'attaque', null, ou, () => { M.bris(ou, 14, [0.3, 0.18, 0.08]); choc = Math.max(choc, 0.03); ecrit(ou.clone().setY(1.8), `Barricade ${f.reste}/6`, 'mal'); }); }
@@ -205,6 +209,9 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
       }
       else if (f.t === 'protege') { const p = pions.get(f.h); if (p) ecrit(tete(p).setY(p.haut + 0.45), f.texte, 'bien'); await attends(0.3); }
       else if (f.t === 'signe') { const p = pions.get(f.e); if (!p) continue; await p.occupe; suis(p.c); ecrit(tete(p).setY(p.haut + 0.45), f.texte, 'bien'); await attends(0.3); }
+      else if (f.t === 'geste') { const p = pions.get(f.h)!, ou = lieu(f.c, 0.6); regarde(p, ou); M.onde(lieu(f.c, 0.05), { c: OR, r: 1.1, duree: 0.7 }); M.seme(36, { ou, dans: 0.25, c: OR, taille: 0.02, vie: 1.1, vite: 0.8, poids: -0.4 }); poseLieux(E); charges(E); await attends(0.5); }
+      else if (f.t === 'sautePont') { const ou = lieu(f.c, 0.2).add(new THREE.Vector3(0.5, 0, 0.5)); suis(f.c); await attends(0.4); M.flash(ou, FEU, 40, 0.6); M.onde(ou, { c: FEU, r: 3.2, duree: 0.9 }); M.bris(ou, 70, [0.3, 0.28, 0.25]); M.fumee(ou, 26, 0.5); choc = Math.max(choc, 0.2); void refait(E.decor); poseLieux(E); await attends(1.1); }
+      else if (f.t === 'passerelle') { suis(f.c); M.onde(lieu(f.c, 0.1), { c: AZUR, r: 2.2, duree: 1 }); choc = Math.max(choc, 0.06); void refait(E.decor); ecrit(lieu(f.c, 1.6), 'Nouveau passage', 'mal'); await attends(1); }
       else if (f.t === 'phase') { await Promise.all([...pions.values()].map((p) => p.occupe)); dit(f.nom, true, true); await attends(0.55); }
       else if (f.t === 'dit') { dit(f.texte, !!f.fort, false); if (f.fort) await attends(0.5); }
       else if (f.t === 'vague') dit(`Vague en préparation : ${VAGUES[f.id].nom}`, false, false);
@@ -228,6 +235,20 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
       if (coupe === 'tout') v = max; else if (coupe === 'auto') { if (a && ici(a.c)) v = NIVEAU[a.c]; else for (const p of pions.values()) if (p.heros && ici(p.c)) v = Math.max(v, NIVEAU[p.c]); for (const [c, q] of choix) if (q > 1 && ici(c)) v = Math.max(v, NIVEAU[c]); } h.vue = force.get(m) ?? v; h.g.visible = h.e.niveau <= h.vue;
     }
     for (const { el, h } of marches) { const monte = h.vue === h.e.niveau - 1; el.hidden = !monte && h.vue !== h.e.niveau; el.textContent = monte ? `▲ ${h.e.nom}` : `▼ Voir dessous`; } lune.shadow.needsUpdate = true;
+  }
+  // --- lieux de la mission : l'objet posé, son étiquette, et ce que portent les héros ---
+  const poses3 = new Map<number, { cle: string; o: THREE.Mesh | null; el: HTMLElement; ou: V3; c: number }>();
+  function poseLieux(E: Etat) {
+    const l = E.mission?.sites ?? [], vus = new Set(sitesVus(E)); for (const [i, q] of poses3) if (!l[i] || l[i].c !== q.c) { q.o?.removeFromParent(); q.el.remove(); panneaux.splice(panneaux.findIndex((p) => p.el === q.el), 1); poses3.delete(i); }
+    l.forEach((s, i) => {
+      let q = poses3.get(i); if (!q) { q = { cle: '', o: null, el: etiquette('but-ici'), ou: lieu(s.c, s.modele ? 1.9 : 1.2), c: s.c }; poses3.set(i, q); panneaux.push(q); }
+      q.el.hidden = !vus.has(s); q.el.textContent = `${s.signe} ${s.nom}`; const id = (s.fait ? s.apres : s.modele) ?? ''; if (id === q.cle) return; q.cle = id; q.o?.removeFromParent(); q.o = null; const moi = q; if (id) void seul(id, s.c, s.tour).then((o) => { if (moi.cle === id && poses3.get(i) === moi) moi.o = o; else o.removeFromParent(); });
+    });
+  }
+  const charge3 = new Map<string, { o: THREE.Object3D; el: HTMLElement }>(), MODELE_PORTE: Record<string, string> = { vivres: 'vivres', poudre: 'cour-tonneau', piece: 'caisse-fouille' };
+  function charges(E: Etat) {
+    for (const [id, q] of charge3) if (!objetPorte(E, id)) { q.o.removeFromParent(); q.el.remove(); charge3.delete(id); }
+    for (const id of Object.keys(E.mission?.porte ?? {})) { const p = pions.get(id); if (!p || charge3.has(id)) continue; const q = { o: new THREE.Group(), el: etiquette('porte', objetPorte(E, id)!.nom) }; charge3.set(id, q); q.o.position.set(0, 0.55, -0.34); p.g.add(q.o); void moule(MODELE_PORTE[E.mission!.porte[id]]).then((g) => { const m = new THREE.Mesh(g, mat); m.scale.setScalar(0.42); m.castShadow = true; q.o.add(m); }); }
   }
   /** Remet la scène exactement dans l'état des règles. */
   // Pion de sauvetage et balise du refuge, indépendants du squelette des héros.
@@ -289,10 +310,10 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     if(p.indice!==undefined && !E.caches[CACHES.indexOf(p.indice)]?.vu) cacheGuide.hidden=false;
   }
   function synchro(E: Etat, actif: string | null = E.actif) {
-    poseEscorte(E);
-    dernier = E; const vus = new Set<string | number>(); for (const h of E.heros) { if (h.sorti) continue; vus.add(h.id); const p = pions.get(h.id) ?? pion(h.id, h.id, h.c, h.pv); p.c = h.c; p.ou.copy(lieu(h.c, SOL)); p.pv = h.pv; ecritVie(p); if (!!h.terre !== p.tombe) { p.tombe = !!h.terre; if (h.terre) p.a.joue(CHUTE_HEROS, 0.1, [], true); else p.a.repose(); } p.bande.emissiveIntensity = h.id === actif ? 2.4 : 0.1; p.el.classList.toggle('fini', h.joue); arme3d(p, E); }
+    poseEscorte(E); poseLieux(E);
+    dernier = E; const vus = new Set<string | number>(); for (const h of E.heros) { if (h.sorti) continue; vus.add(h.id); const p = pions.get(h.id) ?? pion(h.id, h.id, h.c, h.pv); p.max = pvMax(h); p.c = h.c; p.ou.copy(lieu(h.c, SOL)); p.pv = h.pv; ecritVie(p); if (!!h.terre !== p.tombe) { p.tombe = !!h.terre; if (h.terre) p.a.joue(CHUTE_HEROS, 0.1, [], true); else p.a.repose(); } p.bande.emissiveIntensity = h.id === actif ? 2.4 : 0.1; p.el.classList.toggle('fini', h.joue); arme3d(p, E); }
     feux = E.feux.map((q) => q.c);
-    for (const e of E.ennemis) { vus.add(e.n); const p = pions.get(e.n) ?? pion(e.n, e.t, e.c, e.pv); p.c = e.c; p.ou.copy(lieu(e.c, SOL)); p.pv = e.pv; ecritVie(p); } for (const p of [...pions.values()]) if (!vus.has(p.cle)) { pions.delete(p.cle); retire(p); }
+    for (const e of E.ennemis) { vus.add(e.n); const p = pions.get(e.n) ?? pion(e.n, e.t, e.c, e.pv); p.max = e.max ?? ENNEMIS[e.t].pv; p.el.classList.toggle('chef', !!ENNEMIS[e.t].boss); p.c = e.c; p.ou.copy(lieu(e.c, SOL)); p.pv = e.pv; ecritVie(p); } for (const p of [...pions.values()]) if (!vus.has(p.cle)) { pions.delete(p.cle); retire(p); } charges(E);
     E.lampes.forEach((a, i) => { etatLampes[i] = a; lampes[i].oui.visible = a; lampes[i].non.visible = !a; lampes[i].non.rotation.z = E.cassees[i] ? 0.4 : 0; panneaux[i].el.hidden = a; panneaux[i].el.textContent = E.cassees[i] ? 'cassée' : 'à rallumer'; panneaux[i].el.classList.toggle('cassee', E.cassees[i]); }); E.caches.forEach((o, i) => { const e = panneaux[LAMPES.length + i].el; e.hidden = o.vu && !o.p.length; const b = E.cours.find((q) => q.cache === i && o.p.some((p) => q.pieces!.includes(p.n))); e.textContent = b ? `ballot, ${o.p.length} objet${o.p.length > 1 ? 's' : ''}` : o.vu ? `${o.p.length} objet${o.p.length > 1 ? 's' : ''}` : '?'; });
     E.lieux.forEach((q, i) => { const e = lieux[i].el, n = niveauLieu(E, q); e.hidden = q.vu; e.className = e.className.replace(/ ?danger\d/, '') + (q.connu ? ` danger${n}` : ''); e.textContent = `${P.interieurs[i].nom} : ${q.connu ? INDICES[n] : 'inexploré' + (/^La |^L'(école)/.test(P.interieurs[i].nom) ? 'e' : '')}`; });
     E.decor.chutes.forEach((q) => { panneaux[q.i].el.hidden = true; }); void refait(E.decor); barres.forEach((q, i) => { const b = E.decor.barres.find((r) => r[0] === i); q.el.hidden = !b; if (b) q.el.textContent = `barricade ${b[1]}/6`; });
@@ -305,7 +326,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   const previens = (m: Map<number, Intention> | null) => {
     for (const q of signes) q.el.remove(); signes = []; if (dernier) dernier.lampes.forEach((a, i) => { if (a) { panneaux[i].el.hidden = true; panneaux[i].el.classList.remove('menace'); } }); if (!m) return;
     for (const [n, I] of m) {
-      const p = pions.get(n); if (!p) continue; const t = I.quoi === 'frappe' ? `${HEROS[I.h!].nom} -${I.n}` : I.quoi === 'eteint' ? 'Éteint la lampe' : I.quoi === 'casse' ? 'Casse la lampe' : I.quoi === 'cogne' ? `Barricade -${I.n}` : '';
+      const p = pions.get(n); if (!p) continue; const t = I.quoi === 'frappe' ? `${HEROS[I.h!].nom} -${I.n}` : I.quoi === 'eteint' ? 'Éteint la lampe' : I.quoi === 'casse' ? 'Casse la lampe' : I.quoi === 'cogne' ? `Barricade -${I.n}` : I.quoi === 'dort' ? 'Endormi' : I.quoi === 'noircit' ? 'Noircit un réverbère' : '';
       for (const [texte, sorte] of [[t, I.quoi], [I.reforme ? '+1 Mouché' : '', 'reforme']]) if (texte) signes.push({ p, el: etiquette(`intention ${sorte}${t && I.reforme && sorte === 'reforme' ? ' deux' : ''}`, texte) });
       if (I.i !== undefined && dernier?.lampes[I.i]) { const e = panneaux[I.i].el; e.hidden = false; e.classList.add('menace'); e.classList.remove('cassee'); e.textContent = I.quoi === 'casse' ? 'va être cassée' : "va s'éteindre"; }
     }
@@ -350,9 +371,9 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
       pose(badge,refugie.position,-52);pose(abri,refuge.position,-25);
       if(!cacheGuide.hidden && dernier?.escorte?.indice!==undefined) pose(cacheGuide,lieu(dernier.escorte.indice,1));
     }
-    for (const f of flottants) { f.t += dt; pose(f.el, f.ou, -34 * f.t); f.el.style.opacity = String(Math.min(1, (1.5 - f.t) * 3)); if (f.t > 1.5) { f.el.remove(); flottants.delete(f); } } for (const q of signes) pose(q.el, v.copy(q.p.g.position).setY(q.p.ou.y + q.p.haut + 0.16), q.el.classList.contains('deux') ? -34 : -15); for (const p of panneaux) if (!p.el.hidden) { pose(p.el, p.ou); if (hauts.length && p.c !== undefined) p.el.style.visibility = montree(p.c) ? '' : 'hidden'; } for (const { el, h } of marches) if (!el.hidden) pose(el, v.copy(lieu(h.e.marche[h.vue === h.e.niveau ? 0 : 1], 1.3))); for (const q of entrees) pose(q.el, q.ou);
+    for (const f of flottants) { f.t += dt; pose(f.el, f.ou, -34 * f.t); f.el.style.opacity = String(Math.min(1, (1.5 - f.t) * 3)); if (f.t > 1.5) { f.el.remove(); flottants.delete(f); } } for (const q of signes) pose(q.el, v.copy(q.p.g.position).setY(q.p.ou.y + q.p.haut + 0.16), q.el.classList.contains('deux') ? -34 : -15); for (const p of panneaux) if (!p.el.hidden) { pose(p.el, p.ou); if (hauts.length && p.c !== undefined) p.el.style.visibility = montree(p.c) ? '' : 'hidden'; } for (const { el, h } of marches) if (!el.hidden) pose(el, v.copy(lieu(h.e.marche[h.vue === h.e.niveau ? 0 : 1], 1.3))); for (const q of entrees) pose(q.el, q.ou); for (const [id, q] of charge3) { const p = pions.get(id); if (p) { pose(q.el, v.copy(p.g.position).setY(p.ou.y + p.haut + 0.16), -18); q.el.style.visibility = p.el.style.visibility; } }
     if (feux.length && (braise -= dt) <= 0) { braise = 0.05; for (const c of feux) M.seme(5, { ou: lieu(c, 0.06), dans: 0.36, c: FEU, taille: 0.075, vie: 0.6, vite: 0.35, poids: -1.6 }); } D.maj(dt); M.maj(dt); if (suit) { depuisCam.copy(but).sub(cam.target).setY(0); if (depuisCam.length() < 0.05) suit = false; depuisCam.multiplyScalar(1 - Math.exp(-dt * 4.5)); cam.target.add(depuisCam); camera.position.add(depuisCam); } cam.update(); paire = !paire; lune.shadow.needsUpdate = paire; secoue.set(Math.sin(t * 0.071) * choc, Math.sin(t * 0.083 + 1) * choc, 0); camera.position.add(secoue); camera.updateMatrixWorld(); final.rend(); camera.position.sub(secoue); images++; if (t - depuis > 1000) { mesure.ips = Math.round(images * 1000 / (t - depuis)); images = 0; depuis = t; if (!document.hidden) regle(mesure.ips); }
   }; id = requestAnimationFrame(image);
-  return { coupe(m: typeof coupe) { coupe = m; force.clear(); etages(); }, vise, marges(m: typeof bords) { Object.assign(bords, m); taille(); }, quadrille, joue, synchro, propose, previens, chemine, ecoute, recentre, suis, mesure, pions, des: D, vide() { D.vide(); for (const p of [...pions.values(), ...morts]) retire(p); pions.clear(); choix.clear(); tir.clear(); trace.clear(); previens(null); }, surClic(f: (c: number) => void) { clic = f; }, surSurvol(f: (c: number) => void) { surCase = f; }, surDit(f: typeof dit) { dit = f; }, vitesse(x: number) { vite = x; },
+  return { coupe(m: typeof coupe) { coupe = m; force.clear(); etages(); }, vise, marges(m: typeof bords) { Object.assign(bords, m); taille(); }, quadrille, joue, synchro, propose, previens, chemine, ecoute, recentre, suis, mesure, pions, des: D, vide() { D.vide(); for (const q of charge3.values()) { q.o.removeFromParent(); q.el.remove(); } charge3.clear(); for (const p of [...pions.values(), ...morts]) retire(p); pions.clear(); choix.clear(); tir.clear(); trace.clear(); previens(null); }, surClic(f: (c: number) => void) { clic = f; }, surSurvol(f: (c: number) => void) { surCase = f; }, surDit(f: typeof dit) { dit = f; }, vitesse(x: number) { vite = x; },
     detruire() { cancelAnimationFrame(id); veille.disconnect(); toile.removeEventListener('pointerdown', bas); toile.removeEventListener('pointerup', hautP); toile.removeEventListener('pointermove', survol); cam.dispose(); D.detruire(); M.detruire(); attirail.detruire(); for (const p of [...pions.values(), ...morts]) retire(p); calque.replaceChildren(); scene.traverse((o: any) => o.geometry?.dispose()); cases.dispose(); final.detruire(); rendu.dispose(); } };
 }

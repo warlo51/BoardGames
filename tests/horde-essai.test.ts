@@ -1,63 +1,11 @@
-// Mission d'essai des Éteints : un robot joue sur le petit et le grand plateau. npx tsx tests/horde-essai.test.ts [parties]
+// Règles des Éteints : un robot joue sur le petit et le grand plateau. npx tsx tests/horde-essai.test.ts [parties]
 import assert from 'node:assert/strict';
 import * as R from '../utils/horde/essai-mission/regles.ts';
 import { COMMUNS, estArme, ouVa, PERSOS, RECETTES } from '../utils/horde/essai-mission/equipement.ts';
 import { VOIES } from '../utils/horde/essai-mission/voies.ts';
-import { commenceMission, gestes, interagis, sitesVus } from '../utils/horde/essai-mission/missions.ts';
 import { PLATEAUX, type NomPlateau } from '../utils/horde/essai-mission/plateaux.ts';
+import { joue, ROBOT, sain } from './horde-robot.ts';
 const N = +(process.argv[2] ?? 150);
-const sain = (E: R.Etat) => { const c = [...E.heros.filter((h) => !h.sorti).map((h) => h.c), ...E.ennemis.map((e) => e.c)]; assert.equal(new Set(c).size, c.length, 'deux figurines sur une case'); for (const q of c) assert(R.libreDecor(q), 'figurine dans le décor'); assert((E.mission || R.LAMPES.length - E.decor.chutes.length >= R.P.but) && E.decor.barres.every((b) => b[1] > 0 && b[1] <= 6), 'décor'); for (const h of E.heros) assert(h.pv >= 0 && h.pv <= R.HEROS[h.id].pv && h.actions >= 0 && R.reste(h) >= 0 && [...h.sac, ...h.perso].every((p) => p.usure <= 3) && h.perso.every((p) => PERSOS[p.id].heros === h.id) && h.sac.every((p) => p.id in COMMUNS) && h.perso.length <= 3 && R.enMain(h)); assert(E.ennemis.length <= R.MAX); for (const e of E.ennemis) assert(e.pv > 0 && e.res.every((r) => Math.abs(r) <= 50)); };
-export const ROBOT = { cherche: true, equipe: true, decor: true, voie: 0, xp: 0, appel: false, difficulte: 'nuit' as R.Difficulte };
-/** Où le robot va quand la partie suit une mission. */
-function cap(E: R.Etat, h: R.Heros): number | undefined {
-  const M = E.mission; if (!M) return; const d = R.marche(h.c), loin = (c: number) => (R.libreDecor(c) ? d[c] : Math.min(...R.voisines(c).map((v) => d[v]), 999)), tri = (l: number[]) => l.sort((a, b) => loin(a) - loin(b)), V = sitesVus(E), chef = E.ennemis.find((e) => R.ENNEMIS[e.t].boss), rang = E.heros.indexOf(h);
-  if (M.porte[h.id]) return tri(V.filter((s) => s.veut).map((s) => s.c + (M.id === 4 ? R.L : 0)))[0];
-  if (E.escorte?.etat === 'attente') return E.escorte.avec === h.id ? E.escorte.sortie : E.escorte.avec ? (loin(E.escorte.sortie) < 4 ? h.c : E.escorte.sortie) : E.escorte.c;
-  const pris = Object.keys(M.porte).length, P = V.filter((s) => s.prend), A = V.filter((s) => !s.prend && !s.veut); if (M.id === 7) { const l = R.LAMPES.map((q, i) => ({ c: q.c, i })).filter((q) => R.X(q.c) >= 11 && R.Z(q.c) < 12), bus = R.cl(18, 9); return M.n >= 7 ? bus : tri(l.filter((q) => !E.lampes[q.i]).map((q) => q.c))[0] ?? l[rang % l.length].c; }
-  if (M.id === 4) return M.etape < 2 ? (pris || rang > 1 ? R.cl(6, 8) : P[0]?.c ?? R.cl(6, 8)) : R.cl(11 * (1 - M.secret!) + 2 + rang % 2, 8);
-  const pour = M.id === 2 ? pris + M.n < (E.heros.length > 2 ? 4 : 3) : M.id === 6 ? pris + M.n < 3 : false; if (pour && P.length && (rang % 2 === 0 || !A.length)) return tri(P.map((s) => s.c))[0];
-  if (A.length && (rang < 2 || !chef || chef.armure > 2)) return tri(A.map((s) => s.c))[0]; return chef?.c ?? tri(V.filter((s) => s.veut).map((s) => s.c))[0];
-}
-export function joue(mode: NomPlateau, ids: string[], graine: number, prepare?: (E: R.Etat) => void, numero = 0) {
-  let E = R.nouvelle(mode, ids, graine, ROBOT.xp, ROBOT.difficulte), garde = 0; if (numero) commenceMission(E, numero); prepare?.(E); const fait = (F: R.Fait[]) => { sain(E); return F.length > 0 || !!E.jet; };
-  while (!E.fin && garde++ < 4000) {
-    for (const q of R.aChoisir(E)) assert(R.prendVoie(E, q.id, VOIES[q.id][ROBOT.voie].id));
-    if (E.jet) { fait(R.force(E, R.forcable(R.heros(E, E.jet.h)))); continue; }
-    if (garde % 50 === 0) E = JSON.parse(JSON.stringify(E)); // la sauvegarde ne perd rien
-    if (!E.actif) { assert(R.choisit(E, E.heros.find((h) => !h.joue && R.debout(h))!.id)); }
-    const id = E.actif!, h = R.heros(E, id), ok = R.peut(E, id); if (!ok) { fait(R.termine(E)); continue; }
-    const P = R.ciblesPouvoir(E, id), V = R.visables(E, id);
-    if (R.aRelever(E, id).length && fait(R.releve(E, id))) continue;
-    if (R.lampesProches(E, id).length) { if (fait(R.allume(E, id))) continue; if (h.commence) { fait(R.termine(E)); continue; } }
-    { const g = gestes(E).find((q) => !q.raison && !(E.mission!.id === 4 && q.s.veut && E.ronde < 30 && E.heros.some((a) => R.debout(a) && R.Z(a.c) < 8 && !R.NIVEAU[a.c] && a !== h && !a.joue))); if (g && fait(interagis(E, g.i))) continue; }
-    if (id === 'odalie' && P.cases.length && fait(R.pouvoir(E, id, P.cases[0]))) continue;
-    if (id === 'aubeline' && P.cases.length) { const a = E.heros.filter((q) => R.debout(q) && P.cases.includes(q.c) && q.pv <= R.HEROS[q.id].pv - 3).sort((a, b) => a.pv - b.pv)[0]; if (a && fait(R.pouvoir(E, id, a.c, a.pv <= 3))) continue; }
-    if (id === 'ambroise' && ROBOT.appel && P.cases.length && h.actions === 1 && !h.bruit) { const c = P.cases.map((k) => ({ k, n: E.ennemis.filter((e) => R.ecart(e.c, k) <= 5).length })).sort((a, b) => b.n - a.n || R.ecart(a.k, h.c) - R.ecart(b.k, h.c))[0]; if (c.n > 2 && fait(R.pouvoir(E, id, c.k))) continue; }
-    if (h.pv <= 3 && h.sac.some((p) => p.id === 'bocal-lueur') && fait(R.objet(E, id, h.sac.find((p) => p.id === 'bocal-lueur')!.n, id))) continue;
-    if (ROBOT.equipe) {
-      const note = (p: { id: string; rang: number; usure: number }) => (COMMUNS[p.id]?.deg ?? R.HEROS[id].deg) + p.rang + 0.5 * (COMMUNS[p.id]?.por ?? R.HEROS[id].por) - (COMMUNS[p.id]?.bruit ?? 1) - (p.usure > 2 ? 1 : 0), best = [...h.perso, ...h.sac].filter((p) => estArme(p.id)).sort((a, b) => note(b) - note(a))[0];
-      if (best.n !== h.main && !h.change) { fait(R.tient(E, id, best.n)); if (h.main === best.n) continue; }
-      if (!h.change && !h.gauche) { const g = [...h.perso, ...h.sac].find((p) => estArme(p.id) && !R.empeche(h, p.n, 'gauche')); if (g) fait(R.equipe(E, id, g.n, 'gauche')); }
-      const cire = h.sac.find((p) => p.id === 'pain-cire'); if (cire && R.enMain(h).usure >= 3 && fait(R.objet(E, id, cire.n))) continue; if (!V.length) { const q = R.combinaisons(h)[0]; if (q && fait(R.combine(E, id, q.fait))) continue; }
-      const huile = h.sac.find((p) => p.id === 'fiole-huile'), e = huile && E.ennemis.filter((q) => R.casesHuile(E, id).includes(q.c) && q.pv <= 2)[0]; if (e && fait(R.objet(E, id, huile!.n, e.c))) continue;
-    }
-    if (ROBOT.decor) {
-      const T = R.travaux(E, id).filter((t) => R.restantes(E, h) >= R.COUTS[t.quoi].actions), pris = (l: number[]) => E.ennemis.filter((e) => l.includes(e.c)).length, chute = T.filter((t) => t.quoi === 'chute').sort((a, b) => pris(b.cases) - pris(a.cases))[0]; if (chute && pris(chute.cases) > 1 && E.suie < 16 && fait(R.travaille(E, id, 'chute', chute.c))) continue;
-      const barre = T.find((t) => t.quoi === 'barre'); if (barre && h.actions < 3) { const d = R.marche(barre.c), m = R.marche(h.c); if (E.ennemis.filter((e) => d[e.c] < 6 && m[e.c] > d[e.c]).length > 1 && !E.ennemis.some((e) => m[e.c] < d[e.c] && m[e.c] < 5) && fait(R.travaille(E, id, 'barre', barre.c))) continue; }
-      const L0 = R.LAMPES.filter((_, i) => !E.lampes[i] && !R.tombee(E, i)).map((l) => l.c); for (const t of T.filter((q) => q.quoi === 'perce')) { const a = R.marche(h.c), b = R.marche(t.c); if (L0.some((c) => { const k = R.voisines(c).filter(R.libreDecor); return Math.min(...k.map((v) => a[v])) - Math.min(...k.map((v) => b[v])) > 7 && Math.min(...k.map((v) => b[v])) < 5; }) && fait(R.travaille(E, id, 'perce', t.c))) break; } if (E.jet || !R.peut(E, id)) continue;
-      const ote = T.find((t) => t.quoi === 'ote'); if (ote && !R.atteignables(E, id).size && fait(R.travaille(E, id, 'ote', ote.c))) continue;
-    }
-    if (id === 'isaure' && V.length > 1 && P.cases.length && fait(R.pouvoir(E, id, P.cases[0]))) continue;
-    if (id === 'fournaud' && P.cases.length && h.actions === 1 && E.ennemis.filter((e) => R.ecart(e.c, h.c) <= 3).length > 2 && E.suie < 15 && fait(R.pouvoir(E, id))) continue;
-    if (V.length && fait(R.attaque(E, id, V.map((e) => ({ e, x: R.exposition(E, id, e.n).allies.length })).sort((a, b) => a.x - b.x || a.e.pv - b.e.pv)[0].e.n))) continue;
-    if (R.cachesProches(E, id).some((i) => !E.caches[i].vu) && fait(R.fouille(E, id))) continue;
-    const L = R.LAMPES.map((l, i) => ({ c: l.c, i })).filter((l) => !E.lampes[l.i] && !R.tombee(E, l.i) && R.allumees(E) < R.P.but), rang = E.heros.indexOf(h), T = E.heros.find((q) => q.terre && !q.sorti && R.ecart(q.c, h.c) < 7), A = R.atteignables(E, id);
-    const K = ROBOT.cherche && h.sac.length < 3 ? R.CACHES.map((c, i) => ({ c, i })).filter((q) => !E.caches[q.i].vu && R.ecart(q.c, h.c) <= 5).sort((a, b) => R.ecart(a.c, h.c) - R.ecart(b.c, h.c))[0] : undefined;
-    const but = cap(E, h) ?? T?.c ?? K?.c ?? L.sort((a, b) => R.ecart(a.c, h.c) - R.ecart(b.c, h.c))[E.heros.length > 2 ? rang % Math.min(E.plateau === 'place' && E.heros.length > 3 ? 2 : 2, L.length) : 0]?.c ?? R.LAMPES[0].c, ds = (E.mission && R.libreDecor(but) ? [but] : R.voisines(but).filter(R.libreDecor)).map((v) => R.marche(v)), d = (c: number) => Math.min(...ds.map((m) => m[c])), [c] = [...A.keys()].sort((a, b) => d(a) - d(b));
-    if (c !== undefined && d(c) < d(h.c)) { fait(R.avance(E, id, c)); continue; } fait(R.termine(E));
-  }
-  assert(E.fin, 'partie sans fin'); return E;
-}
 // règles précises
 { const E = R.nouvelle('cour', ['odalie', 'fournaud'], 7); assert.deepEqual([1, 0, -1].map((m) => R.chance(m)), [67, 50, 33]); const h = E.heros[0]; R.enMain(h).el = 'feu'; const e = { ...E.ennemis[0], t: 'cireux', armure: 3, res: [-50, 0, 0, 0], pv: 6 }; assert.equal(R.degats(h, e, 4, false), 1.5); assert.equal(R.degats(h, { ...e, armure: 2 }, 4, false), 3); assert.equal(R.degats(h, { ...e, armure: 0, res: [20, 0, 0, 0] }, 5, true), 8); assert(!R.voit(R.cl(1, 2), R.cl(1, 3)) && R.voit(R.cl(3, 1), R.cl(3, 4)) && R.voit(R.cl(3, 1), R.cl(6, 1))); assert.equal(R.lumiere(E, R.cl(2, 1)), -1); assert.equal(R.lumiere(E, R.cl(7, 7)), 1); }
 if (process.argv[1]?.includes('horde-essai.test') && N) for (const n of [2, 3, 4]) for (const mode of ['cour', 'place'] as const) { const T: Record<number, string[][]> = { 2: [['odalie', 'fournaud'], ['isaure', 'aubeline'], ['grimaud', 'ambroise']], 3: [['odalie', 'fournaud', 'aubeline'], ['isaure', 'grimaud', 'ambroise']], 4: [['odalie', 'fournaud', 'isaure', 'aubeline'], ['grimaud', 'ambroise', 'isaure', 'aubeline']] }; let g = 0; const r: number[] = [], S: Record<string, number> = {}; let tues = 0, br = 0, act = 0, dec = [0, 0, 0]; for (let i = 0; i < N; i++) { const E = joue(mode, T[n][i % T[n].length], 1000 + i * 77); g += +(E.fin === 'gagne'); r.push(E.ronde); S[E.fin!] = (S[E.fin!] ?? 0) + 1; tues += E.compte.tues; br += E.compte.bruit; act += E.compte.actions; dec = [dec[0] + E.compte.barres, dec[1] + E.compte.trous, dec[2] + E.compte.chutes]; } r.sort((a, b) => a - b); console.log(n, mode, `${Math.round(100 * g / N)} %`, `rondes ${r[N * .1 | 0]}-${r[N >> 1]}-${r[N * .9 | 0]}`, JSON.stringify(S), `vaincus ${(tues / N).toFixed(1)} actions ${(act / N).toFixed(0)} barricades, murs, réverbères ${dec.map((x) => (x / N).toFixed(2)).join(' ')}`); }

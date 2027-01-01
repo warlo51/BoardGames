@@ -2,7 +2,7 @@
 // aux moments utiles : fin de ronde, coup sur un chef, geste sur un lieu. L'avancement vit dans `E.mission`, en JSON comme le reste.
 import { assemble } from './quartiers';
 import { PLATEAUX, type Plateau, type Pose } from './plateaux';
-import { allumees, atteint, blesse, bouge, bruit, cl, debout, ecart, ENNEMIS, entendu, heros, HEROS, H, installe, L, LAMPES, LG, libre, libreDecor, marche, monte, NIVEAU, onde, P, PAROIS, paie, peut, pose, restantes, voisines, X, Z, type Ennemi, type Etat, type Fait, type Heros } from './regles';
+import { ajouteBonus, allumees, atteint, blesse, bouge, bruit, CHEMINEES, cl, debout, ecart, ENNEMIS, entendu, heros, HEROS, H, installe, L, LAMPES, LG, libre, libreDecor, marche, monte, NIVEAU, onde, P, PAROIS, paie, peut, pose, restantes, voisines, X, Z, type MissionBonus, type Ennemi, type Etat, type Fait, type Heros } from './regles';
 
 /** Un lieu de la mission. `plein` : la case est bloquée tant que le lieu n'est pas fait. `prend` : ce qu'on y charge ; `veut` : ce qu'il faut porter pour agir. */
 export interface Site { c: number; nom: string; verbe: string; signe: string; actions: 1 | 2; bruit: number; fait: boolean; plein?: boolean; prend?: string; veut?: string; etape?: number; modele?: string; apres?: string; tour?: number; fois?: number }
@@ -33,15 +33,15 @@ const reveille = (E: Etat) => { for (const e of E.ennemis) delete e.dort; };
 const renfort = (E: Etat, l: string[], par: number) => { if (E.vague) E.vague.liste.push(...l.map((t) => ({ t, par }))); else E.vague = { id: 'traine', liste: l.map((t) => ({ t, par })), quand: E.ronde }; };
 const reste = (E: Etat) => E.mission!.sites.filter((s) => s.fait).length;
 const sud = (E: Etat) => E.ennemis.filter((e) => !NIVEAU[e.c] && Z(e.c) >= 8).length;
-const aupres = (E: Etat) => { const d = new Set([9, 10].flatMap((x) => [5, 6, 7, 8, 9].map((z) => en(1, x, z)))); return E.heros.filter((h) => debout(h) && !NIVEAU[h.c] && [...d].some((c) => ecart(c, h.c) <= 2)); };
+const aupres = (E: Etat) => { const d = new Set([9, 10].flatMap((x) => [5, 6, 7, 8, 9].map((z) => en(1, x, z)))); return E.heros.filter((h) => debout(h) && !NIVEAU[h.c] && [...d].some((c) => ecart(c, h.c) <= 3)); };
 const besoin = (E: Etat) => (E.mission!.id === 6 ? 2 : 3);
 
 PLATEAUX['m2'] = assemble([['marche', 'lilas']], { nom: 'Le marché couvert', but: 9, tenir: 9, depart: [1], reglage: { depart: 2, debut: 5, vague: -1, dedans: -1 } });
-PLATEAUX['m3'] = assemble([['ecole', 'place']], { nom: "L'école", but: 9, tenir: 9, depart: [1], reglage: { depart: 2, debut: 2, vague: 0, dedans: -1 } });
+PLATEAUX['m3'] = assemble([['ecole', 'place']], { nom: "L'école", but: 9, tenir: 9, depart: [1], reglage: { depart: 0, debut: 2, vague: 0, dedans: -1 } });
 PLATEAUX['m4'] = assemble([['quai', 'quai']], { nom: 'Le quai du canal', but: 9, tenir: 9, depart: [0, [[6, 9], [7, 9], [7, 10], [6, 10]]], nids: (_, z) => z < 6, bouches: [{ ou: [18, 0], nom: 'le nord' }, { ou: [3, 0], nom: 'le nord-ouest' }, { ou: [21, 3], nom: "l'est" }], reglage: { depart: 2, debut: 2, vague: 0, dedans: -1 } });
 PLATEAUX['m5'] = assemble([['place', 'lilas']], { nom: 'La rue des Lilas', but: 9, tenir: 9, boss: ['allumeur-noir'], reglage: { depart: 2, debut: 2, vague: 0, dedans: -1 } });
 PLATEAUX['m6'] = assemble([['depot', 'lilas']], { nom: 'Le dépôt des bus', but: 9, tenir: 9, depart: [1], boss: ['chaudiere'], reglage: { depart: 1, debut: 0, vague: -1, dedans: -2 } });
-PLATEAUX['m7'] = assemble([['quai', 'place'], ['lilas', 'ecole']], { nom: 'La place, cette nuit-là', but: 9, tenir: 9, depart: [1], reglage: { depart: 4, debut: 6, vague: 1, dedans: -1 } });
+PLATEAUX['m7'] = assemble([['quai', 'place'], ['lilas', 'ecole']], { nom: 'La place, cette nuit-là', but: 9, tenir: 9, depart: [1], reglage: { depart: 3, debut: 6, vague: 1, dedans: -1 } });
 PLATEAUX['m8'] = grandFoyer();
 
 export const MISSIONS: Mission[] = [
@@ -58,7 +58,7 @@ export const MISSIONS: Mission[] = [
     prepare(E) { E.mission!.sites = [site(en(1, 6, 9), 'La charrette', 'Déposer les vivres', '⌂', { plein: true, modele: 'charrette', tour: 90, veut: 'vivres', fois: 0 }), ...[en(0, 4, 7), en(0, 1, 0), en(0, 9, 1), en(0, 6, 7), haut('Le logement', 1, 0)].map((c, i) => site(c, ['Sous la halle', 'La poissonnerie', 'La brocante', 'Sous la halle', 'Le logement'][i], 'Charger la caisse', '●', { plein: true, modele: 'vivres', prend: 'vivres' }))]; for (const e of E.ennemis) if (X(e.c) < 11) e.dort = true; },
     buts: (E) => [{ texte: 'Caisses dans la charrette', n: E.mission!.n, sur: besoin(E) }], gagne: (E) => E.mission!.n >= besoin(E),
     geste(E, s, h, F) { const M = E.mission!; if (s.prend) F.push(dit(`${HEROS[h.id].nom} charge une caisse : un pas de moins tant qu'elle est portée.`, false)); else { M.n++; F.push(dit(`Caisse ${M.n} sur ${besoin(E)} dans la charrette.`)); } if (M.n >= 2 && une(E, 'fil')) { F.push(dit('Un fil casse dans les poutres : une Filandière tombe au milieu de la halle, et tout le monde se réveille !')); reveille(E); surgit(E, 'filandiere', en(0, 5, 7), F); surgit(E, 'mouche', en(0, 5, 7), F, 2); } } },
-  { id: 3, titre: "L'école", lieu: 'École', plateau: 'm3', dose: [0, 0, -0.4],
+  { id: 3, titre: "L'école", lieu: 'École', plateau: 'm3', dose: [0, -0.2, -1],
     avant: "Il y a encore une lueur derrière les vitres de l'école. Une toute petite, qui bouge. Lison s'est cachée, et elle ne répondra qu'à quelqu'un qui s'approche vraiment.",
     apres: "Lison n'a pas lâché la main de son sauveur avant le fournil. Elle a dit une chose, une seule : « Ils arrivent par les ponts. »",
     but: "Trouver Lison, puis la conduire jusqu'au bus de la place.", conseil: "Trois cachettes possibles, dont une à l'étage. Lison suit celui qui l'a trouvée : garde les autres autour d'eux.", surprise: "La cloche de l'école a une corde, et Lison a peur du noir.",
@@ -76,35 +76,35 @@ export const MISSIONS: Mission[] = [
     geste(E, s, _h, F) { const M = E.mission!; if (s.prend) { M.etape = 1; F.push(dit('Le baril est lourd : un pas de moins. Choisis ton pont, par la rive sud.')); return; }
       const q = M.sites.indexOf(s) - 1, l = [2, 3].flatMap((x) => [6, 7].map((z) => en(q, x, z))); for (const e of E.ennemis.filter((k) => l.includes(k.c))) { E.ennemis.splice(E.ennemis.indexOf(e), 1); E.compte.tues++; F.push({ t: 'brule', e: e.n, degats: 9, mort: true }); } (E.decor.bloques ??= []).push(...l); installe(E); M.etape = 2; M.secret = q; for (const k of M.sites) k.fait = true; F.push({ t: 'sautePont', c: l[0] }, dit("Le pont s'effondre dans le canal. Il n'en reste qu'un à tenir !")); },
     ronde(E, F) { const M = E.mission!; if (M.etape < 2) return; if (!sud(E)) { M.n++; F.push(dit(`La rive sud est vide : ${M.n} ronde${M.n > 1 ? 's' : ''} sur 5.`)); } else F.push(dit(`${sud(E)} Éteint${sud(E) > 1 ? 's' : ''} sur la rive sud : cette ronde ne compte pas.`)); if (M.n >= 2 && une(E, 'peniche')) { const q = M.secret!; (E.decor.ouvertes ??= []).push(en(q, 6, 6), en(q, 6, 7)); installe(E); F.push({ t: 'passerelle', c: en(q, 6, 6) }, dit("Une amarre casse : la péniche se met en travers, et sa passerelle touche les deux rives. Un nouveau passage !")); } } },
-  { id: 5, titre: 'La rue des Lilas', lieu: 'Rue des Lilas', plateau: 'm5', dose: [-0.7, -0.3, 0.1], boss: 'allumeur-noir',
+  { id: 5, titre: 'La rue des Lilas', lieu: 'Rue des Lilas', plateau: 'm5', dose: [-0.9, -0.4, -0.1], boss: 'allumeur-noir',
     avant: "Il était maître allumeur, avant. Il connaît chaque réverbère de la ville par son prénom. Maintenant il passe derrière vous, et il les retourne. Tant que ses quatre feux noirs brûlent, rien ne l'atteint vraiment.",
     apres: "Quand il est tombé, sa lanterne a roulé jusqu'au caniveau. Dedans, un papier plié : le plan du dépôt, et trois mots. « Réparez le phare. »",
     but: "Retourner les réverbères noirs, puis vaincre l'Allumeur Noir.", conseil: "Chaque réverbère noir lui donne 1 point d'armure. Une ronde sur deux, il va en rallumer un : attends-le là-bas.", surprise: 'Blessé, il souffle toutes les lampes.',
-    prepare(E) { E.mission!.sites = [[3, 4], [7, 4], [5, 11], [9, 11]].map(([x, z]) => site(en(1, x, z), 'Un réverbère noir', 'Le retourner', '◆', { plein: true, modele: 'reverbere-noir', apres: 'reverbere-crosse', tour: x > 5 ? 180 : 0, actions: 1, bruit: 1 })); poseChef(E, 'allumeur-noir', en(1, 5, 7), 11 * E.heros.length - 8); armure(E); },
+    prepare(E) { E.mission!.sites = [[3, 4], [7, 4], [5, 11], [9, 11]].map(([x, z]) => site(en(1, x, z), 'Un réverbère noir', 'Le retourner', '◆', { plein: true, modele: 'reverbere-noir', apres: 'reverbere-crosse', tour: x > 5 ? 180 : 0, actions: 1, bruit: 1 })); poseChef(E, 'allumeur-noir', en(1, 5, 7), [0, 0, 13, 34, 48][E.heros.length]); armure(E); },
     buts: (E) => [{ texte: 'Réverbères retournés', n: reste(E), sur: 4 }, { texte: "L'Allumeur Noir", n: +!chef(E), sur: 1 }], gagne: (E) => !chef(E),
     geste(E, _s, h, F) { armure(E); E.suie = Math.max(0, E.suie - 1); F.push({ t: 'suie', n: E.suie }, dit(`${HEROS[h.id].nom} retourne un réverbère noir : l'Allumeur perd 1 d'armure.`)); },
     ronde(E, F) { const e = chef(E); if (e && e.pv <= e.max! / 2 && une(E, 'souffle')) { F.push(dit("L'Allumeur Noir ouvre sa lanterne : toutes les lampes s'éteignent d'un coup !")); E.lampes.forEach((a, i) => { if (a) { E.lampes[i] = false; F.push({ t: 'lampe', i, a: false, par: e.n }); } }); surgit(E, 'mouche', e.c, F, E.heros.length > 2 ? 2 : 1); } } },
-  { id: 6, titre: 'Le dépôt des bus', lieu: 'Dépôt des bus', plateau: 'm6', dose: [-0.5, -0.5, -0.5], boss: 'chaudiere',
+  { id: 6, titre: 'Le dépôt des bus', lieu: 'Dépôt des bus', plateau: 'm6', dose: [-0.5, -0.5, -0.9], boss: 'chaudiere',
     avant: "Le bus-phare est là, sous la poussière, avec sa grande lanterne sur le toit. Il lui manque deux pièces, et il y a trois endroits où chercher. Et quelque chose de lourd dort dans l'atelier, qui siffle quand on parle trop fort.",
     apres: "Le moteur a toussé, puis il a pris. La lanterne du toit a fait le tour des façades. Dans toute la ville, des volets se sont ouverts. Ce soir, on rassemble tout le monde sur la place.",
     but: 'Monter les pièces sur le bus, et vaincre la Chaudière.', conseil: "Ferme ses trois vannes : chacune lui retire 2 d'armure. Elle va droit sur le héros le plus proche et casse les murs qui la gênent.", surprise: 'À la dernière pièce, la pression monte.',
     prepare(E) { E.mission!.sites = [site(en(0, 8, 7), 'Le bus-phare', 'Monter la pièce', '⌂', { veut: 'piece', fois: 0, bruit: 1 }), site(haut('La mezzanine', 0, 4), 'La mezzanine', 'Prendre la courroie', '●', { prend: 'piece' }), site(en(0, 10, 0), 'La station', 'Prendre la batterie', '●', { prend: 'piece' }), site(en(1, 10, 0), 'La quincaillerie', 'Prendre la lentille', '●', { prend: 'piece' }), ...[[0, 1, 9], [0, 10, 11], [0, 0, 4]].map(([q, x, z]) => site(en(q, x, z), 'Une vanne', 'Fermer la vanne', '◆', { plein: true, modele: 'levier', apres: 'levier', bruit: 1 }))]; poseChef(E, 'chaudiere', en(0, 4, 6), 8 + 5 * E.heros.length).dort = true; armure(E); },
     buts: (E) => [{ texte: 'Pièces montées', n: E.mission!.n, sur: besoin(E) }, { texte: 'Vannes fermées', n: E.mission!.sites.filter((s) => s.signe === '◆' && s.fait).length, sur: 3 }, { texte: 'La Chaudière', n: +!chef(E), sur: 1 }], gagne: (E) => E.mission!.n >= besoin(E) && !chef(E),
     geste(E, s, h, F) { const M = E.mission!; if (s.prend) return void F.push(dit(`${HEROS[h.id].nom} porte la pièce : un pas de moins.`, false)); if (s.veut) { M.n++; F.push(dit(`Pièce ${M.n} sur ${besoin(E)} montée.`)); if (M.n === besoin(E) && chef(E) && une(E, 'pression')) { F.push(dit('La lanterne du bus éblouit la Chaudière. Elle siffle, la pression monte : elle avance plus vite !')); } return; } armure(E); const k = chef(E); if (k?.dort) { delete k.dort; F.push({ t: 'signe', e: k.n, texte: 'Elle se réveille' }); } F.push(dit("La vanne est fermée : la Chaudière perd 2 d'armure.")); } },
-  { id: 7, titre: 'La nuit blanche', lieu: 'Place de la Fontaine', plateau: 'm7', dose: [0.9, 0.3, -0.3],
+  { id: 7, titre: 'La nuit blanche', lieu: 'Place de la Fontaine', plateau: 'm7', dose: [2.6, 1.8, 1.3],
     avant: "Tout Saint-Loup est derrière les volets de la place. Le bus-phare chauffe. Il lui faut huit rondes pour partir, et il ne partira pas sans vous. La suie le sait : elle arrive par toutes les rues.",
     apres: "Le bus a traversé la ville comme un soleil bas. Puis la fontaine a tremblé. Sous la pierre, un escalier. Et au fond, un feu qu'on a enfermé il y a très longtemps.",
     but: 'Garder une lampe de la place allumée huit rondes, puis rejoindre le bus-phare.', conseil: "Deux lampes éclairent la place. Une ronde sans aucune des deux ne compte pas. Barricade et garde des forces pour le départ.", surprise: 'À la quatrième ronde, le reste de la ville s\'éteint.',
     prepare(E) { E.mission!.sites = []; const i = lampesPlace(E); i.forEach((k) => { E.lampes[k] = true; E.cassees[k] = false; }); },
     buts: (E) => [{ texte: 'Rondes avec la place éclairée', n: E.mission!.n, sur: 8 }, { texte: 'Héros près du bus-phare', n: E.mission!.n >= 8 ? aupres(E).length : 0, sur: E.heros.filter(debout).length }], gagne: () => false,
     ronde(E, F) { const M = E.mission!; if (M.n >= 8) { if (aupres(E).length === E.heros.filter(debout).length) { E.fin = 'gagne'; F.push(dit('Tout le monde est à bord !'), { t: 'fin' }); } else F.push(dit('Le bus-phare attend : il manque du monde à bord.')); return; }
-      if (lampesPlace(E).some((i) => E.lampes[i])) { M.n++; if (E.suie && E.heros.length > 2) { E.suie--; F.push({ t: 'suie', n: E.suie }); } F.push(dit(M.n >= 8 ? 'Le moteur tourne ! Tous au bus-phare : finissez une ronde à deux cases de lui.' : `La place brille encore : ${M.n} ronde${M.n > 1 ? 's' : ''} sur 8.`)); } else F.push(dit('Plus aucune lampe sur la place : cette ronde ne compte pas.'));
+      if (lampesPlace(E).some((i) => E.lampes[i])) { M.n++; F.push(dit(M.n >= 8 ? 'Le moteur tourne ! Tous au bus-phare : finissez une ronde à trois cases de lui.' : `La place brille encore : ${M.n} ronde${M.n > 1 ? 's' : ''} sur 8.`)); } else F.push(dit('Plus aucune lampe sur la place : cette ronde ne compte pas.'));
       if (M.n >= 4 && une(E, 'noir')) { const p = lampesPlace(E); E.lampes.forEach((a, i) => { if (a && !p.includes(i)) { E.lampes[i] = false; F.push({ t: 'lampe', i, a: false, par: 0 }); } }); F.push(dit("Le reste de la ville s'éteint d'un souffle. Ils arrivent par deux rues à la fois !")); renfort(E, Array.from({ length: E.heros.length }, (_, i) => (i % 3 === 2 ? 'escarbille' : 'mouche')), 1); } } },
-  { id: 8, titre: 'Le Grand Foyer', lieu: 'Sous la fontaine', plateau: 'm8', dose: [0.2, -0.3, -0.5], boss: 'mere-suie',
+  { id: 8, titre: 'Le Grand Foyer', lieu: 'Sous la fontaine', plateau: 'm8', dose: [-0.2, -0.7, -0.9], boss: 'mere-suie',
     avant: "Voilà d'où vient la suie. Un feu qu'on a privé d'air, et qui a appris à respirer les lueurs des autres. Mère-Suie ne dort pas : elle se nourrit. Quatre habitants sont encore pendus à ses fils.",
     apres: "Le Grand Foyer respire de nouveau. Une à une, les lueurs sont remontées par l'escalier, et chacune a su où aller. Dehors, il faisait jour. Sur la place, quelqu'un a demandé qui avait éteint les lampes. Personne n'a répondu. On n'en avait plus besoin.",
     but: 'Libérer les habitants, puis vaincre Mère-Suie.', conseil: "Chaque cocon ouvert lui retire 1 d'armure, et la lueur libérée la brûle à chaque fin de ronde.", surprise: 'À la moitié de ses forces, elle se décroche.',
-    prepare(E) { E.mission!.sites = [[3, 3], [12, 3], [2, 9], [13, 9]].map(([x, z]) => site(cl(x, z), 'Un habitant prisonnier', 'Ouvrir le cocon', '♥', { plein: true, modele: 'suie-cocon', apres: 'bocaux-lueur', bruit: 1 })); poseChef(E, 'mere-suie', cl(7, 7), 12 + 13 * E.heros.length); armure(E); },
+    prepare(E) { E.mission!.sites = [[3, 3], [12, 3], [2, 9], [13, 9]].map(([x, z]) => site(cl(x, z), 'Un habitant prisonnier', 'Ouvrir le cocon', '♥', { plein: true, modele: 'suie-cocon', apres: 'bocaux-lueur', bruit: 1 })); poseChef(E, 'mere-suie', cl(7, 7), 18 + 18 * E.heros.length); armure(E); },
     buts: (E) => [{ texte: 'Habitants libérés', n: reste(E), sur: 4 }, { texte: 'Mère-Suie', n: +!chef(E), sur: 1 }], gagne: (E) => !chef(E),
     geste(E, _s, h, F) { armure(E); for (const a of E.heros.filter((q) => debout(q) && ecart(q.c, h.c) <= 2)) { a.bouclier += 2; F.push({ t: 'protege', h: a.id, texte: 'Bouclier 2' }); } F.push(dit("L'habitant est libre : sa lueur monte vers Mère-Suie.")); },
     ronde(E, F) { const e = chef(E), n = reste(E); if (!e) return; if (n) { const d = 2 * n; e.pv = Math.round((e.pv - d) * 100) / 100; const mort = e.pv <= 0; F.push({ t: 'brule', e: e.n, degats: d, mort }); if (mort) { E.ennemis.splice(E.ennemis.indexOf(e), 1); E.compte.tues++; return; } }
@@ -127,7 +127,18 @@ export const dose = (E: Etat) => mission(E)?.dose?.[E.heros.length - 2] ?? 0;
 export const mission = (E: Etat) => (E.mission ? MISSIONS[E.mission.id - 1] : undefined);
 export function commenceMission(E: Etat, id: number) { installe(E); E.mission = { id, etape: 0, n: 0, sites: [], porte: {}, vu: [] }; MISSIONS[id - 1].prepare(E); cases(E); for (const h of E.heros) if (!libreDecor(h.c)) throw Error('départ bouché'); E.ennemis = E.ennemis.filter((e) => { if (libreDecor(e.c)) return true; const k = proche(E, e.c)[0]; if (k === undefined) return false; e.c = k; return true; });
   const d = dose(E), n = Math.round(Math.abs(d) * E.heros.length); for (let i = 0; i < n; i++) { if (d > 0) { const c = P.nids[(E.graine + i * 5) % P.nids.length]; surgit(E, 'mouche', cl(...c), []); } else { const k = E.ennemis.findIndex((e) => !ENNEMIS[e.t].boss); if (k >= 0) E.ennemis.splice(k, 1); } }
-  for (const e of E.ennemis) e.repondu = false; return E; }
+  for (const e of E.ennemis) e.repondu = false;
+  // l'objectif facultatif de la mission
+  if (id === 7) { const c = proche(E, en(1, 2, 9), 0)[0]; E.escorte = { profil: 'blesse', c, sortie: en(1, 8, 8), pv: 3, soigne: false, avec: null, garde: false, aide: false, etat: 'attente', objectif: 'bonus' }; }
+  ajouteBonus(E, FACULTATIFS[id - 1], id === 5 || id === 7 ? [] : lieuxBonus(E, id)); return E; }
+const FACULTATIFS: MissionBonus[] = ['fournil', 'marche', 'ecole', 'canal', 'lilas', 'depot', 'place', 'fontaine'];
+/** Deux cases pour l'objectif facultatif : près des fours dans la cour, sinon à l'écart du chemin direct, toujours les mêmes pour une même graine. */
+function lieuxBonus(E: Etat, id: number): number[] {
+  const ok = (c: number) => libre(E, c) && !NIVEAU[c] && !E.mission!.sites.some((s) => ecart(s.c, c) < 2) && !E.heros.some((h) => ecart(h.c, c) < 3) && !LAMPES.some((l) => l.c === c) && !E.ennemis.some((e) => e.c === c);
+  if (id === 1) { const l = CHEMINEES.map((c) => voisines(c).find(ok)); if (l.length > 1 && l[0] !== undefined && l[1] !== undefined) return [l[0], l[1]]; }
+  const d = marche(E.heros[0].c), l = Array.from({ length: L * H }, (_, c) => c).filter((c) => ok(c) && d[c] > 3 && d[c] < 15), a = l[(E.graine * 31) % l.length], m = marche(a), k = l.filter((c) => m[c] > 3 && m[c] < 8);
+  return [a, k[(E.graine * 17) % k.length]];
+}
 /** Les lieux « pleins » bloquent leur case tant qu'ils ne sont pas vidés ; ceux qui laissent un objet derrière eux la gardent. */
 function cases(E: Etat) { const M = E.mission!, l = M.sites.filter((s) => s.plein && (!s.fait || s.apres)).map((s) => s.c); E.decor.lieux = l; installe(E); }
 export const sitesVus = (E: Etat) => (E.mission?.sites ?? []).filter((s) => !s.fait && (s.etape === undefined || s.etape === E.mission!.etape));
