@@ -1,6 +1,6 @@
 # Les Éteints · 43 · Combat multidés
 
-Aperçu du 01/01/2027 à valider par Maxime. Base horde-decor 5366f45 avec les cartes de la 28 bis. Travail isolé dans BoardGames-43 sur horde-43. Reprendre le commit de la 43 sur la branche de travail. En cas de conflit, conserver les modifications ultérieures de la mission et rejouer les deux tests. Aucun changement de la version publique.
+Aperçu validé par Maxime le 01/01/2027. Base horde-decor 5366f45 avec les cartes de la 28 bis. Travail isolé dans BoardGames-43 sur horde-43. Reprendre le commit 2f596b7 de la 43 sur la branche de travail. En cas de conflit, conserver les modifications ultérieures de la mission et rejouer les deux tests. Aucun changement de la version publique.
 
 ## Règles d’essai
 
