@@ -13,7 +13,8 @@ export interface Plateau {
   murs: [number, number, 's' | 'e'][];
   /** Passages entre deux cases qu'une barricade peut fermer, notés comme les murs. */
   portes: [number, number, 's' | 'e'][];
-  noires: [x0: number, z0: number, x1: number, z1: number][]; places: Case[]; nids: Case[]; foyers: number[][];
+  /** Intérieurs sans fenêtre éclairée, et leur nom dans le même ordre. Chacun se découvre une seule fois ; un étage sera un intérieur de plus (tâche 26). */
+  noires: [x0: number, z0: number, x1: number, z1: number][]; interieurs: { nom: string; en: string }[]; places: Case[]; nids: Case[]; foyers: number[][];
   /** Plan du sol, en cases [x0, z0, x1, z1] : allées vers les entrées, trottoirs devant les maisons, cercles de pavés. */
   sol: { allees: number[][]; trottoirs: number[][]; ronds: { x: number; z: number; r: number }[] };
   decor: () => Pose[];
@@ -27,8 +28,8 @@ const cour: Plateau = {
   cheminees: [[1, 0], [10, 9]], caches: [{ ou: [0, 2], modele: 'cageots', tour: 90 }, { ou: [8, 0], modele: 'cour-caisses', tour: 0, dx: 0.25 }, { ou: [13, 8], modele: 'tas-bagages', tour: -90 }, { ou: [5, 9], modele: 'coffre-lueurs', tour: 180 }],
   bouches: [{ ou: [0, 5], nom: "l'ouest" }, { ou: [13, 5], nom: "l'est" }, { ou: [6, 0], nom: 'le nord' }],
   blocs: [[10, 5], [3, 5], [5, 7], [11, 7], [12, 7]], opaques: [[2, 0], [9, 2], [10, 2]],
-  murs: [[0, 2, 's'], [1, 2, 's'], [2, 2, 's'], [4, 2, 's'], [4, 0, 'e'], [4, 2, 'e']], portes: [[3, 2, 's'], [4, 1, 'e']], noires: [[0, 0, 4, 2]],
-  places: [[7, 6], [6, 6], [8, 6], [7, 7]], nids: [[11, 3], [2, 5], [3, 2], [12, 3], [1, 7], [6, 1], [9, 8], [4, 3]],
+  murs: [[0, 2, 's'], [1, 2, 's'], [2, 2, 's'], [4, 2, 's'], [4, 0, 'e'], [4, 2, 'e']], portes: [[3, 2, 's'], [4, 1, 'e']], noires: [[0, 0, 4, 2]], interieurs: [{ nom: 'Le fournil', en: 'le fournil' }],
+  places: [[7, 6], [6, 6], [8, 6], [7, 7]], nids: [[11, 3], [2, 5], [10, 7], [12, 3], [1, 7], [6, 1], [9, 8], [4, 3]],
   foyers: [[1.5, 0.6, 0.6, 1.2], [9.6, 0, 2.6, 1.6], [10.5, 0.4, 9.4, 1.1], [13.6, 0, 4.4, 1.3], [0.2, 0.6, 7.2, 1.0], [6.2, 0.9, 0, 0.9]],
   sol: { allees: [[0, 5, 14, 6], [6, 0, 7, 5]], trottoirs: [[0, 3, 6, 4], [5, 0, 6, 3]], ronds: [{ x: 7.5, z: 5.5, r: 2.1 }] },
   decor() {
@@ -52,8 +53,8 @@ const place: Plateau = {
   blocs: [...pave(10, 11, 2, 2), [15, 6], ...pave(2, 8, 2, 1), ...pave(5, 9, 2, 1), ...pave(2, 12, 2, 1), ...pave(5, 13, 2, 1), [17, 9], [18, 14], [20, 14], ...pave(15, 16, 2, 1), [7, 18], [12, 17], ...pave(13, 4, 2, 1), ...pave(1, 2, 2, 1), [17, 3], [20, 2], [3, 22], [21, 21], [21, 0]],
   opaques: [[13, 9], [7, 15], ...pave(8, 3, 2, 1), [19, 7], [15, 13], ...pave(8, 20, 5, 2), ...pave(2, 0, 2, 1), ...pave(16, 0, 2, 1), [19, 0], [0, 20], ...pave(18, 23, 2, 1), [15, 1]],
   murs: [...[0, 1, 2, 4, 5].map((x): [number, number, 's'] => [x, 3, 's']), ...[0, 1, 3].map((z): [number, number, 'e'] => [5, z, 'e']), ...[16, 17, 19, 20, 21].map((x): [number, number, 's'] => [x, 3, 's']), ...[0, 1, 3].map((z): [number, number, 'e'] => [15, z, 'e']), ...[0, 1, 2, 3, 5].map((x): [number, number, 's'] => [x, 17, 's']), ...[18, 19, 20, 22, 23].map((z): [number, number, 'e'] => [5, z, 'e']), ...[16, 18, 19, 20, 21].map((x): [number, number, 's'] => [x, 17, 's']), ...[18, 19, 21, 22, 23].map((z): [number, number, 'e'] => [15, z, 'e'])], portes: [[3, 3, 's'], [18, 3, 's'], [4, 17, 's'], [17, 17, 's'], [5, 2, 'e'], [15, 2, 'e'], [5, 21, 'e'], [15, 20, 'e']],
-  noires: [[0, 0, 5, 3], [16, 0, 21, 3], [0, 18, 5, 23], [16, 18, 21, 23]], places: [[10, 14], [11, 14], [9, 14], [11, 15]],
-  nids: [[6, 11], [15, 9], [9, 5], [13, 18], [4, 15], [18, 6], [3, 2], [18, 20], [11, 2], [4, 20], [19, 12], [1, 6], [16, 15]],
+  noires: [[0, 0, 5, 3], [16, 0, 21, 3], [0, 18, 5, 23], [16, 18, 21, 23]], interieurs: [{ nom: 'La boulangerie', en: 'la boulangerie' }, { nom: "L'école", en: "l'école" }, { nom: 'La maison', en: 'la maison' }, { nom: "L'atelier", en: "l'atelier" }], places: [[10, 14], [11, 14], [9, 14], [11, 15]],
+  nids: [[6, 11], [15, 9], [9, 5], [13, 18], [4, 15], [18, 6], [9, 18], [14, 19], [11, 2], [1, 5], [19, 12], [1, 6], [16, 15]],
   foyers: [[8.9, 0, 3.4, 1.8], [15.9, 0.3, 16.5, 1.6], [0.3, 0, 12.5, 2.2], [21.7, 0, 12.5, 2.2], [10.5, 0, 0.4, 1.9], [17.5, 0.3, 11.5, 1.2]],
   sol: { allees: [[0, 11, 22, 13], [10, 0, 12, 24]], trottoirs: [[0, 4, 7, 5], [6, 0, 7, 4], [15, 4, 22, 5], [15, 0, 16, 4], [0, 17, 7, 18], [6, 18, 7, 24], [15, 17, 22, 18], [15, 18, 16, 24]], ronds: [{ x: 11, z: 12, r: 3.6 }] },
   decor() {

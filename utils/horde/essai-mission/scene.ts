@@ -17,6 +17,7 @@ import { PERSOS } from './equipement';
 import { SOLS, solDalles, solPave } from './sol';
 import { arme, enMain, onde, voisines, PAROIS, PORTES, type Bord, BOUCHES, CACHES, CHEMINEES, ENNEMIS, H, HEROS, L, LAMPES, P, VAGUES, X, Z, cl, libreDecor, lumiere, type Etat, type Fait, type Intention } from './regles';
 import { EVENEMENTS, ouie } from './evenements';
+import { INDICES, niveauLieu } from './interieurs';
 
 type V3 = THREE.Vector3; type C3 = [number, number, number];
 const K = 0.74, SOL = 0.005, DESSUS = 0.107, TEINTE: Record<string, C3> = { neutre: OR, feu: FEU, eau: AZUR, air: [1.25, 2.4, 2.2], terre: [0.78, 1.35, 0.24] };
@@ -180,6 +181,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
       else if (f.t === 'phase') { await Promise.all([...pions.values()].map((p) => p.occupe)); dit(f.nom, true, true); await attends(0.55); }
       else if (f.t === 'dit') { dit(f.texte, !!f.fort, false); if (f.fort) await attends(0.5); }
       else if (f.t === 'vague') dit(`Vague en préparation : ${VAGUES[f.id].nom}`, false, false);
+      else if (f.t === 'lieu') { const q = P.interieurs[f.i], p = pions.get(f.h); if (p) suis(cl(Math.floor(p.ou.x), Math.floor(p.ou.z))); dit(f.n ? `${HEROS[f.h].nom} découvre ${q.en} : ${f.n} Éteint${f.n > 1 ? 's' : ''} !` : `${HEROS[f.h].nom} découvre ${q.en} : personne.`, true, false); await attends(0.9); }
       else if (f.t === 'evenement') { const v = EVENEMENTS[f.id]; if (f.quoi === 'annonce') continue; dit(f.quoi === 'debut' ? `${v.nom} : ${v.texte}` : `Fin de l’événement : ${v.nom}`, true, false); await attends(0.9); }
     }
     await Promise.all([...pions.values()].map((p) => p.occupe)); await attends(0.12);
@@ -187,6 +189,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   let feux: number[] = [], braise = 0;
   const etatLampes = LAMPES.map(() => false), panneaux: { el: HTMLElement; ou: V3 }[] = []; let entrees: { el: HTMLElement; ou: V3 }[] = [];
   LAMPES.forEach((q) => panneaux.push({ el: etiquette('lampe-morte', 'à rallumer'), ou: lieu(q.c, 2.35) })); CACHES.forEach((c) => panneaux.push({ el: etiquette('cache', '?'), ou: lieu(c, 1.15) }));
+  const lieux = P.noires.map(([x0, z0, x1, z1]) => { const q = { el: etiquette('lieu'), ou: new THREE.Vector3((x0 + x1 + 1) / 2, 1.5, (z0 + z1 + 1) / 2) }; panneaux.push(q); return q; });
   const barres = PORTES.map((b) => { const [x, z] = lieuBord(b), q = { el: etiquette('cache'), ou: new THREE.Vector3(x, 2, z) }; q.el.hidden = true; panneaux.push(q); return q; });
   /** Remet la scène exactement dans l'état des règles. */
   function synchro(E: Etat, actif: string | null = E.actif) {
@@ -194,6 +197,7 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     feux = E.feux.map((q) => q.c);
     for (const e of E.ennemis) { vus.add(e.n); const p = pions.get(e.n) ?? pion(e.n, e.t, e.c, e.pv); p.ou.copy(lieu(e.c, SOL)); p.pv = e.pv; ecritVie(p); } for (const p of [...pions.values()]) if (!vus.has(p.cle)) { pions.delete(p.cle); retire(p); }
     E.lampes.forEach((a, i) => { etatLampes[i] = a; lampes[i].oui.visible = a; lampes[i].non.visible = !a; lampes[i].non.rotation.z = E.cassees[i] ? 0.4 : 0; panneaux[i].el.hidden = a; panneaux[i].el.textContent = E.cassees[i] ? 'cassée' : 'à rallumer'; panneaux[i].el.classList.toggle('cassee', E.cassees[i]); }); E.caches.forEach((o, i) => { const e = panneaux[LAMPES.length + i].el; e.hidden = o.vu && !o.p.length; const b = E.cours.find((q) => q.cache === i && o.p.some((p) => q.pieces!.includes(p.n))); e.textContent = b ? `ballot, ${o.p.length} objet${o.p.length > 1 ? 's' : ''}` : o.vu ? `${o.p.length} objet${o.p.length > 1 ? 's' : ''}` : '?'; });
+    E.lieux.forEach((q, i) => { const e = lieux[i].el, n = niveauLieu(E, q); e.hidden = q.vu; e.className = e.className.replace(/ ?danger\d/, '') + (q.connu ? ` danger${n}` : ''); e.textContent = `${P.interieurs[i].nom} : ${q.connu ? INDICES[n] : 'inexploré' + (/^La |^L'(école)/.test(P.interieurs[i].nom) ? 'e' : '')}`; });
     E.decor.chutes.forEach((q) => { panneaux[q.i].el.hidden = true; }); void refait(E.decor); barres.forEach((q, i) => { const b = E.decor.barres.find((r) => r[0] === i); q.el.hidden = !b; if (b) q.el.textContent = `barricade ${b[1]}/6`; });
     for (const q of entrees) q.el.remove(); entrees = []; if (E.vague) { const n = new Map<number, number>(), bientot = E.vague.quand <= E.ronde; for (const q of E.vague.liste) n.set(q.par, (n.get(q.par) ?? 0) + 1); for (const [b, k] of n) for (const c of b < 0 ? CHEMINEES.filter((_, i) => !E.decor.bouchees.includes(i)) : [BOUCHES[b].c]) entrees.push({ el: etiquette(`vague-ici${bientot ? ' bientot' : ''}`, b < 0 ? 'par ici' : `${VAGUES[E.vague.id].nom} ×${k}`), ou: lieu(c, b < 0 ? 1.9 : 0.9) }); } peintCases(E);
   }
