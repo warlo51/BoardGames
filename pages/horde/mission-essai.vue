@@ -43,12 +43,16 @@
             <button :disabled="occupe" @click="lance50(choix50)">Recommencer avec ce défi</button>
           </details>
         </section>
+        <div v-else-if="sante"><small>ESCORTE {{ sante.mission+1 }} / 3</small>
+          <p>Un ennemi voisin en fin de ronde retire 1 PV au civil. Protéger annule cette perte pour la ronde.</p>
+          <p v-for="(n,id) in sante.blessures" :key="id">{{ HEROS[id].nom }} · {{ sante.soin===id ? 'Soigné au refuge' : '−'+n+' PV au départ' }}</p>
+        </div>
         <details v-else><summary>Règles et autres civils</summary>
           <p>Un ennemi voisin en fin de ronde retire 1 PV au civil. Protéger annule cette perte pour la ronde. Un héros voisin peut prendre le relais. Perdre le civil met fin à cet exercice.</p>
           <select aria-label="Civil du prochain essai" v-model="profil"><option v-for="(q,k) in CIVILS" :key="k" :value="k">{{ q.nom }} · {{ q.role }}</option></select>
           <button :disabled="occupe" @click="nouvelEssai(profil)">Recommencer avec {{ CIVILS[profil].nom }}</button>
         </details>
-        <small>{{ sauvegarde49 }}</small>
+        <small>{{ sante ? note51 : sauvegarde49 }}</small>
       </aside>
       <aside v-if="cible" class="cible" :aria-label="ENNEMIS[cible.t].nom">
         <div class="tableau"><img :src="lien(`ennemis/${cible.t}`)" alt="" :style="{ objectPosition: `50% ${HAUT[cible.t] ?? 12}%` }"><h2>{{ ENNEMIS[cible.t].nom }}</h2></div>
@@ -147,7 +151,8 @@
       <aside v-if="loupe && h && !glisse" class="loupe" :style="{ left: `${loupe.x}px`, bottom: `${loupe.y}px` }"><h3>{{ loupe.k.titre }}</h3><p class="rang">{{ loupe.k.genre }}</p><p v-for="t in loupe.k.textes" :key="t">{{ t }}</p><p class="prevu">{{ loupe.k.aide }}</p></aside>
     </template>
 
-    <section v-if="ecran !== 'jeu'" class="accueil">
+    <Infirmerie v-if="camp51 && sante" :s="sante" :lien="lien" :charge="charge51" :message="note51" @soin="choixSoin51" @partir="depart51()" @simulation="simulation51" @rejouer="rejoue51" @fermer="ferme51"/>
+    <section v-else-if="ecran !== 'jeu'" class="accueil">
       <div>
         <template v-if="ecran === 'fin' && V">
           <h1 v-if="V.escorte?.etat==='sauve'">{{ CIVILS[V.escorte.profil].nom }} est au refuge !</h1>
@@ -165,6 +170,7 @@
         <template v-else><h1>Mission d'essai des Éteints</h1><p>Trois actions par héros. La lumière aide à toucher et protège. Le bruit fait venir les Éteints.</p></template>
         <p v-if="chargement" class="charge" role="status">{{ chargement }}</p>
         <template v-else>
+          <button class="fort" @click="ouvre51">Infirmerie · Trois escortes</button>
           <button class="fort" @click="ouvre50">Jouer ou reprendre les défis facultatifs</button>
           <button class="fort" @click="ouvre49">Jouer ou reprendre l’escorte</button>
           <button v-if="reprise && ecran === 'debut'" class="fort grand" @click="reprend">Reprendre ma partie, ronde {{ reprise.E.ronde }}</button>
@@ -213,6 +219,8 @@
 <script setup lang="ts">
 // Mission d'essai (tâche 05) : la même partie avec trois actions fixes ou des dés d'équipe. Page séparée, le jeu en ligne ne change pas.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import Infirmerie from '~/components/Horde/Infirmerie.vue';
+import { exemple, choisirSoin, lancerEtape, bilanSante, simulerDefaite, relireSante, type SuiviSante } from '~/utils/horde/essai-mission/infirmerie';
 import CarteGlissee from '~/components/Horde/CarteGlissee.vue';
 import EvenementsVague from '~/components/Horde/EvenementsVague.vue';
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
@@ -362,6 +370,45 @@ function retourExercice() {
   exercice.value = false;
   history.replaceState(history.state, '', location.pathname + location.search);
 }
+const cle51='horde-infirmerie-v1';
+const sante=ref<SuiviSante|null>(null),camp51=ref(false),charge51=ref(''),note51=ref('');
+function sauver51(partie:Etat|null=null){
+  if(!sante.value)return;
+  try{
+    localStorage.setItem(cle51,JSON.stringify({version:1,suivi:sante.value,partie,secondes:partie?secondes.value:0}));
+    note51.value='Sauvegarde locale';
+  }catch{note51.value='Stockage indisponible';}
+}
+async function ouvre51(){
+  let r=null;
+  try{r=relireSante(localStorage.getItem(cle51)??'null');}catch{}
+  exercice.value=true;camp51.value=true;
+  sante.value=r?.suivi??exemple();
+  if(r?.partie)await depart51(r.partie,r.secondes);
+  else sauver51();
+}
+async function depart51(reprise?:Etat,t=0){
+  if(!sante.value||charge51.value)return;
+  charge51.value='Chargement…';
+  if(!await dresse('cour')){
+    note51.value='Erreur de chargement 3D. Réessayez.';
+    charge51.value='';return;
+  }
+  const partie=reprise??lancerEtape(sante.value);
+  if(partie){
+    menu.value=aide.value=false;annonce.value=arrivee.value=null;
+    await lance(partie,t);camp51.value=false;
+  }
+  charge51.value='';
+}
+function choixSoin51(id:string){if(sante.value){choisirSoin(sante.value,id);sauver51();}}
+function simulation51(){if(sante.value){simulerDefaite(sante.value);sauver51();}}
+function rejoue51(){sante.value=exemple();sauver51();}
+function ferme51(){
+  camp51.value=false;sante.value=null;exercice.value=false;
+  ecran.value='debut';E=null;V.value=null;chargement.value='';
+  if(location.hash==='#infirmerie')history.replaceState(history.state,'',location.href.split('#')[0]);
+}
 const cle50='horde-defis-v1', choix50=ref<MissionBonus>('fournil');
 const suivi=computed(()=>V.value?.bonus ? suiviBonus(V.value):null);
 async function lance50(id:MissionBonus){
@@ -411,7 +458,7 @@ async function ouvre49(){
   }
   return nouvelEssai('enfant');
 }
-const garde = () => { if (exercice.value && E?.escorte) return memorise49(E); if (exercice.value) return; try { if (E && !E.fin) localStorage.setItem(CLE, JSON.stringify({ E, s: secondes.value })); else localStorage.removeItem(CLE); } catch { /* stockage refusé */ } };
+const garde = () => { if (sante.value && E) return sauver51(E); if (exercice.value && E?.escorte) return memorise49(E); if (exercice.value) return; try { if (E && !E.fin) localStorage.setItem(CLE, JSON.stringify({ E, s: secondes.value })); else localStorage.removeItem(CLE); } catch { /* stockage refusé */ } };
 /** Cases en couleur : avancer, attaquer, aider, selon ce que le joueur vise. */
 function propose() {
   const m = glisse.value ? glisse.value.k.vers!.cases() : new Map<number, number>(), S = V.value, q = h.value; if (!glisse.value && S && q && !occupe.value && !S.jet) {
@@ -424,7 +471,12 @@ async function agir(f: (E: Etat) => Fait[]) {
   if (!E || occupe.value) return; occupe.value = true; loupe.value = null; vise.value = null; survolBruit.value = 0; const avant = E.heros.map(niveau), F = f(E), monte = E.heros.filter((q, i) => niveau(q) > avant[i]); garde(); if (V.value!.jet) V.value = { ...V.value!, jet: null }; scene.value!.propose(new Map()); scene.value!.previens(null);
   try { await scene.value!.joue(F, E); } catch (e) { console.error(e); } if (parti || !E) return; occupe.value = false; montre(); const t = F.find((x): x is Extract<Fait, { t: 'trouve' }> => x.t === 'trouve'); if (t) trouve.value = t; const g = monte.filter((q) => q.voie).map((q) => `${HEROS[q.id].nom}, niveau ${niveau(q)} : ${donsDe(q)[niveau(q) - 2][0]}`); if (g.length) { annonce.value = { texte: g.join('. '), phase: false }; clearTimeout(efface); efface = setTimeout(() => { annonce.value = null; }, 4500); } if (cibleN.value !== null && !cible.value) cibleN.value = null; if (E.fin) finit(); else if (!E.actif) { const l = E.heros.filter((q) => !q.joue && debout(q)); if (l.length === 1) prend(l[0].id); }
 }
-function finit() { clearInterval(horloge); if (exercice.value) { retourExercice(); ecran.value = 'fin'; return; } bilans.value = [{ mode: E!.plateau, n: E!.heros.length, gagne: E!.fin === 'gagne', rondes: E!.ronde, s: Math.round(secondes.value) }, ...bilans.value].slice(0, 12); try { localStorage.setItem(CLE_BILAN, JSON.stringify(bilans.value)); } catch { /* stockage refusé */ } garde(); reprise.value = null; setTimeout(() => { if (!parti) ecran.value = 'fin'; }, 1200); }
+function finit() { clearInterval(horloge);
+  if(sante.value && E){
+    bilanSante(sante.value,E);sauver51();
+    ecran.value='fin';camp51.value=true;return;
+  }
+  if (exercice.value) { retourExercice(); ecran.value = 'fin'; return; } bilans.value = [{ mode: E!.plateau, n: E!.heros.length, gagne: E!.fin === 'gagne', rondes: E!.ronde, s: Math.round(secondes.value) }, ...bilans.value].slice(0, 12); try { localStorage.setItem(CLE_BILAN, JSON.stringify(bilans.value)); } catch { /* stockage refusé */ } garde(); reprise.value = null; setTimeout(() => { if (!parti) ecran.value = 'fin'; }, 1200); }
 const prend = (id: string) => { if (!E || occupe.value || !choisit(E, id)) return; vise.value = null; sac.value = false; survolBruit.value = 0; montre(); scene.value!.suis(h.value!.c); };
 const frappe = () => { const n = cibleN.value; if (n !== null) void agir((S) => attaque(S, S.actif!, n)); };
 const lancePouvoir = () => { if (P.value!.type === 'direct') return void agir((S) => pouvoir(S, S.actif!)); vise.value = vise.value === 'pouvoir' ? null : 'pouvoir'; propose(); };
@@ -455,13 +507,15 @@ function regleGrille(oui: boolean) { grille.value = oui; scene.value?.quadrille(
 async function lance(e: Etat, s: number) { if (!await dresse(e.plateau)) return; installe(e); E = e; secondes.value = s; scene.value!.vide(); occupe.value = false; vise.value = null; cibleN.value = null; sac.value = false; trouve.value = null; ecran.value = 'jeu'; montre(); setTimeout(() => { if (!parti) scene.value?.recentre(E?.heros.find(debout)?.c); }, 80); /* une fois les panneaux en place */ garde(); clearInterval(horloge); horloge = setInterval(() => { if (!document.hidden && !aide.value) secondes.value++; }, 1000); }
 const commence = async (nom: NomPlateau, graine?: number) => { const ids = E && graine !== undefined ? E.heros.map((q) => q.id) : Object.keys(HEROS).filter((id) => equipe.value.includes(id)); if (await dresse(nom)) await lance(nouvelle(nom, ids, graine ?? Math.floor(Math.random() * 1e9), PALIERS[depart.value - 1], graine !== undefined && E ? E.difficulte : difficulte.value), 0); };
 const reprend = () => { const r = reprise.value!; reprise.value = null; lance(r.E, r.s); };
-const quitte = () => { clearInterval(horloge);
+const quitte = () => { if(sante.value && occupe.value)return;clearInterval(horloge);
+  if(sante.value){sauver51(E);ferme51();return;}
   if (exercice.value) retourExercice(); else if (E && !E.fin) reprise.value = { E: JSON.parse(JSON.stringify(E)), s: secondes.value }; E = null; occupe.value = false; annonce.value = null; arrivee.value = null; ecran.value = 'debut'; };
 onMounted(async () => {
   try { grille.value = localStorage.getItem('horde-quadrillage') === '1'; } catch { /* stockage refusé */ }
   try { bilans.value = JSON.parse(localStorage.getItem(CLE_BILAN) ?? '[]'); const r = JSON.parse(localStorage.getItem(CLE) ?? 'null'); if (r?.E?.heros && r.E.plateau in PLATEAUX && r.E.feux && r.E.halos && r.E.difficulte && r.E.cours && r.E.lieux) reprise.value = r; } catch { /* rien à reprendre */ }
   try { vus.value = JSON.parse(localStorage.getItem('horde-essai-conseils') ?? '[]'); } catch { /* aucun conseil lu */ }
   // Démonstration isolée, sans toucher à la partie en cours ni aux bilans.
+  if (location.hash === '#infirmerie') return ouvre51();
   if (location.hash === '#defis') return ouvre50();
   if (location.hash === '#escorte') return ouvre49();
   if (location.hash === '#engagement') {
