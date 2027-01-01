@@ -6,12 +6,20 @@ export const ambiances={
 } as const
 export type Ambiance=keyof typeof ambiances
 export type VueLab='A'|'AB'|'B'
-export type Effets={ombres:boolean;halo:boolean;couleurs:boolean;vignette:boolean;exposition:number;courbe:'aces'|'agx';srgb:boolean;ambiance:Ambiance;ibl:number}
+export const styles={
+ actuel:{nom:'ACES actuel',courbe:'aces',sat:1,contraste:1,gain:1},
+ vif:{nom:'ACES amélioré',courbe:'aces',sat:1.18,contraste:1.09,gain:1.035},
+ agx:{nom:'AgX corrigé',courbe:'agx',sat:1.58,contraste:1.22,gain:1.12},
+ peint:{nom:'Figurines peintes',courbe:'aces',sat:1,contraste:1,gain:1}
+} as const
+export type Style=keyof typeof styles
+export type Effets={style:Style;ombres:boolean;halo:boolean;couleurs:boolean;vignette:boolean;exposition:number;courbe:'aces'|'agx';srgb:boolean;ambiance:Ambiance;ibl:number}
 export type Trame={temps:number;largeur:number;hauteur:number;appels:number;triangles:number;textures:number;camera:number[]}
 export type Labo={mode:VueLab;separation:number;effets:Effets;verrou:boolean;trame:(t:Trame)=>void}
-export const reference=():Effets=>({ombres:true,halo:true,couleurs:true,vignette:true,exposition:1.2,courbe:'aces',srgb:false,ambiance:'cour',ibl:.55})
+export const reference=():Effets=>({style:'actuel',ombres:true,halo:true,couleurs:true,vignette:true,exposition:1.2,courbe:'aces',srgb:false,ambiance:'cour',ibl:.55})
 export const brut=():Effets=>({...reference(),ombres:false,halo:false,couleurs:false,vignette:false,exposition:1.2})
-export const proposition=():Effets=>({...reference(),courbe:'agx'})
+export const profil=(style:Style)=>({style,courbe:styles[style].courbe})
+export const proposition=():Effets=>({...reference(),...profil('peint')})
 export const ordre=['A','B','B','A'] as const
 export function resume(ms:number[]){
  if(!ms.length || ms.some(t=>!Number.isFinite(t)||t<=0))throw Error('Échantillon invalide')

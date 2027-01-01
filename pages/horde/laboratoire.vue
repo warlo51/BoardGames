@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref,onMounted,onBeforeUnmount,reactive,shallowRef,watch} from 'vue'
-import {reference,brut,proposition,ambiances,ordre,resume,type Trame,type Labo,type VueLab} from '~/utils/horde/labo'
+import {reference,brut,styles,profil,proposition,ambiances,ordre,resume,type Trame,type Labo,type VueLab} from '~/utils/horde/labo'
 import {nouvelle,libre,X,Z,installe} from '~/utils/horde/essai-mission/regles'
 import type {creerScene} from '~/utils/horde/essai-mission/scene'
 useHead({title:'Les Éteints · Laboratoire graphique',meta:[{name:'robots',content:'noindex'}]})
@@ -20,7 +20,7 @@ let series:Record<Cote,number[]>={A:[],B:[]},stats:Partial<Record<Cote,Trame>>={
 function cle(t:Trame){return [t.largeur,t.hauteur,...t.camera.map(n=>n.toFixed(5))].join('/')}
 function rapport(){
   const ligne=(id:Cote)=>({...resume(series[id]),appels:stats[id]!.appels,triangles:stats[id]!.triangles,textures:stats[id]!.textures})
-  return {version:'54.1',base:'5874d2c',lumiereB:{...ambiances[reg.ambiance],ibl:reg.ibl},date:new Date().toISOString(),plateau:'cour',graine:53,figurines:scene?.pions.size,vue:vues[vue.value],camera:stats.A!.camera,largeur:stats.A!.largeur,hauteur:stats.A!.hauteur,ratio:window.devicePixelRatio,ordre,reference:reference(),essai:{...reg},A:ligne('A'),B:ligne('B'),intervallesMs:series}
+  return {version:'54.2',base:'47c31ea',profilB:styles[reg.style],lumiereB:{...ambiances[reg.ambiance],ibl:reg.ibl},date:new Date().toISOString(),plateau:'cour',graine:53,figurines:scene?.pions.size,vue:vues[vue.value],camera:stats.A!.camera,largeur:stats.A!.largeur,hauteur:stats.A!.hauteur,ratio:window.devicePixelRatio,ordre,reference:reference(),essai:{...reg},A:ligne('A'),B:ligne('B'),intervallesMs:series}
 }
 function trame(t:Trame){
   courant=t
@@ -57,7 +57,7 @@ function mesurer(){
 }
 function exporte(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(resultats.value,null,2)],{type:'application/json'}))
- a.download='Horde-54-mesures.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ a.download='Horde-54-v2-mesures.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 watch([mode,coupe],()=>{if(etape.value<0){labo.mode=mode.value;labo.separation=coupe.value/100}})
 watch(reg,()=>{resultats.value=undefined;if(mode.value==='A')mode.value='AB'})
@@ -102,7 +102,7 @@ onBeforeUnmount(()=>{parti=true;scene?.detruire();document.removeEventListener('
 </script>
 <template>
 <main class="lab" :class="{pret:!etat}">
-  <header><div><b>✦ &nbsp; LES ÉTEINTS</b> <span> / </span> Laboratoire graphique</div><small>54 &nbsp; · &nbsp; WEBGL 2</small></header>
+  <header><div><b>✦ &nbsp; LES ÉTEINTS</b> <span> / </span> Laboratoire graphique</div><small>54.2 &nbsp; · &nbsp; WEBGL 2</small></header>
   <div class="zone">
     <section class="cadre">
       <div class="rendu">
@@ -110,7 +110,7 @@ onBeforeUnmount(()=>{parti=true;scene?.detruire();document.removeEventListener('
         <div v-if="etat" class="attente">{{ etat }}</div>
         <template v-else-if="etape<0">
           <span v-if="mode!=='B'" class="badge a">A &nbsp; ACES</span>
-          <span v-if="mode!=='A'" class="badge b">B &nbsp; {{ reg.courbe==='agx'?'AgX':'ACES' }}</span>
+          <span v-if="mode!=='A'" class="badge b">B &nbsp; {{ styles[reg.style].nom }}</span>
           <div v-if="mode==='AB'" class="separe" @pointerdown="glisse" @pointermove="glisse" :style="{left:coupe+'%'}"><i>‹ ›</i></div>
           <input v-if="mode==='AB'" class="curseur" type="range" min="0" max="100" v-model.number="coupe" aria-label="Séparation des rendus">
         </template>
@@ -128,16 +128,18 @@ onBeforeUnmount(()=>{parti=true;scene?.detruire();document.removeEventListener('
         <small>02 &nbsp; / &nbsp; COMPARAISON</small>
         <nav><button v-for="m in modes" :key="m" :aria-pressed="mode===m" @click="mode=m">{{m==='AB'?'A | B':m==='A'?'A seul':'B seul'}}</button></nav>
         <div class="ligne titre"><strong>Réglages B</strong><button class="texte" @click="Object.assign(reg,reference())">Copier A</button><button class="texte" @click="Object.assign(reg,brut())">Sans effets</button></div>
-        <label>Courbe<select aria-label="Courbe" v-model="reg.courbe"><option value="aces">ACES actuelle</option><option value="agx">AgX</option></select></label>
+        <div class="styles"><button v-for="(style,id) in styles" :key="id" :aria-pressed="reg.style===id" @click="Object.assign(reg,profil(id))">{{ style.nom }}</button></div>
+        <details><summary>Lumière et reflets</summary>
         <label>Lumière<select aria-label="Lumière" v-model="reg.ambiance" @change="reg.ibl=ambiances[reg.ambiance].ibl"><option v-for="(a,id) in ambiances" :value="id">{{ a.nom }}</option></select></label>
         <label for="ibl">Reflets ambiants · IBL <b>× {{ reg.ibl.toFixed(2) }}</b></label>
         <input id="ibl" class="expo" type="range" min="0" max="1.6" step=".01" v-model.number="reg.ibl">
         <label>Sortie sRGB exacte<input type="checkbox" v-model="reg.srgb"></label>
+        </details>
         <details><summary>Effets et exposition</summary>
         <label v-for="[k,nom] in effets" :key="k">{{ nom }}<input type="checkbox" v-model="reg[k]"></label>
         <label>Exposition <b>× {{ reg.exposition.toFixed(2) }}</b></label><input class="expo" type="range" aria-label="Exposition B" v-model.number="reg.exposition" min=".5" max="2" step=".05">
         </details>
-        <p v-if="mode==='AB' && (reg.ambiance!=='cour'||reg.ibl!==.55)">Deux éclairages calculés en vue divisée. Utilisez la mesure pour comparer les performances.</p>
+        <p v-if="mode==='AB' && (reg.style==='peint'||reg.ambiance!=='cour'||reg.ibl!==.55)">La vue divisée calcule deux images. Mesurez A et B pour comparer les performances.</p>
       </fieldset>
       <hr>
       <small>03 &nbsp; / &nbsp; PERFORMANCES</small>
@@ -179,6 +181,10 @@ h1{font-size:26px;margin:6px 0 13px;color:#ffefcf}hr{border:none;border-top:1px 
 button,select{font:600 15px Saira,system-ui;border-radius:6px;color:#eee8db;background:#21323f;border:1px solid #466071;padding:8px 10px;cursor:pointer}
 select{flex:1;min-width:0}button:hover,select:hover{border-color:var(--or)}button:disabled,select:disabled{cursor:default}
 label{min-height:33px;cursor:pointer}label input{width:18px;height:18px;accent-color:var(--cyan)}.ligne+label{margin-top:7px}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.styles button{padding:9px 2px;font-size:14px}
+.styles button[aria-pressed=true]{color:#102328;background:var(--cyan);border-color:var(--cyan)}
+@media(max-width:510px){.badge{font-size:12px;padding:4px 6px}.a{left:6px}.b{right:6px}}
 nav{margin:9px 0 12px;gap:4px}nav button{flex:1}nav [aria-pressed=true],.action{color:#261e14;background:var(--or);border-color:#f6c074}
 .texte{color:var(--cyan);padding:3px 0;border:none;background:none;font-weight:400}.texte:hover{text-decoration:underline}
 .expo,.action,.export,progress{width:100%;accent-color:var(--cyan);margin:0}.action,.export,progress{margin-top:12px}.action{font-size:17px}

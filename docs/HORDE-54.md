@@ -24,3 +24,18 @@ Ces profils sont des essais. Aucune direction artistique validée. En vue divis�
 ## Vérifications
 
 Tests tsx 53 et 54, TypeScript strict de labo.ts et compilation Vite réussis. Fichier autonome chargé sous Chromium logiciel, contrôle de la vue divisée, des valeurs IBL des profils, de l’annulation par redimensionnement, de la grande vague et du JSON ABBA Feu de forge AgX sRGB à 0,72. Pics de 209 appels de chaque côté en mesure à 590 × 426. ZIP vérifié après décompression. Restent la validation M1 Pro et le contrôle Nuxt après réunion des branches.
+
+## Révision 54.2 · quatre rendus
+
+Retour de Maxime sur la 54.1 du 01/01/2027, AgX brut semble terne. Continuer dans BoardGames-54 sur la base 47c31ea. La version 54.2 remplace la sélection de courbe du labo par quatre styles B et conserve les ambiances. Le témoin A reste fixe. Ouvrir Horde-54-v2.html après extraction. Démarrage en vue divisée sur Figurines peintes. Copier A réinitialise tous les réglages. Cliquer sur un style conserve la lumière, l’exposition, le transfert et les effets choisis. Pour une comparaison à paramètres identiques, garder Cour actuelle et les réglages initiaux.
+
+| Style B | Courbe | Saturation relative | Contraste | Gain |
+|---|---|---:|---:|---:|
+| ACES actuel | ACES du jeu | 1 | 1 | 1 |
+| ACES amélioré | ACES du jeu | 1,18 | 1,09 | 1,035 |
+| AgX corrigé | AgX | 1,58 | 1,22 | 1,12 |
+| Figurines peintes | ACES du jeu | 1 | 1 | 1 |
+
+Les corrections globales des styles amélioré et corrigé utilisent une courbe en S et limitent la saturation pour rester dans les couleurs affichables. Pour le style peint, preparePeinture dans scene.ts agit directement sur le matériau des corps. Saturation locale 1,28, ombres bleutées, lumière chaude, liseré directionnel (0,41 / 0,30 / 0,16). Les accessoires séparés, socles et décors gardent leur matériau. En vue divisée le style peint exige deux rendus pour isoler les halos. Mesurer via ABBA en plein cadre. Le JSON 54.2 contient profilB, essai.style et les réglages de lumière. L’identifiant peint renvoie au shader de cette révision. Aucun choix définitif avant validation visuelle par Maxime.
+
+Vérifications 54.2 effectuées sous Chromium logiciel sur le fichier autonome. Quatre vues à cadrage fixe, 30 figurines et export JSON contrôlé séparément à horloge normale. Tests tsx, contrôle strict de labo.ts, compilation Vite et intégrité du ZIP validés. Tests Nuxt et M1 Pro à faire.

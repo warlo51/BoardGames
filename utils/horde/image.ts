@@ -1,3 +1,4 @@
+import {styles} from './labo'
 import type { Labo } from './labo';
 // Image finale du style « figurine peinte » : ombres de contact, halo des lumières, couleurs. Partagée par la cour et la bibliothèque.
 import * as THREE from 'three';
@@ -18,6 +19,7 @@ export function imageFinale(rendu: THREE.WebGLRenderer, scene: THREE.Scene, came
   // AgX de Three.js en linéaire. Exposition du renderer fixée à 1, réglage par pixel.
   const essai = labo ? passe(`
     #include <tonemapping_pars_fragment>
+    uniform vec3 correction;
     uniform bool agx, srgb;
     uniform vec4 effets;
     uniform float seuil, exposition;
@@ -36,12 +38,25 @@ export function imageFinale(rendu: THREE.WebGLRenderer, scene: THREE.Scene, came
         k=mix(vec3(lum),k,.93);
         k=mix(k,k*vec3(.86,1.02,1.12),(1.-smoothstep(0.,.45,lum))*.6);
       }
+      if(test && correction.x>1.){
+        // Réglage en espace perceptuel puis retour en linéaire avant la sortie.
+        vec3 rgb=sqrt(max(k,vec3(0.)));
+        float y=dot(rgb,vec3(.2126,.7152,.0722));
+        float ton=clamp(y*correction.z,0.,1.);
+        ton+=4.*(correction.y-1.)*ton*(1.-ton)*(ton-.5);
+        vec3 teinte=(rgb-y)*correction.x;
+        float pic=max(max(teinte.r,teinte.g),teinte.b);
+        float creux=min(min(teinte.r,teinte.g),teinte.b);
+        float marge=min((1.-ton)/max(pic,.0001),ton/max(-creux,.0001));
+        rgb=ton+teinte*min(1.,marge);
+        k=rgb*rgb;
+      }
       vec2 q=v-.5;
       if(f.w>.5) k*=1.-dot(q,q)*1.05;
       gl_FragColor=test && srgb ? sRGBTransferOETF(vec4(k,1.)) : vec4(pow(k,vec3(1./2.2)),1.);
     }`) : null;
   const poids=new THREE.Vector4();
-  if(essai)essai.uniforms={...u,agx:{value:false},srgb:{value:false},effets:{value:poids},seuil:{value:.5},exposition:{value:1.2}};
+  if(essai)essai.uniforms={...u,correction:{value:new THREE.Vector3()},agx:{value:false},srgb:{value:false},effets:{value:poids},seuil:{value:.5},exposition:{value:1.2}};
   const tire = (m: THREE.Material, c: THREE.WebGLRenderTarget | null) => { ecran.material = m; rendu.setRenderTarget(c); rendu.render(ecran, orth); };
   return {
     /** Taille du calcul de l'image : elle peut être plus petite que la toile, le résultat est alors agrandi. */
@@ -52,6 +67,8 @@ export function imageFinale(rendu: THREE.WebGLRenderer, scene: THREE.Scene, came
       u.o.value=doux.texture;
       if(essai&&labo){
         const e=labo.effets;
+        const style=styles[e.style];
+        essai.uniforms.correction.value.set(style.sat,style.contraste,style.gain);
         poids.set(+e.ombres,+e.halo,+e.couleurs,+e.vignette);
         essai.uniforms.agx.value=e.courbe==='agx';
         essai.uniforms.srgb.value=e.srgb;

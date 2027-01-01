@@ -86,9 +86,33 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
   const attirail = creerAttirail(ch, halo);
   const tournee = (p: [number, number][]) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 40), pied = tournee([[0.40, 0], [0.415, 0.012], [0.415, 0.038], [0.40, 0.05], [0.375, 0.054]]), anneau = tournee([[0.376, 0.05], [0.372, 0.082], [0.36, 0.094], [0.345, 0.096]]), plat = tournee([[0.346, 0.096], [0.335, 0.108], [0.322, 0.108], [0.314, 0.098], [0, 0.098]]), gris = new THREE.MeshStandardMaterial({ color: '#4b4f52', roughness: 0.62, metalness: 0.35 }), dessus = new THREE.MeshStandardMaterial({ color: '#57534c', roughness: 0.95 });
   const etiquette = (classe: string, texte = '') => { const e = document.createElement('div'); e.className = classe; e.textContent = texte; calque.append(e); return e; };
+  // Uniquement dans le labo. Le sol, les accessoires et les socles restent inchangés.
+  const peintureLabo={value:false};
+  function preparePeinture(m:THREE.MeshStandardMaterial){
+    const avant=m.onBeforeCompile.bind(m), cle=m.customProgramCacheKey();
+    m.customProgramCacheKey=()=>cle+'-peinture54';
+    m.onBeforeCompile=(shader,renderer)=>{
+      avant(shader,renderer);
+      shader.uniforms.uPeinture=peintureLabo;
+      shader.fragmentShader='uniform bool uPeinture;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        if(uPeinture){
+          vec3 n=normalize(normal);
+          float angle=clamp(dot(n,normalize(vViewPosition)),0.,1.);
+          float bord=pow(1.-angle,3.)*smoothstep(-.45,.65,n.y-.5*n.x);
+          float plan=dot(n,normalize(vec3(-.6,.8,.42)));
+          float lumiere=smoothstep(-.15,.66,plan);
+          float gris=dot(outgoingLight,vec3(.2126,.7152,.0722));
+          vec3 pigment=max(mix(vec3(gris),outgoingLight,1.28),vec3(0.));
+          vec3 glacis=mix(vec3(.83,.88,1.09),vec3(1.38,1.22,1.07),lumiere);
+          outgoingLight=pigment*glacis+vec3(.006,.006,.013)*(1.-lumiere)
+            +vec3(.41,.30,.16)*bord+.12*diffuseColor.rgb*smoothstep(.72,.96,plan);
+        }
+        #include <opaque_fragment>`);
+    };
+  }
   function pion(cle: string | number, id: string, c: number, pv: number): Pion {
     const o = clone(modeles.get(id)!), h = id in HEROS, vole = id === 'nuee'; let corps!: THREE.SkinnedMesh; o.traverse((q: any) => { if (q.isMesh) corps = q; }); const u = reglagePeau(), brut = corps.material as THREE.MeshStandardMaterial; if (h) u.bord.value.set(4, 1.8, 0.4);
-    const normal = peau(brut, true, u, false, vole), efface = peau(brut, true, u, true, vole); if (vole) corps.geometry = enEssaim(corps.geometry); corps.material = normal; corps.castShadow = corps.receiveShadow = true; const infos = corps.userData as Infos & { lueurs?: { os: string; p: C3 }[] }; corps.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, infos.taille / 2, 0), infos.taille * 0.62 + 0.5);
+    const normal = peau(brut, true, u, false, vole), efface = peau(brut, true, u, true, vole); if (vole) corps.geometry = enEssaim(corps.geometry); if(labo)preparePeinture(normal); corps.material = normal; corps.castShadow = corps.receiveShadow = true; const infos = corps.userData as Infos & { lueurs?: { os: string; p: C3 }[] }; corps.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, infos.taille / 2, 0), infos.taille * 0.62 + 0.5);
     o.scale.setScalar(K); const f = FICHES[id], a = new Acteur(o, infos, f.allure, f.garde); a.pied(DESSUS); const lueurs: THREE.Sprite[] = []; for (const l of infos.lueurs ?? []) { const s = new THREE.Sprite(halo.clone()); s.material.color.set(h ? '#ffb45a' : '#6a35ff').multiplyScalar(1.6); s.position.set(...l.p); s.scale.setScalar(0.34); o.getObjectByName(l.os)?.add(s); lueurs.push(s); }
     const couleur = h ? '#e8a531' : '#4b2a9c', bande = new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.4, metalness: 0.2, emissive: couleur, emissiveIntensity: 0.1 }), socle = new THREE.Group(); for (const [x, y] of [[pied, gris], [anneau, bande], [plat, dessus]] as const) { const q = new THREE.Mesh(x, y); q.castShadow = q.receiveShadow = true; socle.add(q); }
     const g = new THREE.Group(), ou = new THREE.Vector3(X(c) + 0.5, SOL, Z(c) + 0.5); g.add(o, socle); g.position.copy(ou); scene.add(g); const el = etiquette(`vie ${h ? 'heros' : 'ennemi'}`), tour = h ? 0 : Math.atan2(L / 2 - ou.x, H / 2 - ou.z);
@@ -265,10 +289,13 @@ export async function creerScene(toile: HTMLCanvasElement, calque: HTMLElement, 
     if(labo)rendu.info.reset();
     if(labo){
       const {ambiance,ibl}=labo.effets;
-      const double=labo.mode==='AB' && (ambiance!=='cour'||ibl!==ambiances.cour.ibl);
+      const peint=labo.effets.style==='peint';
+      peintureLabo.value=false;
+      const double=labo.mode==='AB' && (peint||ambiance!=='cour'||ibl!==ambiances.cour.ibl);
       if(labo.mode!=='B')eclaire('cour',ambiances.cour.ibl);
       if(double)final.rend('A');
       if(double||labo.mode==='B')eclaire(ambiance,ibl);
+      peintureLabo.value=peint && labo.mode!=='A';
       final.rend(double?'B':undefined);
     }else final.rend();
     if(labo){
