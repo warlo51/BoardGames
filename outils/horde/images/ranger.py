@@ -1,7 +1,7 @@
 """Horde, « Les Éteints » : range les 66 images 101 à 166 dans public/horde/eteints (webp), sans toucher à public/horde/img.
   python3 ranger.py <dossier des originaux> [numéros…]     demande Pillow, numpy, scipy
 planches 101-116 : <id>-pied (vue de face détourée), <id>-buste (buste détouré), <id>-visage (vignette carrée)
-armes 117-122 : détourées + mini ; illustrations 123-138 et objets 139-160 : allégés ; cadres 161-166 : magenta transparent + cadres.json
+armes 117-122 : détourées + mini ; illustrations 123-138 et objets 139-160 et 301-324 (cartes à usage unique) : allégés ; cadres 161-166 : magenta transparent + cadres.json
 """
 import glob, json, os, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -105,7 +105,7 @@ def traite(p):
         return num, nom, len(vues)
     if num <= 138:
         ecrit(im, f"{'heros' if num <= 128 else 'ennemis'}/{nom}", 1200, 80); return num, nom, 1
-    if num <= 160:
+    if num <= 160 or 301 <= num <= 324:
         ecrit(im.copy(), f'objets/{nom}', 640); ecrit(im, f'objets/{nom}-mini', 160); return num, nom, 1
     f = a.astype(int); magenta = np.sqrt(((f - [255, 0, 255]) ** 2).sum(-1)) < 130
     l, n = N.label(magenta); t = N.sum(magenta, l, range(n + 1))
@@ -127,12 +127,12 @@ def traite(p):
 
 if __name__ == '__main__':
     veut = set(sys.argv[2:])
-    f = [p for p in sorted(glob.glob(os.path.join(sys.argv[1], '1*'))) if not veut or os.path.basename(p)[:3] in veut]
+    f = [p for p in sorted(glob.glob(os.path.join(sys.argv[1], '[13]*'))) if not veut or os.path.basename(p)[:3] in veut]
     cadres = {}
     with ProcessPoolExecutor() as ex:
         for num, nom, x in ex.map(traite, f):
             print(num, nom, x)
             if num >= 161: cadres[nom] = x
-    if len(cadres) == 6:
-        lignes = [f' "{k}": {json.dumps(v)}' for k, v in cadres.items()]
-        open(os.path.join(ICI, '../../../utils/horde/cadres.json'), 'w').write('{\n' + ',\n'.join(lignes) + '\n}\n')
+    if cadres:
+        chemin = os.path.join(ICI, '../../../utils/horde/cadres.json'); tous = {**json.load(open(chemin)), **cadres}
+        open(chemin, 'w').write('{\n' + ',\n'.join(f' "{k}": {json.dumps(v)}' for k, v in tous.items()) + '\n}\n')

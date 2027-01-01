@@ -2428,5 +2428,221 @@
   "etat": "intact",
   "cases": "1 x 1",
   "texte": "Petite chapelle de rue : niche de pierre, statuette et dizaines de bougies allumées."
+ },
+ {
+  "id": "unique-grenade-braise",
+  "nom": "Grenade de braise",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Boule de terre cuite fendue, cerclée de deux bandes de fer, braises dans les fissures et mèche de corde allumée."
+ },
+ {
+  "id": "unique-ampoule-crue",
+  "nom": "Ampoule de crue",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Grosse ampoule de verre turquoise scellée à la cire, une vague enroulée à l'intérieur."
+ },
+ {
+  "id": "unique-bourrasque-bouteille",
+  "nom": "Bourrasque en bouteille",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Bouteille trapue de verre pâle, bouchon tenu par du fil de fer, un tourbillon blanc enfermé dedans."
+ },
+ {
+  "id": "unique-graine-roc",
+  "nom": "Graine de roc",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Gros noyau de pierre brune ligoté de ficelle, qui s'ouvre sur trois pointes de roche aux veines vertes."
+ },
+ {
+  "id": "unique-clous-toiture",
+  "nom": "Clous de toiture",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Poignée de très gros clous tordus et soudés en étoile, liés par un chiffon huileux."
+ },
+ {
+  "id": "unique-petard-foire",
+  "nom": "Pétard de foire",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Gros pétard de carton rayé rouge et crème, ceinturé de ficelle, mèche qui crache des étincelles."
+ },
+ {
+  "id": "unique-tisane-tilleul",
+  "nom": "Tisane de tilleul",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Petite gourde de cuivre cabossée, bouchon de liège, brins de tilleul séchés au col, vapeur dorée."
+ },
+ {
+  "id": "unique-pansement-toile",
+  "nom": "Pansement de toile",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Rouleau épais de toile écrue, épingle de laiton et pastille de cire dorée qui luit au centre."
+ },
+ {
+  "id": "unique-etincelle-coeur",
+  "nom": "Étincelle de cœur",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Petite cage de laiton en forme de goutte, entrouverte, une flamme crème prête à en sortir."
+ },
+ {
+  "id": "unique-pain-epices",
+  "nom": "Pain d'épices partagé",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Gros pain d'épices brun cassé en deux, glacé de miel luisant, posé dans un linge noué."
+ },
+ {
+  "id": "unique-craie-veilleur",
+  "nom": "Craie de veilleur",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Gros bâton de craie ivoire enveloppé de cuir, poudre lumineuse qui tombe de la pointe."
+ },
+ {
+  "id": "unique-parapluie-fer",
+  "nom": "Parapluie de fer",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Vieux parapluie fermé aux baleines de fer et à la toile de cuir rapiécée, poignée de bois courbe."
+ },
+ {
+  "id": "unique-flacon-brume",
+  "nom": "Flacon de brume",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Flacon plat de verre fumé, bouchon d'argent terni, une brume pâle qui déborde et coule."
+ },
+ {
+  "id": "unique-ressorts-galoche",
+  "nom": "Ressorts de galoche",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Grosse semelle de bois ferrée, deux énormes ressorts vissés dessous, lanières de cuir épaisses."
+ },
+ {
+  "id": "unique-cafe-nuit",
+  "nom": "Café de nuit",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Petite cafetière de fer émaillé bleu nuit, écaillée, couvercle attaché par un fil, café fumant au bec."
+ },
+ {
+  "id": "unique-sifflet-rappel",
+  "nom": "Sifflet de rappel",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Gros sifflet de laiton à deux tubes, cordon de cuir tressé, petites ondes ambre à la sortie."
+ },
+ {
+  "id": "unique-passe-partout",
+  "nom": "Passe-partout",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Trousseau de trois grosses clés de fer sur un anneau de laiton, l'une rafistolée au fil de cuivre."
+ },
+ {
+  "id": "unique-fusee-detresse",
+  "nom": "Fusée de détresse",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Tube de laiton trapu à poignée de bois, une étoile ambre éclatante sort de la gueule."
+ },
+ {
+  "id": "unique-meche-eternelle",
+  "nom": "Mèche éternelle",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Grosse mèche tressée roulée en spirale dans une coupelle de laiton, flamme crème parfaitement droite."
+ },
+ {
+  "id": "unique-eponge-suie",
+  "nom": "Éponge à suie",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Grosse éponge beige serrée dans une pince de cuivre, une moitié gorgée de suie noire qui s'égoutte."
+ },
+ {
+  "id": "unique-plume-muette",
+  "nom": "Plume muette",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Grande plume de chouette crème et brune, tige entourée de feutre et de laiton, un grelot sans battant au bout."
+ },
+ {
+  "id": "unique-sablier-fele",
+  "nom": "Sablier fêlé",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Sablier trapu en bois et laiton, verre fêlé réparé à la cire, sable ambre arrêté en pleine chute."
+ },
+ {
+  "id": "unique-fragment-aube",
+  "nom": "Fragment d'aube",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Éclat de cristal ambre et rose serti dans une griffe de laiton, un lever de soleil brille à l'intérieur."
+ },
+ {
+  "id": "unique-cloche-minuit",
+  "nom": "Cloche de minuit",
+  "famille": "Cartes à usage unique",
+  "lot": 7,
+  "etat": "intact",
+  "cases": "sur une case",
+  "texte": "Petite cloche de bronze sombre ornée d'une lune, ruban bleu nuit, une onde dorée en sort."
  }
 ]
