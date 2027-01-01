@@ -5,7 +5,7 @@ import { FEU, AZUR, GOUTTE, ECLAT, VOLUTE, type Magie } from './magie';
 
 type V = [number, number, number];
 export type ElementArme = 'Neutre'|'Feu'|'Eau'|'Air'|'Terre';
-export type Equipement = { alternative:boolean; rang:0|1|2|3; element:ElementArme };
+export type Equipement = { alternative:boolean; rang:0|1|2|3; element:ElementArme; /** Arme commune, tenue à la place des deux siennes. */ commun?:T.Object3D|null };
 const couleurs: Record<ElementArme,V> = {
   Neutre:[1.6,1.15,.55], Feu:FEU, Eau:AZUR, Air:[1.25,2.4,2.2], Terre:[.78,1.35,.24]
 };
@@ -19,6 +19,9 @@ const prises: Record<string,[number,number,number,V,number]> = {
   aubeline:[11217,12337,3271081225,[-.039,-.1,.018],.028],
   ambroise:[9450,10618,618276217,[-.037,-.1,.011],.034]
 };
+
+/** Où la main gauche serre ce qu'elle tient : le reflet de la droite. */
+export const priseGauche=(id:string):V=>[-prises[id]![3][0],prises[id]![3][1],prises[id]![3][2]];
 
 export function separer(id:string, corps:T.SkinnedMesh) {
   const [a,b,attendu]=prises[id];
@@ -65,6 +68,15 @@ export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magi
   const sommet=new T.Box3().setFromObject(alt).max.y;
   pivot.add(alt);
   const metal=new T.MeshStandardMaterial({metalness:.6,roughness:.36});
+  /** Copie rigide d'une de ses deux armes, pour la main gauche. Elle partage formes et matières : rien à libérer. */
+  function copie(alternative:boolean){
+    if(alternative)return alt.clone();
+    main.updateWorldMatrix(true,false);
+    const i=corps.skeleton.bones.indexOf(main as T.Bone),o=new T.Mesh(origine.geometry,corps.material),g=new T.Group();
+    o.applyMatrix4(pivot.matrix.clone().compose(pivot.position,pivot.quaternion,pivot.scale).invert().multiply(corps.skeleton.boneInverses[i]!).multiply(corps.bindMatrix));
+    o.castShadow=o.receiveShadow=true;o.frustumCulled=false;g.add(o);return g;
+  }
+  let commun:T.Object3D|null=null;
   const anneaux=Array.from({length:3},(_,i)=>{
     const m=new T.Mesh(new T.CylinderGeometry(rayon,rayon,.012,12),metal);
     m.position.y=.088+i*.02;pivot.add(m);return m;
@@ -74,8 +86,9 @@ export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magi
   let etat:Equipement={alternative:false,rang:0,element:'Neutre'};
   function equipe(e:Equipement){
     etat={...e};
-    origine.visible=!e.alternative;alt.visible=e.alternative;
-    for(const l of lumieres)l.visible=!e.alternative;
+    if(commun!==(e.commun??null)){if(commun)pivot.remove(commun);commun=e.commun??null;if(commun)pivot.add(commun);}
+    origine.visible=!e.alternative&&!commun;alt.visible=e.alternative&&!commun;
+    for(const l of lumieres)l.visible=origine.visible;
     anneaux.forEach((m,i)=>{m.visible=i<e.rang;});
     metal.color.set([0,0xc17b46,0x52e6ea,0xffbc28][e.rang]);
     metal.emissive.copy(metal.color).multiplyScalar(.58);
@@ -84,8 +97,8 @@ export async function arsenal(id:string,corps:T.SkinnedMesh,ch:GLTFLoader,M:Magi
   }
   equipe(etat);
   let delai=0;
-  const bout=(part=1)=>pivot.localToWorld(new T.Vector3(0,sommet*part,0));
-  return {equipe,bout,get etat(){return etat;},get couleur(){return couleurs[etat.element];},
+  const bout=(part=1)=>pivot.localToWorld(new T.Vector3(0,(commun?commun.userData.haut:sommet)*part,0));
+  return {equipe,bout,copie,get etat(){return etat;},get couleur(){return couleurs[etat.element];},
     anime(dt:number,actif:boolean){
       origine.material=corps.material;
       cristal.rotation.y+=dt*2;
