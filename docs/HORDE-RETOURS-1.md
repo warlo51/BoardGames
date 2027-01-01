@@ -8,3 +8,5 @@
 - Plateau presque sans texte : des symboles, le nom au survol, et « Noms sur le plateau » dans le menu pour les remettre. L'intention d'un ennemi = épée, dégâts, portrait du héros visé.
 - Survoler un ennemi avec une carte choisie, ou y glisser la carte : chance de toucher, dégâts mini et maxi, chance de l'achever, vie restante, bruit. Calcul exact sur toutes les faces des dés (`apercu()` dans la page).
 - Supports dessinés par l'utilisateur : ennemi 162 et boss 163 (`CarteMonstre`), équipement 164 (`CarteEquipement`), vague 165 (annonce).
+- Carte survolée : en grand, toujours en bas à gauche (`.loupe`). Six usages de carte (`USAGES`, `SERT` dans la page) : dégâts rouge, soin vert, protection bleu, lumière or, ruse violet, outil brun, avec un symbole pour ne pas dépendre de la couleur seule.
+- Intérieurs inexplorés dans le noir (`assombrit`, `noye`, `cache` dans `scene.ts`, `noirs` et `voiles` dans `sculpture.ts`) : décor noirci, étages, cachettes et Éteints masqués jusqu'à l'entrée d'un héros, puis la pièce s'éclaire. Un Éteint vu par l'ouverture reste montré. Affichage seulement, aucune règle changée.
