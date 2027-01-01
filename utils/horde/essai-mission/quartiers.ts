@@ -58,7 +58,7 @@ export const QUARTIERS: Record<string, Quartier> = {
 export interface Etage { nom: string; en: string; g: [x: number, z: number]; r: [x: number, z: number, l: number, h: number]; niveau: number; marche: [haut: number, bas: number]; fenetres: [x: number, z: number, cote: Cote][]; decor: Pose[]; caches: number[]; maison: number }
 export const SENS: Record<Cote, [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], o: [-1, 0] };
 export const HAUTEUR = 1.74;
-type Options = Partial<Pick<Plateau, 'nom' | 'intro' | 'but' | 'tenir' | 'reglage'>> & { depart?: [quartier: number, cases?: [number, number][]] };
+type Options = Partial<Pick<Plateau, 'nom' | 'intro' | 'but' | 'tenir' | 'reglage' | 'boss' | 'bouches'>> & { nids?: (x: number, z: number) => boolean; depart?: [quartier: number, cases?: [number, number][]] };
 /** Monte une grille de quartiers, rangée par rangée : les murs, les étages, les entrées et le tour du plateau sont déduits des plans. */
 export function assemble(grille: string[][], o: Options = {}): Plateau {
   const lg = grille[0].length * 11, h = grille.length * 12, C = '.'.repeat(lg), T: string[] = Array.from({ length: h }, () => C), maisons: (Maison & { q: number })[] = [], decor: Pose[] = [], caches: Plateau['caches'] = [], lampes: Plateau['lampes'] = [], cheminees: [number, number][] = [], blocs: [number, number][] = [], opaques: [number, number][] = [], etages: Etage[] = [];
@@ -73,6 +73,7 @@ export function assemble(grille: string[][], o: Options = {}): Plateau {
   // les entrées : une rue par côté du plateau
   const nq = grille[0].length, bas = Q.length - 1, sortie = (q: number, x: number, z: number, nom: string) => { const [a, b] = ou(q); return { ou: [a + x, b + z] as [number, number], nom }; };
   const bouches = [sortie(0, 3, 0, 'le nord'), sortie(nq - 1, 10, 10, "l'est"), sortie(bas, 7, 11, 'le sud'), sortie(Q.length - nq, 0, 3, "l'ouest")]; if (grille.length === 1) bouches[0] = sortie(nq - 1, 7, 0, 'le nord');
+  if (o.bouches) bouches.splice(0, 9, ...o.bouches);
   // les murs : chaque bord de maison, sauf ses portes ; ceux du tour du plateau ne comptent pas comme murs, on ne peut pas sortir
   const murs: Plateau['murs'] = [], portes: Plateau['portes'] = []; const bord = (x: number, z: number, d: 's' | 'e') => {
     const u = d === 'e' ? x + 1 : x, v = d === 's' ? z + 1 : z, a = logis(x, z), b = logis(u, v); if (a === b) return; const inv = { n: 's', s: 'n', e: 'o', o: 'e' } as const, ouverte = [[a, x, z, d], [b, u, v, inv[d]]].some(([m, i, j, s]) => (m as number) >= 0 && maisons[m as number].portes.some((p) => p[0] === i && p[1] === j && p[2] === s));
@@ -97,8 +98,8 @@ export function assemble(grille: string[][], o: Options = {}): Plateau {
   // l'équipe part du quartier choisi, sa lampe la plus proche brûle déjà ; les premiers Éteints sont répartis loin d'elle
   const [qd, cd] = o.depart ?? [0], [ax, az] = ou(qd), places = (cd ?? Q[qd].depart).map(([x, z]): [number, number] => [x + ax, z + az]), d = (a: [number, number], b: [number, number]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
   const proche = [...lampes].sort((a, b) => d(a.ou, places[0]) - d(b.ou, places[0]))[0]; proche.allumee = true; proche.cassee = false;
-  const nids: [number, number][] = [], dehors: [number, number][] = []; for (let z = 0; z < h; z++) for (let x = 0; x < lg; x++) if (T[z][x] === '.' && logis(x, z) < 0 && d([x, z], places[0]) > 5) dehors.push([x, z]);
+  const nids: [number, number][] = [], dehors: [number, number][] = []; for (let z = 0; z < h; z++) for (let x = 0; x < lg; x++) if (T[z][x] === '.' && logis(x, z) < 0 && d([x, z], places[0]) > 5 && (o.nids?.(x, z) ?? true)) dehors.push([x, z]);
   while (nids.length < 14 && dehors.length) { const s = dehors.map((p) => Math.min(d(p, places[0]) * 1.2, ...nids.map((n) => d(p, n)))), i = nids.length ? s.indexOf(Math.max(...s)) : dehors.findIndex((p) => d(p, places[0]) > 6); nids.push(dehors[i < 0 ? 0 : i]); }
-  const hauteurs: [number, number, number][] = []; Q.forEach((z, q) => { const [a, b] = ou(q); if (z === QUARTIERS.quai) for (const x of [2, 3]) hauteurs.push([a + x, b + 5, 0.3], [a + x, b + 6, 0.52], [a + x, b + 7, 0.52], [a + x, b + 8, 0.3]); });
-  return { nom: o.nom ?? 'Saint-Loup', intro: o.intro ?? 'Quatre quartiers assemblés au hasard, partie longue.', l, h, lg, but: o.but ?? 5, tenir: o.tenir ?? 3, reglage: o.reglage ?? { depart: 6, debut: 6, vague: 2 }, lampes, cheminees, caches, bouches, blocs, opaques, murs, portes, noires, interieurs, places, nids, foyers: [...foyers, ...Array.from({ length: 6 }, () => [0, -99, 0, 1])].slice(0, 6), sol, etages, hauteurs, decor: () => decor };
+  const hauteurs: [number, number, number][] = []; Q.forEach((z, q) => { const [a, b] = ou(q); if (z === QUARTIERS.quai) for (const x of [2, 3]) hauteurs.push([a + x, b + 5, 0.22], [a + x, b + 6, 0.4], [a + x, b + 7, 0.4], [a + x, b + 8, 0.22]); if (z === QUARTIERS.quai) hauteurs.push([a + 6, b + 6, 0.68], [a + 6, b + 7, 0.68]); });
+  return { nom: o.nom ?? 'Saint-Loup', intro: o.intro ?? 'Quatre quartiers assemblés au hasard, partie longue.', l, h, lg, but: o.but ?? 5, tenir: o.tenir ?? 3, reglage: o.reglage ?? { depart: 6, debut: 6, vague: 2 }, lampes, cheminees, caches, bouches, blocs, opaques, murs, portes, noires, interieurs, places, nids, foyers: [...foyers, ...Array.from({ length: 6 }, () => [0, -99, 0, 1])].slice(0, 6), sol, etages, hauteurs, boss: o.boss, decor: () => decor };
 }

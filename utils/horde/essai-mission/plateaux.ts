@@ -5,7 +5,7 @@ type Case = [x: number, z: number];
 export interface Plateau {
   nom: string; intro: string; l: number; h: number;
   /** `but` lampes allumées à la fois, pendant `tenir` rondes. */
-  but: number; tenir: number; reglage: { depart: number; debut: number; vague: number };
+  but: number; tenir: number; reglage: { depart: number; debut: number; vague: number; dedans?: number };
   lampes: { ou: Case; allumee?: boolean; cassee?: boolean; modele: 'socle' | 'crosse'; tour: number }[];
   cheminees: Case[]; caches: { ou: Case; modele: string; tour: number; dx?: number }[]; bouches: { ou: Case; nom: string }[];
   /** Autres cases bloquées ; celles de `opaques` cachent aussi la vue. */
@@ -22,6 +22,8 @@ export interface Plateau {
   lg?: number; etages?: Etage[];
   /** Cases surélevées, pour le dessin seulement : un pont. */
   hauteurs?: [x: number, z: number, y: number][];
+  /** Les chefs à charger pour ce plateau. */
+  boss?: string[];
   decor: () => Pose[];
 }
 const rang = (n: number, f: (i: number) => Case) => Array.from({ length: n }, (_, i) => f(i));

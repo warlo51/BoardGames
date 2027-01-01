@@ -96,6 +96,7 @@ console.log('Escorte OK · 5 profils, sortie, sauvegarde, relais, obstacles, pro
   assert.equal(E.escorte!.c,87);
   E.feux=[];
   E.heros[1].c=89;
-  assert.ok(!R.atteignables(E,'isaure').has(92));
+  // un allié ne bouche jamais le passage, même à un héros qui guide un civil
+  assert.ok(R.atteignables(E,'isaure').has(92));
   assert.equal(E.compte.actions,1);
 }
