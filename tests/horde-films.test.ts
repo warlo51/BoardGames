@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { FILMS, filmDe, filmSuivant, lisFilms, montreFilm } from '../utils/horde/essai-mission/films';
+import { coupDuDuel } from '../utils/horde/essai-mission/duel';
+import { enMain } from '../utils/horde/essai-mission/regles';
+const c = { heros: 'fournaud', ennemi: 'mouche', arme: 'pelle', crit: true, mort: true }, f = filmDe(c)!;
+assert.equal(f.id, 'fournaud-mouche');
+for (const x of [{ crit: false }, { mort: false }, { mort: undefined }, { pouvoir: true }, { heros: 'odalie' }, { ennemi: 'cireux' }, { arme: 'tisonnier-crochets' }]) assert.equal(filmDe({ ...c, ...x }), null, JSON.stringify(x));
+for (const q of FILMS) for (const s of [q.src, q.affiche]) assert.ok(existsSync('public' + s), s);
+assert.equal(lisFilms(null), 'une'); assert.equal(lisFilms('n’importe quoi'), 'une'); assert.equal(lisFilms('toString'), 'une'); assert.equal(lisFilms(null, true), 'jamais'); assert.equal(lisFilms('toujours', true), 'toujours');
+assert.equal(filmSuivant(filmSuivant(filmSuivant('une'))), 'une');
+const vus = new Set<string>(); assert.ok(montreFilm(f, 'une', vus)); vus.add(f.id); assert.ok(!montreFilm(f, 'une', vus)); assert.ok(montreFilm(f, 'toujours', vus)); assert.ok(!montreFilm(f, 'jamais', new Set())); assert.ok(!montreFilm(f, 'toujours', new Set(), true));
+const D = coupDuDuel(), jets = D.faits.filter((x) => x.t === 'jet'); assert.equal(jets.length, 1); assert.equal(D.avant.ennemis.length, 1); assert.equal(D.apres.ennemis.length, 0); assert.equal(enMain(D.apres.heros[0]).id, 'pelle');
+console.log('Films : déclenchement, réglage, fichiers et coup d’essai OK');

@@ -12,7 +12,7 @@
         <div class="suie" :title="`Suie : ${V.suie} sur ${SUIE_MAX}`"><span>Suie <b>{{ V.suie }}</b>/{{ SUIE_MAX }}</span><div><i :style="{ width: `${Math.min(100, 5 * V.suie)}%` }" /><em v-for="q in [25, 50, 75]" :key="q" :style="{ left: `${q}%` }" :class="{ passe: V.haut >= q / 5 }" /></div><small>{{ V.vague ? SUIE_DIT[Math.min(3, Math.floor(V.haut / 5))] : `Prochaine vague à ${(V.haut >> 1) * 2 + 2}` }}</small></div>
         <div v-if="V.vague" class="prochaine" :class="{ bientot: V.vague.quand <= V.ronde }" :title="VAGUES[V.vague.id].texte"><p><b>{{ VAGUES[V.vague.id].nom }}</b><small>{{ V.vague.quand <= V.ronde ? 'En fin de ronde' : 'À la ronde suivante' }}, {{ parOu }}</small></p><span v-for="q in troupe(V.vague)" :key="q.t" :title="`${q.n} × ${ENNEMIS[q.t].nom}`"><img :src="lien(`ennemis/${q.t}-visage`)" :alt="ENNEMIS[q.t].nom"><b>{{ q.n }}</b></span></div>
         <p class="ronde">Ronde <b>{{ V.ronde }}</b><small>{{ duree }}</small></p>
-        <button class="menu" :aria-expanded="menu" aria-controls="outils" @click="menu = !menu">Menu</button><div v-show="menu" id="outils" class="outils" @click="menu = false"><button @click="scene?.recentre(h?.c ?? V.heros.find(debout)?.c)">Recentrer</button><button v-if="V.plateau !== 'cour'" @click="scene?.recentre(undefined, true)">Voir tout</button><button v-if="plan(V.plateau).etages?.length" @click="tourneCoupe">Étages : {{ COUPES[coupe] }}</button><button :aria-pressed="noms" @click="regleNoms">Noms sur le plateau</button><button :aria-pressed="grille" @click="regleGrille(!grille)">Quadrillage</button><button :aria-pressed="hybride" @click="regleMarche">Longs trajets</button><button :aria-pressed="rapide" @click="rapide = !rapide; scene?.vitesse(rapide ? 1.9 : 1)">Rapide</button><button @click="graphismes = true">Graphismes</button><button @click="aide = true">Règles</button><button v-if="L.actif.value" @click="panneau = true">Joueurs</button><button @click="quitte">Quitter</button></div>
+        <button class="menu" :aria-expanded="menu" aria-controls="outils" @click="menu = !menu">Menu</button><div v-show="menu" id="outils" class="outils" @click="menu = false"><button @click="scene?.recentre(h?.c ?? V.heros.find(debout)?.c)">Recentrer</button><button v-if="V.plateau !== 'cour'" @click="scene?.recentre(undefined, true)">Voir tout</button><button v-if="plan(V.plateau).etages?.length" @click="tourneCoupe">Étages : {{ COUPES[coupe] }}</button><button :aria-pressed="noms" @click="regleNoms">Noms sur le plateau</button><button :aria-pressed="grille" @click="regleGrille(!grille)">Quadrillage</button><button :aria-pressed="hybride" @click="regleMarche">Longs trajets</button><button :aria-pressed="rapide" @click="rapide = !rapide; scene?.vitesse(rapide ? 1.9 : 1)">Rapide</button><button @click="graphismes = true">Graphismes</button><button @click.stop="tourneFilms">Films des critiques : {{ DIT_FILMS[films] }}</button><button @click="aide = true">Règles</button><button v-if="L.actif.value" @click="panneau = true">Joueurs</button><button @click="quitte">Quitter</button></div>
       </header>
 
       <p v-if="alerteLigne" class="alerte-ligne" role="status">{{ alerteLigne }}</p>
@@ -160,6 +160,7 @@
         <div class="suite"><template v-if="L.actif.value"><button class="fort grand" @click="suiteEnLigne">Retour au salon</button></template><button v-else-if="M" class="fort grand" @click="entree = 'refuge'; quitte()">{{ V.fin === 'gagne' ? 'Retour au refuge' : 'Au refuge, puis réessayer' }}</button><template v-else><button class="fort grand" @click="commence(V!.plateau, V!.graine)">Rejouer la même partie</button><button @click="entree = 'titre'; quitte()">Retour à l'accueil</button></template></div></div>
     </section>
 
+    <FilmCritique ref="ecranFilm" />
     <HordeGraphismes v-if="graphismes" :choix="gardeG.choix" :actuel="profilG" :ips="ipsG" :repli="repliG" @choisit="choisitG" @ferme="graphismes = false" />
     <HordeAide v-if="aide" :lien="lien" @ferme="aide = false" />
   </main>
@@ -171,6 +172,8 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import HordeAccueil from '~/components/Horde/Accueil.vue';
 import HordeAide from '~/components/Horde/Aide.vue';
 import HordeGraphismes from '~/components/Horde/Graphismes.vue';
+import FilmCritique from '~/components/Horde/FilmCritique.vue';
+import { CLE_FILMS, DIT_FILMS, FILMS, filmSuivant, lisFilms, montreFilm, type ChoixFilm } from '~/utils/horde/essai-mission/films';
 import { CLE_GRAPHISMES, lisGarde, plusLeger, profilDe, PROFILS as PROFILS_G, type ChoixProfil, type Garde, type Profil as ProfilG } from '~/utils/horde/graphismes';
 import HordeJoueurs from '~/components/Horde/Joueurs.vue';
 import HordeObjectifs from '~/components/Horde/Objectifs.vue';
@@ -512,6 +515,12 @@ function clic(k: number) {
 }
 /** Le plateau se cadre entre les portraits, la barre du haut et la main. */
 const cadre = () => scene.value?.marges(innerWidth > 720 ? { g: 120, d: innerWidth > 1100 ? 286 : 120, h: 66, b: 160 } : { g: 0, d: 0, h: 90, b: 150 });
+// --- films des coups critiques : en plein écran, à la place de l'attaque en 3D ---
+const films = ref<ChoixFilm>('une'), ecranFilm = ref<InstanceType<typeof FilmCritique>>(), filmsVus = new Set<string>();
+function prepareFilms() { if (films.value === 'jamais') return; const f = FILMS.find((q) => E?.heros.some((h) => h.id === q.heros)); if (f) ecranFilm.value?.prepare(f); }
+function tourneFilms() { films.value = filmSuivant(films.value); try { localStorage.setItem(CLE_FILMS, films.value); } catch { /* stockage refusé */ } prepareFilms(); }
+const joueFilm = async (f: (typeof FILMS)[number]) => { if (parti || !montreFilm(f, films.value, filmsVus, rapide.value)) return false; const vu = await ecranFilm.value?.joue(f) ?? false; if (vu) filmsVus.add(f.id); return vu; };
+onMounted(() => { let c: string | null = null; try { c = localStorage.getItem(CLE_FILMS); } catch { /* stockage refusé */ } films.value = lisFilms(c, matchMedia('(prefers-reduced-motion: reduce)').matches); });
 // --- graphismes : le choix reste sur l'appareil ; en automatique, ce que le jeu apprend aussi ---
 const graphismes = ref(false), gardeG = ref<Garde>({ choix: 'auto' }), profilG = ref<ProfilG>('beau'), repliG = ref(false), ipsG = ref(0); let compteG: ReturnType<typeof setInterval> | undefined;
 const noteG = (g: Garde) => { gardeG.value = g; try { localStorage.setItem(CLE_GRAPHISMES, JSON.stringify(g)); } catch { /* stockage refusé */ } };
@@ -527,7 +536,7 @@ let monte: NomPlateau | null = null;
 async function dresse(nom: NomPlateau) {
   if (monte === nom && scene.value) return true; scene.value?.detruire(); scene.value = undefined; monte = null; charge(nom); chargement.value = 'Chargement du plateau…';
   try { const { creerScene } = await import('~/utils/horde/essai-mission/scene'), S = await creerScene(toile.value!, calque.value!, (n, sur) => { chargement.value = `Chargement du plateau… ${Math.round(100 * n / sur)} %`; }, { lent: allegeG }); if (parti) { S.detruire(); return false; } appliqueG(S); scene.value = S; monte = nom; chargement.value = ''; S.vitesse(rapide.value ? 1.9 : 1); cadre(); S.quadrille(grille.value); S.coupe(coupe.value); S.surClic(clic); S.surSurvol((k) => { caseSous.value = k; });
-    S.surDit((texte, fort, phase) => { if (phase && defile(texte)) return; annonce.value = { texte, phase }; clearTimeout(efface); efface = setTimeout(() => { annonce.value = null; }, phase ? 1300 : 3200); }); return true;
+    S.surFilm(joueFilm); S.surDit((texte, fort, phase) => { if (phase && defile(texte)) return; annonce.value = { texte, phase }; clearTimeout(efface); efface = setTimeout(() => { annonce.value = null; }, phase ? 1300 : 3200); }); return true;
   } catch (e) { console.error(e); chargement.value = 'La 3D ne démarre pas sur cet appareil. Recharge la page, ou essaie un autre navigateur.'; return false; }
 }
 /** Coupe des bâtiments : suit le héros, montre tout, ou seulement les rez-de-chaussée. */
@@ -535,11 +544,11 @@ const COUPES = { auto: 'suivre le héros', tout: 'tous', bas: 'aucun' }, coupe =
 /** Le choix du quadrillage reste d'une partie à l'autre. */
 const noms = ref(false); function regleNoms() { noms.value = !noms.value; try { localStorage.setItem('horde-noms', noms.value ? '1' : ''); } catch { /* stockage refusé */ } }
 function regleGrille(oui: boolean) { grille.value = oui; scene.value?.quadrille(oui); try { localStorage.setItem('horde-quadrillage', oui ? '1' : ''); } catch { /* stockage refusé */ } }
-async function lance(e: Etat, s: number) { const t0 = ++tour; file.length = 0; defileCoups = false; if (!await dresse(e.plateau) || t0 !== tour) return; if (!L.actif.value) choisi.value = null; installe(e); E = pose = e; secondes.value = s; scene.value!.vide(); leveVoile(e); scene.value!.devoile(e); occupe.value = false; vise.value = null; cibleN.value = null; sac.value = false; trouve.value = null; menu.value = false; ecran.value = 'jeu'; montre(e); setTimeout(() => { if (!parti) scene.value?.recentre(E?.heros.find(debout)?.c); }, 80); /* une fois les panneaux en place */ garde(); if (L.actif.value) apres(e); clearInterval(horloge); horloge = setInterval(() => { if (!document.hidden && !aide.value) secondes.value++; }, 1000); }
+async function lance(e: Etat, s: number) { const t0 = ++tour; file.length = 0; defileCoups = false; if (!await dresse(e.plateau) || t0 !== tour) return; if (!L.actif.value) choisi.value = null; installe(e); E = pose = e; filmsVus.clear(); prepareFilms(); secondes.value = s; scene.value!.vide(); leveVoile(e); scene.value!.devoile(e); occupe.value = false; vise.value = null; cibleN.value = null; sac.value = false; trouve.value = null; menu.value = false; ecran.value = 'jeu'; montre(e); setTimeout(() => { if (!parti) scene.value?.recentre(E?.heros.find(debout)?.c); }, 80); /* une fois les panneaux en place */ garde(); if (L.actif.value) apres(e); clearInterval(horloge); horloge = setInterval(() => { if (!document.hidden && !aide.value) secondes.value++; }, 1000); }
 /** Rejoue la même partie libre, avec le même hasard. */
 const commence = async (nom: NomPlateau, graine: number) => { const S = E ?? V.value!; if (await dresse(nom)) await lance(nouvelle(nom, S.heros.map((q) => q.id), graine, PALIERS[depart0 - 1], S.difficulte), 0); };
 const reprend = () => { const r = reprise.value!; reprise.value = null; void lance(r.E, r.s); };
-const quitte = () => { if (L.actif.value) return quitteSalon(); tour++; clearInterval(horloge); garde(); if (E && !E.fin && !E.mission) reprise.value = { E: JSON.parse(JSON.stringify(E)), s: secondes.value }; if (E?.mission) entree.value = 'refuge'; E = pose = null; occupe.value = false; annonce.value = null; arrivee.value = null; ecran.value = 'debut'; };
+const quitte = () => { if (L.actif.value) return quitteSalon(); tour++; ecranFilm.value?.arrete(); clearInterval(horloge); garde(); if (E && !E.fin && !E.mission) reprise.value = { E: JSON.parse(JSON.stringify(E)), s: secondes.value }; if (E?.mission) entree.value = 'refuge'; E = pose = null; occupe.value = false; annonce.value = null; arrivee.value = null; ecran.value = 'debut'; };
 onMounted(async () => {
   try { grille.value = localStorage.getItem('horde-quadrillage') === '1'; noms.value = localStorage.getItem('horde-noms') === '1'; hybride.value = localStorage.getItem('horde-deplacement') !== 'classique'; if (localStorage.getItem('horde-guide')) pasGuide.value = -1; } catch { /* stockage refusé */ }
   try { camp.value = relit(localStorage.getItem(CLE_CAMPAGNE)); if (camp.value) range3(camp.value); } catch { /* aucune campagne */ }
