@@ -1,6 +1,6 @@
 <template>
   <section class="accueil3" :class="vue">
-    <div class="galerie" aria-hidden="true"><i v-for="id in ids" :key="id" :style="{ backgroundImage: `url(${lien('heros/' + id)})` }" /></div>
+    <div class="galerie" aria-hidden="true"><i v-for="id in ids" :key="id" :style="{ backgroundImage: `url(${lien('heros/' + id)})` }" /><HordeTeaser v-if="vue === 'titre'" ref="teaser" /></div>
 
     <!-- titre -->
     <div v-if="vue === 'titre'" class="titre">
@@ -14,6 +14,7 @@
         <button v-if="libre" :disabled="!!charge" @click="$emit('reprendLibre')">Reprendre la partie libre<small>Ronde {{ libre }}</small></button>
         <button @click="vue = 'libre'">Partie libre<small>Choisis la carte, sa taille et la difficulté</small></button>
         <button @click="$emit('ligne')">Jouer en ligne<small>Chacun sur son écran, avec un code</small></button>
+        <button @click="teaser?.montre()">Voir le teaser<small>28 secondes, sans le son</small></button>
         <button @click="$emit('aide')">Comment jouer</button>
       </nav>
       <NuxtLink to="/">Tous les jeux</NuxtLink>
@@ -75,6 +76,7 @@
 <script setup lang="ts">
 // L'accueil de Horde : titre, composition de l'équipe, refuge entre deux missions. Aucune règle ici.
 import { computed, ref } from 'vue';
+import HordeTeaser from '~/components/Horde/Teaser.vue';
 import FicheHeros from '~/components/Horde/FicheHeros.vue';
 import { ECLATS, PAS_ECLAT, eclatsAChoisir, finie, prochain, pvDepart, type Campagne } from '~/utils/horde/essai-mission/campagne';
 import { imageDe, nomDe } from '~/utils/horde/essai-mission/equipement';
@@ -86,7 +88,7 @@ import { DECORS, NIVEAUX, PLATEAUX_LIBRES } from '~/utils/horde/essai-mission/ch
 import { PALIERS, VOIES } from '~/utils/horde/essai-mission/voies';
 const props = defineProps<{ c: Campagne | null; libre: number; charge: string; lien: (p: string) => string; debut?: 'titre' | 'refuge'; /** Le refuge, ouvert par l'hôte depuis le salon en ligne. */ enLigne?: boolean }>();
 defineEmits<{ ligne: []; reprend: []; reprendLibre: []; aide: []; oublie: []; part: [id: number]; equipe: [id: string]; soin: [id: string]; voie: [id: string, v: string]; eclat: [id: string, e: string]; difficulte: [d: Difficulte]; neuve: [o: { equipe: string[]; difficulte: Difficulte }]; libre: [o: { carte: string; duree: Duree; foule: Foule; decor: Decor; equipe: string[]; niveau: number; difficulte: Difficulte }] }>();
-const ids = Object.keys(HEROS), C = computed(() => props.c), vue = ref<'titre' | 'neuve' | 'libre' | 'refuge'>(props.debut ?? 'titre'), equipe = ref(['odalie', 'fournaud', 'isaure']), difficulte = ref<Difficulte>('nuit'), niv = ref(2), choix = ref(0), efface = ref(false), fiche = ref('');
+const teaser = ref<InstanceType<typeof HordeTeaser>>(), ids = Object.keys(HEROS), C = computed(() => props.c), vue = ref<'titre' | 'neuve' | 'libre' | 'refuge'>(props.debut ?? 'titre'), equipe = ref(['odalie', 'fournaud', 'isaure']), difficulte = ref<Difficulte>('nuit'), niv = ref(2), choix = ref(0), efface = ref(false), fiche = ref('');
 const rangee = computed(() => ids.filter((id) => equipe.value.includes(id))), bascule = (id: string) => { equipe.value = equipe.value.includes(id) ? equipe.value.filter((q) => q !== id) : [...equipe.value, id]; };
 const choisie = computed(() => choix.value || Math.min(MISSIONS.length, C.value?.etape ?? 1)), M = computed(() => MISSIONS[choisie.value - 1]), S = computed(() => SECONDAIRES[FACULTATIFS[choisie.value - 1]]), equipeC = computed(() => C.value?.equipe ?? []), blesses = computed(() => Object.values(C.value?.heros ?? {}).some((f) => f.blessure));
 const niv3 = (id: string) => PALIERS.filter((p) => C.value!.heros[id].xp >= p).length;
